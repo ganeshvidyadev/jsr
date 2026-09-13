@@ -14,7 +14,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
-#[Fillable(['request_number', 'customer_id', 'assigned_user_id', 'trip_type', 'status', 'purpose', 'adults', 'children', 'infants', 'total_passengers', 'approximate_baggage', 'preferred_helicopter_type', 'budget_amount', 'currency', 'hotel_required', 'luxury_car_required', 'ground_transportation_required', 'special_assistance', 'notes', 'submitted_at'])]
+#[Fillable(['request_number', 'customer_id', 'charter_type_id', 'assigned_user_id', 'trip_type', 'status', 'purpose', 'adults', 'children', 'infants', 'total_passengers', 'approximate_baggage', 'preferred_helicopter_type', 'budget_amount', 'currency', 'hotel_required', 'luxury_car_required', 'ground_transportation_required', 'special_assistance', 'notes', 'submitted_at'])]
 class CharterRequest extends Model
 {
     /** @use HasFactory<CharterRequestFactory> */
@@ -27,7 +27,12 @@ class CharterRequest extends Model
 
     public function customer(): BelongsTo
     {
-        return $this->belongsTo(Customer::class);
+        return $this->belongsTo(Customer::class)->withTrashed();
+    }
+
+    public function charterType(): BelongsTo
+    {
+        return $this->belongsTo(CharterType::class);
     }
 
     public function assignedUser(): BelongsTo

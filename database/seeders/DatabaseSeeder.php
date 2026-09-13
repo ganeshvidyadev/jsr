@@ -16,5 +16,11 @@ class DatabaseSeeder extends Seeder
     {
         $this->call(RolePermissionSeeder::class);
         $this->call(MasterDataSeeder::class);
+        $this->call(AircraftCategorySeeder::class);
+        $this->call(AircraftCatalogSeeder::class);
+        $this->call(CharterTypeSeeder::class);
+        $this->call(AviationServiceSeeder::class);
+        $this->call(DelhiNcrOperatorSeeder::class);
+        $this->call(DemoFleetSeeder::class);
     }
 }

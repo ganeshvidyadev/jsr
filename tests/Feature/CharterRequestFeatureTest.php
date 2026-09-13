@@ -28,6 +28,28 @@ class CharterRequestFeatureTest extends TestCase
         $this->assertCount(1, $request->statusHistories);
     }
 
+    public function test_homepage_quote_card_carries_journey_details_to_enquiry_form(): void
+    {
+        $date = now()->addWeek()->toDateString();
+        $this->get('/')->assertOk()->assertSee('Your journey.')->assertSee('A helicopter for every mission')
+            ->assertSee('name="origin"', false)->assertSee(route('charter-request.create'), false);
+        $this->get(route('charter-request.create', [
+            'origin' => 'Delhi / Gurugram', 'destination' => 'Jaipur', 'departure_date' => $date, 'passengers' => 4,
+        ]))->assertOk()->assertSee('value="Delhi / Gurugram"', false)->assertSee('value="Jaipur"', false)
+            ->assertSee('value="'.$date.'"', false)->assertSee('name="adults" min="1" value="4"', false);
+        $this->assertDatabaseCount('charter_requests', 0);
+    }
+
+    public function test_quote_card_rejects_invalid_prefill_and_escapes_user_input(): void
+    {
+        $this->getJson(route('charter-request.create', [
+            'origin' => ['invalid'], 'departure_date' => now()->subDay()->toDateString(), 'passengers' => 99,
+        ]))->assertUnprocessable()->assertJsonValidationErrors(['origin', 'departure_date', 'passengers']);
+        $this->get(route('charter-request.create', ['origin' => '<script>alert(1)</script>']))
+            ->assertOk()->assertDontSee('<script>alert(1)</script>', false)
+            ->assertSee('&lt;script&gt;alert(1)&lt;/script&gt;', false);
+    }
+
     public function test_submission_validation_rejects_past_flights(): void
     {
         $payload = $this->payload();

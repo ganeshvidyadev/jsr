@@ -26,11 +26,11 @@ class CharterRequestSegment extends Model
 
     public function originLocation(): BelongsTo
     {
-        return $this->belongsTo(Location::class, 'origin_location_id');
+        return $this->belongsTo(Location::class, 'origin_location_id')->withTrashed();
     }
 
     public function destinationLocation(): BelongsTo
     {
-        return $this->belongsTo(Location::class, 'destination_location_id');
+        return $this->belongsTo(Location::class, 'destination_location_id')->withTrashed();
     }
 }

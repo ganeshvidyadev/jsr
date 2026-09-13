@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Enums\OperatorStatus;
 use App\Enums\UserRole;
+use App\Models\Aircraft;
 use App\Models\AircraftType;
 use App\Models\Operator;
 use App\Models\User;
@@ -25,6 +26,27 @@ class OperatorAircraftManagementFeatureTest extends TestCase
     private function operatorPayload(): array
     {
         return ['company_name' => 'Rotor Wings India', 'contact_person' => 'Operations Desk', 'phone' => '+919999999999', 'email' => 'ops@rotorwings.test', 'country' => 'India', 'operating_regions_text' => "Delhi\nRajasthan"];
+    }
+
+    public function test_operator_detail_renders_aircraft_and_verification_controls_for_authorized_roles(): void
+    {
+        $admin = User::factory()->create();
+        $admin->assignRole(UserRole::Admin->value);
+        $operations = User::factory()->create();
+        $operations->assignRole(UserRole::Operations->value);
+        $operator = Operator::factory()->create(['status' => OperatorStatus::PendingVerification]);
+
+        $this->actingAs($admin)->get(route('admin.operators.show', $operator))
+            ->assertOk()->assertSee($operator->company_name)
+            ->assertSee('No aircraft registered.')->assertSee('Verify operator');
+        $this->actingAs($operations)->get(route('admin.operators.show', $operator))
+            ->assertOk()->assertDontSee('Verify operator');
+
+        $aircraft = Aircraft::factory()->create(['operator_id' => $operator->id]);
+        $operator->update(['status' => OperatorStatus::Verified]);
+        $this->actingAs($admin)->get(route('admin.operators.show', $operator))
+            ->assertOk()->assertSee($aircraft->registration_number)
+            ->assertSee($aircraft->type->name)->assertDontSee('Verify operator');
     }
 
     public function test_operations_can_create_operator_but_cannot_verify_it(): void

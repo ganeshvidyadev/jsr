@@ -1,0 +1,193 @@
+<?php
+
+namespace App\Http\Controllers\Admin;
+
+use App\Enums\UserRole;
+use App\Http\Controllers\Controller;
+use App\Http\Requests\ConfigureFlightRequest;
+use App\Models\Aircraft;
+use App\Models\AviationService;
+use App\Models\FlightQuotation;
+use App\Models\Location;
+use App\Models\Operator;
+use App\Models\User;
+use App\Services\FlightDeliveryService;
+use App\Services\FlightPaymentService;
+use App\Services\FlightWorkflowService;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Http\Response;
+use Illuminate\Support\Facades\DB;
+use Illuminate\View\View;
+
+class FlightManagementController extends Controller
+{
+    public function index(Request $request): View
+    {
+        abort_unless($request->user()->can('charter-requests.manage'), 403);
+
+        return view('admin.flights.index', ['quotations' => FlightQuotation::query()->with('service', 'payment', 'booking')->when($request->query('status'), fn ($query, $status) => $query->where('status', $status))->latest()->paginate(25)]);
+    }
+
+    public function show(Request $request, FlightQuotation $quotation): View
+    {
+        abort_unless($request->user()->can('charter-requests.manage'), 403);
+        $quotation->load('service', 'revisions.assignment.operator', 'assignments.operator', 'approvedRevision', 'booking', 'payment');
+        $events = DB::table('flight_events')->where('flight_quotation_id', $quotation->id)->orderBy('id')->get();
+        $deliveries = DB::table('flight_deliveries')->where('flight_quotation_id', $quotation->id)->orderBy('id')->get();
+        $operators = Operator::query()->where('status', 'verified')->whereNotNull('user_id')->get();
+
+        return view('admin.flights.show', compact('quotation', 'events', 'deliveries', 'operators'));
+    }
+
+    public function previewEmail(Request $request, FlightQuotation $quotation, int $delivery, FlightDeliveryService $emails): Response
+    {
+        abort_unless($request->user()->can('charter-requests.manage'), 403);
+        $delivery = DB::table('flight_deliveries')->where('flight_quotation_id', $quotation->id)->where('id', $delivery)->first();
+        abort_unless($delivery, 404);
+
+        return response()->view('public.flights.email', $emails->viewData($delivery))
+            ->header('Cache-Control', 'private, no-store')
+            ->header('X-Content-Type-Options', 'nosniff');
+    }
+
+    public function setup(Request $request): View
+    {
+        abort_unless($request->user()->can('pricing.override'), 403);
+
+        return view('admin.flights.setup', ['settings' => DB::table('flight_settings')->pluck('value', 'key'), 'aircraft' => Aircraft::query()->with('type', 'services')->get(), 'services' => AviationService::query()->orderBy('name')->get(), 'locations' => Location::query()->where('is_active', true)->get(), 'operators' => Operator::query()->get()]);
+    }
+
+    public function settings(ConfigureFlightRequest $request, FlightWorkflowService $workflow): RedirectResponse
+    {
+        DB::transaction(function () use ($request, $workflow): void {
+            foreach ($request->validated() as $key => $value) {
+                if ($key === 'charges') {
+                    foreach ($value as $code => $amount) {
+                        DB::table('flight_settings')->updateOrInsert(['key' => 'charge_'.$code], ['value' => $amount]);
+                    }
+                } else {
+                    DB::table('flight_settings')->updateOrInsert(['key' => $key], ['value' => $value]);
+                }
+            }
+            $workflow->audit(null, 'charge-settings-updated', 'admin', 'Company, policies, tax and estimated charges updated');
+        });
+
+        return back()->with('status', 'Quotation settings saved.');
+    }
+
+    public function aircraft(Request $request, Aircraft $aircraft, FlightWorkflowService $workflow): RedirectResponse
+    {
+        abort_unless($request->user()->can('aircraft.manage'), 403);
+        $data = $request->validate(['hourly_price' => ['required', 'decimal:0,2', 'gt:0', 'max:99999999'], 'minimum_hours' => ['required', 'numeric', 'between:0,1000'], 'maximum_passenger_weight_kg' => ['required', 'numeric', 'between:1,10000'], 'maximum_baggage_kg' => ['required', 'numeric', 'between:0,10000'], 'cruise_speed_kmh' => ['required', 'integer', 'between:1,1000'], 'base_location_id' => ['required', 'integer', 'exists:locations,id'], 'service_ids' => ['required', 'array'], 'service_ids.*' => ['integer', 'exists:aviation_services,id'], 'image_url' => ['nullable', 'url:https', 'max:2000']]);
+        DB::transaction(function () use ($data, $aircraft, $workflow): void {
+            $aircraft->forceFill(collect($data)->except(['service_ids', 'image_url'])->all());
+            $aircraft->images = empty($data['image_url']) ? [] : [$data['image_url']];
+            $aircraft->save();
+            $aircraft->services()->sync($data['service_ids']);
+            $workflow->audit(null, 'aircraft-pricing-updated', 'admin', 'Aircraft '.$aircraft->id);
+        });
+
+        return back()->with('status', 'Aircraft quotation settings saved.');
+    }
+
+    public function service(Request $request, FlightWorkflowService $workflow): RedirectResponse
+    {
+        abort_unless($request->user()->can('aircraft.manage'), 403);
+        $data = $request->validate(['service_id' => ['nullable', 'integer', 'exists:aviation_services,id'], 'name' => ['required', 'string', 'max:255'], 'description' => ['nullable', 'string', 'max:5000'], 'is_active' => ['required', 'boolean']]);
+        DB::transaction(function () use ($data, $workflow): void {
+            $service = isset($data['service_id']) ? AviationService::query()->findOrFail($data['service_id']) : new AviationService;
+            $service->fill(collect($data)->except('service_id')->all())->save();
+            $workflow->audit(null, 'service-updated', 'admin', 'Service '.$service->id);
+        });
+
+        return back()->with('status', 'Aviation service saved.');
+    }
+
+    public function location(Request $request, Location $location, FlightWorkflowService $workflow): RedirectResponse
+    {
+        abort_unless($request->user()->can('locations.manage'), 403);
+        $data = $request->validate(['place_id' => ['nullable', 'string', 'max:255'], 'formatted_address' => ['required', 'string', 'max:2000'], 'landing_approved' => ['required', 'boolean']]);
+        DB::transaction(function () use ($data, $location, $workflow): void {
+            $location->forceFill($data)->save();
+            $workflow->audit(null, 'location-approval-updated', 'admin', 'Location '.$location->id.' approved helipad: '.(int) $data['landing_approved']);
+        });
+
+        return back()->with('status', 'Location details saved. Individual non-airport sites still require operator approval.');
+    }
+
+    public function operatorAccount(Request $request, Operator $operator, FlightWorkflowService $workflow): RedirectResponse
+    {
+        abort_unless($request->user()->can('users.manage') && $request->user()->can('operators.manage'), 403);
+        $data = $request->validate(['email' => ['required', 'email:rfc', 'max:255'], 'password' => ['nullable', 'string', 'min:12', 'max:255']]);
+        DB::transaction(function () use ($data, $operator, $workflow): void {
+            $user = User::query()->where('email', $data['email'])->first();
+            if ($user) {
+                abort_unless($user->hasRole(UserRole::Operator->value), 422, 'Existing account must already have the operator role.');
+                abort_if(Operator::query()->where('user_id', $user->id)->where('id', '!=', $operator->id)->exists(), 422, 'This account belongs to another operator.');
+            } else {
+                abort_if(empty($data['password']), 422, 'A password of at least 12 characters is required for a new operator account.');
+                $user = User::query()->create(['name' => $operator->contact_person, 'email' => $data['email'], 'password' => $data['password']]);
+                $user->assignRole(UserRole::Operator->value);
+            }
+            $operator->forceFill(['user_id' => $user->id])->save();
+            $workflow->audit(null, 'operator-account-linked', 'admin', 'Operator '.$operator->id.' to user '.$user->id);
+        });
+
+        return back()->with('status', 'Operator portal account linked. Supply new account credentials securely to the operator.');
+    }
+
+    public function assign(Request $request, FlightQuotation $quotation, FlightWorkflowService $workflow): RedirectResponse
+    {
+        abort_unless($request->user()->can('charter-requests.manage'), 403);
+        $data = $request->validate(['operator_id' => ['required', 'integer', 'exists:operators,id']]);
+        $workflow->assign($quotation, Operator::query()->findOrFail($data['operator_id']));
+
+        return back()->with('status', 'Operator assigned and review email queued.');
+    }
+
+    public function cancel(Request $request, FlightQuotation $quotation, FlightWorkflowService $workflow): RedirectResponse
+    {
+        abort_unless($request->user()->can('bookings.manage'), 403);
+        $data = $request->validate(['reason' => ['required', 'string', 'max:2000']]);
+        $workflow->cancel($quotation, $data['reason']);
+
+        return back()->with('status', 'Request cancelled. Any refund must be requested separately.');
+    }
+
+    public function refund(Request $request, FlightQuotation $quotation, FlightPaymentService $payments): RedirectResponse
+    {
+        abort_unless($request->user()->can('refunds.manage'), 403);
+        $data = $request->validate(['reason' => ['required', 'string', 'max:2000']]);
+        $payments->refund($quotation, $data['reason']);
+
+        return back()->with('status', 'Full refund requested; awaiting gateway verification.');
+    }
+
+    public function reconcile(Request $request, FlightQuotation $quotation, FlightPaymentService $payments): RedirectResponse
+    {
+        abort_unless($request->user()->can('payments.manage'), 403);
+        $data = $request->validate(['gateway_order_id' => ['required', 'string', 'regex:/^order_[a-zA-Z0-9]+$/']]);
+        abort_unless($quotation->payment, 404);
+        $payments->reconcileOrder($quotation->payment, $data['gateway_order_id']);
+
+        return back()->with('status', 'Gateway order verified and linked.');
+    }
+
+    public function resend(Request $request, FlightQuotation $quotation, FlightWorkflowService $workflow): RedirectResponse
+    {
+        abort_unless($request->user()->can('documents.manage'), 403);
+        $data = $request->validate(['delivery_id' => ['required', 'integer']]);
+        DB::transaction(function () use ($quotation, $data, $workflow): void {
+            $delivery = DB::table('flight_deliveries')->where('flight_quotation_id', $quotation->id)->where('id', $data['delivery_id'])->first();
+            abort_unless($delivery, 404);
+            if ($delivery->flight_assignment_id) {
+                $quotation->assignments()->whereKey($delivery->flight_assignment_id)->update(['expires_at' => now()->addDays(7)]);
+            }
+            DB::table('flight_deliveries')->where('id', $delivery->id)->update(['sent_at' => null, 'available_at' => now(), 'last_error' => null]);
+            $workflow->audit($quotation, 'email-resend-requested', 'admin', 'Delivery '.$delivery->id);
+        });
+
+        return back()->with('status', 'Email queued for delivery.');
+    }
+}

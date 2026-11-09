@@ -3,150 +3,1313 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="description" content="HeliVista arranges private helicopter charters across India with verified operator sourcing and dedicated journey support.">
-    <title>HeliVista | Your journey. Above everything.</title>
+    <link rel="icon" type="image/x-icon" href="{{ asset('favicon.ico') }}">
+    <meta name="description" content="JSR Aviation — India's premier helicopter charter brokerage marketplace. Verified DGCA operators, instant air-distance quotations, corporate mobility, wedding entries, and pilgrimage flights.">
+    <title>JSR Aviation | Your journey. Above everything.</title>
     <style>
-        :root{--navy:#0b3b63;--deep:#082f4c;--blue:#0e476f;--card-blue:#10577e;--gold:#e2ad3e;--ink:#142531;--muted:#75828b;--light:#f4f7f8;--line:#dfe6eb}
-        *{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:24px}body{margin:0;font-family:Inter,Arial,Helvetica,sans-serif;color:var(--ink);background:#fff;-webkit-font-smoothing:antialiased}
-        a{color:inherit;text-decoration:none}button,input,select{font:inherit}button,a,input,select{-webkit-tap-highlight-color:transparent}
-        :focus-visible{outline:3px solid var(--gold);outline-offset:5px}.container{width:min(1280px,calc(100% - 160px));margin-inline:auto}
-        .skip-link{position:absolute;top:10px;left:10px;transform:translateY(-160%);z-index:10;background:white;color:var(--ink);padding:12px}.skip-link:focus{transform:none}
-        .hero-section{background:var(--navy);color:#fff}.header{height:104px;display:flex;align-items:center;justify-content:space-between;gap:28px}
-        .brand{display:inline-flex;align-items:center;gap:12px;font-size:19px;letter-spacing:.04em;font-weight:700}
-        .brand-mark{display:inline-grid;place-items:center;border:3px solid var(--gold);color:var(--gold);width:32px;height:32px;border-radius:50%;font-size:22px;line-height:1}
-        .navigation{display:flex;align-items:center;gap:32px;font-size:12px;color:#d4e1eb}
-        .button{display:inline-flex;align-items:center;justify-content:center;gap:20px;border:1px solid transparent;border-radius:999px;padding:17px 25px;font-size:12px;font-weight:700;letter-spacing:.01em;cursor:pointer;transition:background .2s,transform .2s}
-        .button:hover{transform:translateY(-2px)}.button-gold{background:var(--gold);color:var(--deep)}.button-gold:hover{background:#f0bd52}
-        .button-outline{border-color:#376080;color:#dce8f0;background:transparent}.button-outline:hover{background:#174c74}
-        .button-dark{background:#102f40;color:white}.navigation .button{font-size:10px;padding:12px 19px}
-        .hero{display:grid;grid-template-columns:1.2fr 1fr;gap:100px;align-items:start;padding-top:35px;padding-bottom:140px;min-height:716px}
-        .hero-copy{padding-top:49px}.eyebrow{text-transform:uppercase;font-size:10px;font-weight:700;letter-spacing:.12em;color:#be8a27;margin:0 0 30px}
-        .hero .eyebrow{color:var(--gold)}h1{font-size:clamp(40px,4.35vw,66px);font-weight:600;line-height:1.08;letter-spacing:-.035em;margin:0 0 25px}
-        .hero-description{max-width:570px;color:#a9bfd0;line-height:1.65;font-size:17px;margin:0 0 34px}.hero-actions{display:flex;flex-wrap:wrap;gap:14px}.hero-note{color:#7e9eb6;font-size:11px;margin-top:23px}
-        .quote-card{background:#f8fafc;border-radius:22px;padding:32px;color:var(--ink);box-shadow:0 24px 40px #05244055}
-        .quote-card h2{font-size:22px;font-weight:600;letter-spacing:-.03em;margin:0 0 14px}.quote-card p{font-size:12px;color:var(--muted);margin:0 0 25px;line-height:1.6}
-        .quote-fields{display:grid;gap:14px}.quote-field{background:#fff;border:1px solid var(--line);padding:11px 15px 8px}
-        .quote-field label{display:block;font-size:9px;letter-spacing:.09em;color:#8a98a4;text-transform:uppercase;margin-bottom:5px}
-        .quote-field input,.quote-field select{width:100%;border:0;border-radius:0;outline-offset:2px;background:transparent;color:var(--navy);font-size:13px;min-height:23px}
-        .quote-field input::placeholder{color:#55758e;opacity:1}.quote-submit{width:100%;background:#0f5077;color:white;border:0;border-radius:8px;padding:19px;font-size:11px;margin-top:17px;cursor:pointer}.quote-submit:hover{background:#0a3d5e}
-        .trust-strip{background:var(--light)}.trust-grid{display:grid;grid-template-columns:repeat(4,1fr);padding-block:37px;gap:35px}.trust-grid strong{display:block;font-size:18px;margin-bottom:7px}.trust-grid span{font-size:11px;color:var(--muted)}
-        .services{padding-block:88px 125px}.section-heading{text-align:center;margin:0 auto 66px;max-width:660px}.section-heading .eyebrow{margin-bottom:28px}
-        h2{font-weight:600;font-size:40px;line-height:1.2;letter-spacing:-.035em;margin:0 0 24px}.section-heading>p:last-child{color:var(--muted);font-size:16px;line-height:1.6;margin:0}
-        .service-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}.service-card{border:1px solid var(--line);background:var(--light);border-radius:14px;padding:25px;min-height:263px;display:flex;flex-direction:column;position:relative}
-        .service-symbol{display:grid;place-items:center;width:38px;height:38px;border-radius:50%;background:#102f40;color:var(--gold);font-size:14px;margin-bottom:19px}
-        .service-index{position:absolute;right:24px;top:28px;font-size:10px;color:#a7b4bd}.service-card h3{font-size:20px;letter-spacing:-.025em;margin:0 0 15px;font-weight:600}
-        .service-card p{font-size:13px;line-height:1.7;color:var(--muted);margin:0 0 26px}.service-link{color:#b28229;font-size:11px;margin-top:auto;align-self:start}.service-link:hover{text-decoration:underline}
-        .process{background:var(--blue);color:white;padding-block:82px 56px}.process .section-heading{margin-bottom:43px}.process .eyebrow{color:var(--gold)}.process h2{font-size:40px}
-        .steps{display:grid;grid-template-columns:repeat(4,1fr);gap:20px}.step{background:var(--card-blue);border-radius:13px;padding:29px 25px;min-height:310px}
-        .step-number{color:var(--gold);font-size:11px;display:block;margin-bottom:26px}.step h3{font-size:19px;font-weight:600;letter-spacing:-.025em;margin:0 0 17px}.step p{color:#9fc0d2;font-size:13px;line-height:1.75;margin:0}
-        .step:after{content:"";display:block;width:45px;height:2px;background:#c89d45;margin-top:38px}.process-note{text-align:center;color:#8caec2;font-size:11px;margin:48px 0 0}
-        .safety{background:var(--light);padding-block:90px 110px}.safety-grid{display:grid;grid-template-columns:1fr 1fr;gap:100px;align-items:center}.safety-copy .eyebrow{margin-bottom:29px}.safety-copy h2{max-width:480px}
-        .safety-copy>p:not(.eyebrow){font-size:15px;color:var(--muted);line-height:1.7;max-width:495px;margin-bottom:30px}
-        .safety-list{display:grid;gap:13px}.safety-item{background:white;border-radius:11px;padding:20px;display:flex;gap:17px;align-items:start}
-        .safety-check{flex-shrink:0;width:25px;height:25px;border-radius:50%;display:grid;place-items:center;background:var(--gold);color:white;font-size:13px}
-        .safety-item h3{font-size:14px;margin:0 0 8px;font-weight:600}.safety-item p{color:#87939c;font-size:11px;line-height:1.6;margin:0}
-        .closing{background:var(--deep);color:white;padding-top:72px}.closing-panel{text-align:center;background:linear-gradient(105deg,#14384b,#1b4a5c);border-radius:22px;padding:52px 25px 45px}
-        .closing-panel .eyebrow{color:var(--gold);margin-bottom:22px}.closing-panel h2{font-size:34px;margin-bottom:19px}.closing-panel>p:not(.eyebrow){color:#99b0bd;font-size:14px;margin:0 0 32px}
-        .footer{padding-block:83px 46px;display:flex;justify-content:space-between;align-items:center;gap:35px}.footer-brand{font-size:17px;font-weight:600;letter-spacing:.06em}.footer p{font-size:10px;color:#7f9caf;line-height:1.7;margin-bottom:0}
-        .footer-nav{display:flex;gap:25px;font-size:10px;color:#b1c3ce}.footer-legal{text-align:right;max-width:270px}
-        @media(min-width:1600px){.hero{gap:150px}}
-        @media(max-width:1100px){.container{width:calc(100% - 80px)}.hero{gap:45px;min-height:650px;padding-bottom:90px}.navigation{gap:20px}.safety-grid{gap:50px}.step{padding:24px 18px}.footer{flex-wrap:wrap}}
-        @media(max-width:760px){.container{width:calc(100% - 40px)}.header{height:auto;min-height:95px;flex-wrap:wrap;padding-block:22px;gap:20px}.brand{font-size:17px}.navigation{gap:18px;flex-wrap:wrap;font-size:11px}.navigation .button{padding:10px 15px}.hero{grid-template-columns:1fr;gap:42px;padding-block:18px 60px;min-height:auto}.hero-copy{padding-top:20px}h1{font-size:48px}.hero-description{font-size:16px}.hero .eyebrow{margin-bottom:23px}.quote-card{padding:26px;border-radius:18px}.trust-grid{grid-template-columns:repeat(2,1fr);gap:27px;padding-block:30px}.trust-grid strong{font-size:17px}.services{padding-block:65px}.section-heading{margin-bottom:36px}h2,.process h2{font-size:32px}.section-heading>p:last-child{font-size:14px}.service-grid{grid-template-columns:repeat(2,1fr);gap:14px}.service-card{padding:21px;min-height:265px}.service-card h3{font-size:18px}.process{padding-block:60px 38px}.steps{grid-template-columns:repeat(2,1fr);gap:14px}.step{min-height:250px}.step h3{font-size:18px}.process-note{line-height:1.7;margin-top:32px}.safety{padding-block:60px}.safety-grid{grid-template-columns:1fr;gap:35px}.closing{padding-top:40px}.closing-panel{padding:40px 22px}.closing-panel h2{font-size:29px}.footer{padding-block:45px 30px;align-items:start;gap:25px}.footer-nav{flex-wrap:wrap;gap:20px}.footer-legal{text-align:left;max-width:none;width:100%}}
-        @media(max-width:420px){.navigation{gap:14px}.navigation .button{font-size:9px}.hero-actions .button{padding:15px 20px}.service-grid,.steps{grid-template-columns:1fr}.service-card{min-height:245px}.step{min-height:220px}.trust-grid span{font-size:10px}}
-        @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.button{transition:none}.button:hover{transform:none}}
+        :root {
+            --navy: #0b2e4f;
+            --deep: #08243e;
+            --blue: #1e40af;
+            --blue-hover: #1d4ed8;
+            --sky-tint: #f0f7ff;
+            --sky-card: #f8fafc;
+            --gold: #b48c36;
+            --gold-hover: #c99e42;
+            --gold-light: #fbf7ee;
+            --ink: #0f172a;
+            --text-secondary: #334155;
+            --muted: #64748b;
+            --light: #f8fafc;
+            --white: #ffffff;
+            --line: #e2e8f0;
+            --line-subtle: #edf2f7;
+            --shadow-sm: 0 1px 3px 0 rgb(0 0 0 / 0.05);
+            --shadow-md: 0 10px 25px -5px rgb(15 23 42 / 0.08);
+            --shadow-lg: 0 20px 35px -10px rgb(15 23 42 / 0.12);
+            --radius-md: 12px;
+            --radius-lg: 20px;
+        }
+        * { box-sizing: border-box; }
+        html { scroll-behavior: smooth; scroll-padding-top: 30px; }
+        body {
+            margin: 0;
+            font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            color: var(--ink);
+            background: var(--white);
+            line-height: 1.6;
+            -webkit-font-smoothing: antialiased;
+        }
+        a { color: inherit; text-decoration: none; }
+        button, input, select { font: inherit; }
+        :focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; }
+
+        .container {
+            width: min(1280px, calc(100% - 48px));
+            margin-inline: auto;
+        }
+        .skip-link {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            transform: translateY(-160%);
+            z-index: 100;
+            background: var(--navy);
+            color: var(--white);
+            padding: 12px 18px;
+            border-radius: 6px;
+            font-weight: 600;
+        }
+        .skip-link:focus { transform: none; }
+
+        /* Navigation Header */
+        .site-header {
+            position: sticky;
+            top: 0;
+            z-index: 40;
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid var(--line);
+        }
+        .header-inner {
+            height: 84px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 24px;
+        }
+        .brand {
+            display: inline-flex;
+            align-items: center;
+            gap: 12px;
+            font-size: 20px;
+            letter-spacing: -0.02em;
+            font-weight: 800;
+            color: var(--navy);
+        }
+        .brand-mark {
+            display: inline-grid;
+            place-items: center;
+            background: var(--navy);
+            color: #ffffff;
+            width: 36px;
+            height: 36px;
+            border-radius: 9px;
+            font-size: 18px;
+            line-height: 1;
+        }
+        .brand-tag {
+            font-size: 11px;
+            color: var(--muted);
+            font-weight: 600;
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+            display: block;
+            margin-top: -2px;
+        }
+        .navigation {
+            display: flex;
+            align-items: center;
+            gap: 28px;
+            font-size: 14px;
+            font-weight: 500;
+            color: var(--text-secondary);
+        }
+        .navigation a:hover {
+            color: var(--blue);
+        }
+        .nav-actions {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        /* Button Components */
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            border: 1px solid transparent;
+            border-radius: 9999px;
+            padding: 12px 24px;
+            font-size: 13.5px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            text-decoration: none;
+            white-space: nowrap;
+        }
+        .btn:hover {
+            transform: translateY(-1px);
+            text-decoration: none;
+        }
+        .btn-primary {
+            background: var(--navy);
+            color: var(--white);
+            box-shadow: 0 4px 12px rgba(11, 46, 79, 0.2);
+        }
+        .btn-primary:hover {
+            background: var(--deep);
+            color: var(--white);
+        }
+        .btn-blue {
+            background: var(--blue);
+            color: var(--white);
+            box-shadow: 0 4px 12px rgba(30, 64, 175, 0.2);
+        }
+        .btn-blue:hover {
+            background: var(--blue-hover);
+            color: var(--white);
+        }
+        .btn-gold {
+            background: var(--gold);
+            color: var(--white);
+            box-shadow: 0 4px 12px rgba(180, 140, 54, 0.25);
+        }
+        .btn-gold:hover {
+            background: var(--gold-hover);
+            color: var(--white);
+        }
+        .btn-outline {
+            border-color: var(--line);
+            color: var(--navy);
+            background: var(--white);
+        }
+        .btn-outline:hover {
+            background: var(--light);
+            border-color: #cbd5e1;
+        }
+        .btn-sm {
+            padding: 9px 18px;
+            font-size: 12.5px;
+        }
+
+        /* Hero Section */
+        .hero-section {
+            background: linear-gradient(180deg, #f0f7ff 0%, #ffffff 100%);
+            padding-top: 48px;
+            padding-bottom: 72px;
+            border-bottom: 1px solid var(--line);
+        }
+        .hero {
+            display: grid;
+            grid-template-columns: 1.15fr 0.95fr;
+            gap: 60px;
+            align-items: center;
+        }
+        .eyebrow {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            text-transform: uppercase;
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 0.1em;
+            color: var(--blue);
+            background: #dbeafe;
+            padding: 5px 12px;
+            border-radius: 9999px;
+            margin: 0 0 20px;
+        }
+        h1 {
+            font-size: clamp(38px, 4.4vw, 62px);
+            font-weight: 800;
+            line-height: 1.08;
+            letter-spacing: -0.035em;
+            color: var(--navy);
+            margin: 0 0 20px;
+        }
+        .hero-description {
+            color: var(--text-secondary);
+            font-size: 17px;
+            line-height: 1.65;
+            margin: 0 0 28px;
+            max-width: 580px;
+        }
+        .hero-features {
+            display: grid;
+            gap: 12px;
+            margin-bottom: 32px;
+        }
+        .hero-feature-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-size: 14px;
+            font-weight: 500;
+            color: var(--text-secondary);
+        }
+        .hero-feature-icon {
+            width: 22px;
+            height: 22px;
+            border-radius: 50%;
+            background: #dbeafe;
+            color: var(--blue);
+            display: grid;
+            place-items: center;
+            font-size: 12px;
+            flex-shrink: 0;
+        }
+        .hero-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 14px;
+        }
+
+        /* Hero Quote Widget Card */
+        .quote-card {
+            background: var(--white);
+            border: 1px solid var(--line);
+            border-radius: var(--radius-lg);
+            padding: 36px;
+            box-shadow: var(--shadow-lg);
+            position: relative;
+        }
+        .quote-card-badge {
+            position: absolute;
+            top: -12px;
+            right: 28px;
+            background: var(--gold);
+            color: #ffffff;
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            padding: 5px 14px;
+            border-radius: 9999px;
+        }
+        .quote-card h2 {
+            font-size: 22px;
+            font-weight: 700;
+            letter-spacing: -0.025em;
+            color: var(--navy);
+            margin: 0 0 8px;
+        }
+        .quote-card p.subtitle {
+            font-size: 13.5px;
+            color: var(--muted);
+            margin: 0 0 24px;
+            line-height: 1.5;
+        }
+        .quote-fields {
+            display: grid;
+            gap: 16px;
+        }
+        .quote-field {
+            background: var(--light);
+            border: 1px solid var(--line);
+            border-radius: 10px;
+            padding: 10px 16px;
+            transition: border-color 0.15s ease;
+        }
+        .quote-field:focus-within {
+            border-color: var(--blue);
+            background: var(--white);
+        }
+        .quote-field label {
+            display: block;
+            font-size: 10px;
+            letter-spacing: 0.08em;
+            color: var(--muted);
+            text-transform: uppercase;
+            font-weight: 700;
+            margin-bottom: 4px;
+        }
+        .quote-field input, .quote-field select {
+            width: 100%;
+            border: 0;
+            background: transparent;
+            color: var(--navy);
+            font-size: 14px;
+            font-weight: 600;
+            outline: none;
+            padding: 0;
+        }
+        .quote-submit {
+            width: 100%;
+            background: var(--navy);
+            color: var(--white);
+            border: 0;
+            border-radius: 10px;
+            padding: 16px;
+            font-size: 14px;
+            font-weight: 700;
+            letter-spacing: 0.02em;
+            margin-top: 18px;
+            cursor: pointer;
+            transition: background 0.15s ease;
+        }
+        .quote-submit:hover {
+            background: var(--deep);
+        }
+        .quote-card-footer {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-top: 16px;
+            padding-top: 14px;
+            border-top: 1px solid var(--line);
+            font-size: 12px;
+            color: var(--muted);
+        }
+
+        /* Trust Strip */
+        .trust-strip {
+            background: var(--white);
+            border-bottom: 1px solid var(--line);
+            padding: 36px 0;
+        }
+        .trust-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 32px;
+        }
+        .trust-item {
+            display: flex;
+            align-items: flex-start;
+            gap: 14px;
+        }
+        .trust-icon {
+            width: 38px;
+            height: 38px;
+            border-radius: 10px;
+            background: var(--sky-tint);
+            color: var(--blue);
+            display: grid;
+            place-items: center;
+            font-size: 18px;
+            flex-shrink: 0;
+        }
+        .trust-item strong {
+            display: block;
+            font-size: 15px;
+            color: var(--navy);
+            margin-bottom: 3px;
+        }
+        .trust-item span {
+            font-size: 12.5px;
+            color: var(--muted);
+            line-height: 1.4;
+        }
+
+        /* Sections Common */
+        .section-block {
+            padding: 88px 0;
+        }
+        .section-block.bg-light {
+            background: var(--light);
+        }
+        .section-heading {
+            text-align: center;
+            margin: 0 auto 56px;
+            max-width: 720px;
+        }
+        h2.section-title {
+            font-size: clamp(30px, 3.2vw, 42px);
+            font-weight: 800;
+            letter-spacing: -0.03em;
+            color: var(--navy);
+            margin: 0 0 16px;
+            line-height: 1.15;
+        }
+        .section-subtitle {
+            color: var(--muted);
+            font-size: 16px;
+            line-height: 1.65;
+            margin: 0;
+        }
+
+        /* Verified Fleet Showcase Grid */
+        .fleet-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+            gap: 28px;
+        }
+        .fleet-card {
+            background: var(--white);
+            border: 1px solid var(--line);
+            border-radius: var(--radius-lg);
+            padding: 28px;
+            box-shadow: var(--shadow-sm);
+            display: flex;
+            flex-direction: column;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+        .fleet-card:hover {
+            transform: translateY(-3px);
+            box-shadow: var(--shadow-md);
+        }
+        .fleet-card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 16px;
+        }
+        .fleet-model {
+            font-size: 20px;
+            font-weight: 700;
+            color: var(--navy);
+            letter-spacing: -0.02em;
+            margin: 0 0 4px;
+        }
+        .fleet-type-badge {
+            font-size: 11px;
+            color: var(--blue);
+            background: #eff6ff;
+            padding: 4px 10px;
+            border-radius: 9999px;
+            font-weight: 600;
+            border: 1px solid #bfdbfe;
+        }
+        .fleet-specs {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 12px;
+            background: var(--light);
+            border-radius: 10px;
+            padding: 16px;
+            margin: 16px 0;
+            font-size: 13px;
+        }
+        .fleet-spec-item span {
+            display: block;
+            font-size: 10.5px;
+            text-transform: uppercase;
+            color: var(--muted);
+            font-weight: 600;
+            letter-spacing: 0.05em;
+        }
+        .fleet-spec-item strong {
+            color: var(--navy);
+            font-size: 14px;
+        }
+        .fleet-rate {
+            margin-top: auto;
+            padding-top: 16px;
+            border-top: 1px solid var(--line);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .fleet-price {
+            font-size: 16px;
+            font-weight: 700;
+            color: var(--navy);
+        }
+        .fleet-price span {
+            font-size: 11.5px;
+            color: var(--muted);
+            font-weight: 400;
+        }
+
+        /* Services Grid */
+        .service-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+            gap: 24px;
+        }
+        .service-card {
+            background: var(--white);
+            border: 1px solid var(--line);
+            border-radius: var(--radius-lg);
+            padding: 32px;
+            box-shadow: var(--shadow-sm);
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            transition: all 0.2s ease;
+        }
+        .service-card:hover {
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-md);
+            border-color: #cbd5e1;
+        }
+        .service-icon-box {
+            width: 48px;
+            height: 48px;
+            border-radius: 12px;
+            background: #eff6ff;
+            color: var(--blue);
+            display: grid;
+            place-items: center;
+            font-size: 22px;
+            margin-bottom: 22px;
+        }
+        .service-number {
+            position: absolute;
+            top: 32px;
+            right: 32px;
+            font-size: 12px;
+            font-weight: 700;
+            color: var(--muted);
+            letter-spacing: 0.05em;
+        }
+        .service-card h3 {
+            font-size: 20px;
+            font-weight: 700;
+            color: var(--navy);
+            letter-spacing: -0.02em;
+            margin: 0 0 12px;
+        }
+        .service-card p {
+            font-size: 14px;
+            color: var(--text-secondary);
+            line-height: 1.65;
+            margin: 0 0 24px;
+        }
+        .service-link {
+            margin-top: auto;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--blue);
+        }
+        .service-link:hover {
+            text-decoration: underline;
+        }
+
+        /* Process Steps */
+        .process-section {
+            background: #ffffff;
+            border-block: 1px solid var(--line);
+            padding: 88px 0;
+        }
+        .steps-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 24px;
+            position: relative;
+        }
+        .step-card {
+            background: var(--light);
+            border: 1px solid var(--line);
+            border-radius: var(--radius-lg);
+            padding: 32px 24px;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+        }
+        .step-number-tag {
+            font-size: 12px;
+            font-weight: 800;
+            color: var(--blue);
+            background: #dbeafe;
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            display: grid;
+            place-items: center;
+            margin-bottom: 20px;
+        }
+        .step-card h3 {
+            font-size: 18px;
+            font-weight: 700;
+            color: var(--navy);
+            margin: 0 0 12px;
+            letter-spacing: -0.015em;
+        }
+        .step-card p {
+            font-size: 13.5px;
+            color: var(--text-secondary);
+            line-height: 1.65;
+            margin: 0;
+        }
+        .process-note-banner {
+            margin-top: 40px;
+            background: var(--sky-tint);
+            border: 1px solid #bfdbfe;
+            border-radius: 12px;
+            padding: 16px 24px;
+            text-align: center;
+            font-size: 13.5px;
+            color: #1e40af;
+        }
+
+        /* Corridors Grid */
+        .corridors-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 20px;
+        }
+        .corridor-item {
+            background: var(--white);
+            border: 1px solid var(--line);
+            border-radius: var(--radius-md);
+            padding: 20px;
+            box-shadow: var(--shadow-sm);
+        }
+        .corridor-region {
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            color: var(--blue);
+            margin-bottom: 6px;
+        }
+        .corridor-route {
+            font-size: 15px;
+            font-weight: 700;
+            color: var(--navy);
+            margin-bottom: 4px;
+        }
+        .corridor-time {
+            font-size: 12.5px;
+            color: var(--muted);
+        }
+
+        /* Safety Grid */
+        .safety-grid {
+            display: grid;
+            grid-template-columns: 1fr 1.1fr;
+            gap: 60px;
+            align-items: center;
+        }
+        .safety-card-list {
+            display: grid;
+            gap: 16px;
+        }
+        .safety-card {
+            background: var(--white);
+            border: 1px solid var(--line);
+            border-radius: 14px;
+            padding: 22px;
+            display: flex;
+            gap: 18px;
+            box-shadow: var(--shadow-sm);
+        }
+        .safety-check {
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            background: #ecfdf5;
+            color: #059669;
+            display: grid;
+            place-items: center;
+            font-size: 14px;
+            font-weight: 700;
+            flex-shrink: 0;
+            border: 1px solid #a7f3d0;
+        }
+        .safety-card h3 {
+            font-size: 15px;
+            font-weight: 700;
+            color: var(--navy);
+            margin: 0 0 6px;
+        }
+        .safety-card p {
+            font-size: 13px;
+            color: var(--text-secondary);
+            line-height: 1.6;
+            margin: 0;
+        }
+
+        /* Closing Banner */
+        .closing-banner {
+            background: linear-gradient(135deg, #0b2e4f 0%, #17426c 100%);
+            color: var(--white);
+            border-radius: 24px;
+            padding: 64px 40px;
+            text-align: center;
+            margin-bottom: 80px;
+            box-shadow: var(--shadow-lg);
+        }
+        .closing-banner h2 {
+            font-size: clamp(28px, 3.5vw, 44px);
+            font-weight: 800;
+            letter-spacing: -0.03em;
+            margin: 0 0 16px;
+            color: #ffffff;
+        }
+        .closing-banner p {
+            font-size: 16px;
+            color: #cbd5e1;
+            max-width: 620px;
+            margin: 0 auto 32px;
+            line-height: 1.65;
+        }
+        .closing-actions {
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 16px;
+        }
+
+        /* Site Footer */
+        .site-footer {
+            background: var(--light);
+            border-top: 1px solid var(--line);
+            padding: 64px 0 40px;
+        }
+        .footer-grid {
+            display: grid;
+            grid-template-columns: 1.5fr 1fr 1fr 1.2fr;
+            gap: 40px;
+            margin-bottom: 48px;
+        }
+        .footer-brand {
+            font-size: 18px;
+            font-weight: 800;
+            color: var(--navy);
+            margin-bottom: 12px;
+            display: inline-block;
+        }
+        .footer-col h4 {
+            font-size: 12px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            color: var(--muted);
+            margin: 0 0 16px;
+        }
+        .footer-col ul {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+            display: grid;
+            gap: 10px;
+            font-size: 13.5px;
+            color: var(--text-secondary);
+        }
+        .footer-col a:hover {
+            color: var(--blue);
+        }
+        .footer-bottom {
+            padding-top: 28px;
+            border-top: 1px solid var(--line);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 12px;
+            color: var(--muted);
+            flex-wrap: wrap;
+            gap: 16px;
+        }
+
+        @media (max-width: 1024px) {
+            .hero { grid-template-columns: 1fr; gap: 40px; }
+            .trust-grid { grid-template-columns: repeat(2, 1fr); }
+            .steps-grid { grid-template-columns: repeat(2, 1fr); }
+            .safety-grid { grid-template-columns: 1fr; }
+            .footer-grid { grid-template-columns: repeat(2, 1fr); }
+        }
+        @media (max-width: 680px) {
+            .container { width: calc(100% - 32px); }
+            .header-inner { height: auto; padding: 16px 0; flex-direction: column; gap: 14px; }
+            .navigation { flex-wrap: wrap; justify-content: center; gap: 16px; font-size: 13px; }
+            .trust-grid { grid-template-columns: 1fr; }
+            .steps-grid { grid-template-columns: 1fr; }
+            .quote-card { padding: 24px; }
+            .footer-grid { grid-template-columns: 1fr; }
+        }
     </style>
 </head>
 <body>
-<a class="skip-link" href="#main">Skip to content</a>
-<main id="main">
-<div class="hero-section">
-    <header class="container header">
-        <a class="brand" href="{{ url('/') }}" aria-label="HeliVista home"><span class="brand-mark" aria-hidden="true">+</span> HELIVISTA</a>
-        <nav class="navigation" aria-label="Main navigation">
-            <a href="#services">Services</a><a href="#how-it-works">How it works</a><a href="#safety">Safety</a><a href="#about">About</a>
-            <a class="button button-gold" href="{{ route('flights.create') }}">REQUEST A QUOTE</a>
-        </nav>
-    </header>
-        <section class="container hero" aria-labelledby="hero-title">
-            <div class="hero-copy">
-                <p class="eyebrow">Private helicopter charters</p>
-                <h1 id="hero-title">Your journey.<br>Above everything.</h1>
-                <p class="hero-description">Private helicopter charter, corporate travel and bespoke aerial experiences — matched with verified operators and managed end to end.</p>
-                <div class="hero-actions"><a class="button button-gold" href="#quote">Plan my charter <span aria-hidden="true">→</span></a><a class="button button-outline" href="#services">Explore services</a></div>
-                <p class="hero-note">Air journeys · No hidden fees · Transparent process</p>
-            </div>
-            <form class="quote-card" id="quote" action="{{ route('charter-request.create') }}" method="GET">
-                <h2>Where would you like to fly?</h2>
-                <p>Tell us the essentials. Our charter team will take it from here.</p>
-                <div class="quote-fields">
-                    <div class="quote-field"><label for="origin">From</label><input id="origin" name="origin" placeholder="Delhi / Gurugram" maxlength="150" required></div>
-                    <div class="quote-field"><label for="destination">To</label><input id="destination" name="destination" placeholder="Jaipur, Rajasthan" maxlength="150" required></div>
-                    <div class="quote-field"><label for="departure_date">Travel date</label><input id="departure_date" name="departure_date" type="date" min="{{ now()->toDateString() }}" required></div>
-                    <div class="quote-field"><label for="passengers">Passengers</label><select id="passengers" name="passengers">@foreach(range(1, 20) as $count)<option value="{{ $count }}">{{ $count }} {{ $count === 1 ? 'passenger' : 'passengers' }}</option>@endforeach</select></div>
+    <a class="skip-link" href="#main">Skip to main content</a>
+
+    <header class="site-header">
+        <div class="container header-inner">
+            <a class="brand" href="{{ url('/') }}" aria-label="JSR Aviation homepage">
+                <img src="{{ asset('images/logo-transparent.png') }}" alt="JSR Aviation Logo" style="height: 48px; width: auto; max-width: 140px; object-fit: contain; display: block;">
+                <div>
+                    <div>JSR AVIATION</div>
+                    <span class="brand-tag">Helicopter Charter Marketplace</span>
                 </div>
-                <button class="quote-submit" type="submit">GET CHARTER OPTIONS</button>
-            </form>
+            </a>
+
+            <nav class="navigation" aria-label="Main navigation">
+                <a href="#services">Services</a>
+                <a href="#fleet">Verified Fleet</a>
+                <a href="#how-it-works">How It Works</a>
+                <a href="#service-areas">Service Areas</a>
+                <a href="#safety">Safety & DGCA</a>
+                <a href="{{ route('charter-request.create') }}">Bespoke Request</a>
+            </nav>
+
+            <div class="nav-actions">
+                <a class="btn btn-primary btn-sm" href="{{ route('flights.create') }}">
+                    Instant Quote →
+                </a>
+            </div>
+        </div>
+    </header>
+
+    <main id="main">
+        <!-- Hero Section -->
+        <section class="hero-section" aria-labelledby="hero-title">
+            <div class="container hero">
+                <div class="hero-copy">
+                    <div class="eyebrow">
+                        <span>🚁</span> Premier Helicopter Charter Marketplace · India
+                    </div>
+                    <h1 id="hero-title">Your journey.<br>Above everything.</h1>
+                    <p class="hero-description">
+                        Private helicopter charter, corporate executive travel and bespoke aerial experiences across India. Matched with verified DGCA operators and coordinated end to end by our flight operations desk.
+                    </p>
+
+                    <div class="hero-features">
+                        <div class="hero-feature-item">
+                            <span class="hero-feature-icon">✓</span>
+                            <span><strong>100% DGCA-Verified Operators</strong> with Non-Scheduled Operator Permits (NSOP)</span>
+                        </div>
+                        <div class="hero-feature-item">
+                            <span class="hero-feature-icon">✓</span>
+                            <span><strong>Air-Distance Calculations</strong> based on flight hours, not distorted road distances</span>
+                        </div>
+                        <div class="hero-feature-item">
+                            <span class="hero-feature-icon">✓</span>
+                            <span><strong>Two-Stage Confirmation</strong> ensuring operational clearance before flight commitment</span>
+                        </div>
+                    </div>
+
+                    <div class="hero-actions">
+                        <a class="btn btn-primary" href="{{ route('flights.create') }}">
+                            Calculate Instant Estimate →
+                        </a>
+                        <a class="btn btn-outline" href="#fleet">
+                            Explore Aircraft Fleet
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Instant Journey Planner Card -->
+                <form class="quote-card" id="quote" action="{{ route('charter-request.create') }}" method="GET">
+                    <span class="quote-card-badge">Instant Route Planner</span>
+                    <h2>Where would you like to fly?</h2>
+                    <p class="subtitle">Tell us your route and travel dates. Our charter team will match suitable aircraft immediately.</p>
+
+                    <div class="quote-fields">
+                        <div class="quote-field">
+                            <label for="origin">Flying From (City / Helipad / Airport)</label>
+                            <input id="origin" name="origin" placeholder="e.g. Delhi NCR / Gurugram / Mumbai" maxlength="150" required value="{{ request('origin') }}">
+                        </div>
+
+                        <div class="quote-field">
+                            <label for="destination">Flying To (Destination)</label>
+                            <input id="destination" name="destination" placeholder="e.g. Jaipur / Dehradun / Goa" maxlength="150" required value="{{ request('destination') }}">
+                        </div>
+
+                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+                            <div class="quote-field">
+                                <label for="departure_date">Travel Date</label>
+                                <input id="departure_date" name="departure_date" type="date" min="{{ now()->toDateString() }}" required value="{{ request('departure_date', now()->addDays(2)->toDateString()) }}">
+                            </div>
+
+                            <div class="quote-field">
+                                <label for="passengers">Passengers</label>
+                                <select id="passengers" name="passengers">
+                                    @foreach(range(1, 16) as $count)
+                                        <option value="{{ $count }}" @selected($count === 4)>{{ $count }} {{ $count === 1 ? 'Passenger' : 'Passengers' }}</option>
+                                    @endforeach
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <button class="quote-submit" type="submit">
+                        GET HELICOPTER OPTIONS →
+                    </button>
+
+                    <div class="quote-card-footer">
+                        <span>Air-distance estimates · Verified aircraft</span>
+                        <a href="{{ route('flights.create') }}" style="color: var(--blue); font-weight: 600;">
+                            Online Calculator ↗
+                        </a>
+                    </div>
+                </form>
+            </div>
         </section>
-</div>
-<section class="trust-strip" aria-label="Our approach"><div class="container trust-grid">
-    <div><strong>Verified</strong><span>Operator sourcing</span></div><div><strong>End-to-end</strong><span>Dedicated coordination</span></div><div><strong>PAN-INDIA</strong><span>Journey planning</span></div><div><strong>Transparent</strong><span>Quotation process</span></div>
-</div></section>
-<section class="container services" id="services">
-    <div class="section-heading"><p class="eyebrow">A charter for every occasion</p><h2>A helicopter for every mission</h2><p>From the city to the extraordinary. Private air mobility for celebrations, connections that matter,<br> and places worth the journey.</p></div>
-    <div class="service-grid">
-        @foreach([
-            ['Private Charter', 'Point-to-point travel on your terms. Wherever your journey leads.', '01'],
-            ['Corporate Mobility', 'Board meetings, remote sites and time-critical journeys. A smarter way to move.', '02'],
-            ['Wedding Flights', 'Arrive in style. Beautifully coordinated aerial entrances for your big day.', '03'],
-            ['Pilgrimage Journeys', 'Access to sacred places with care, comfort and considered planning.', '04'],
-            ['Luxury Escapes', 'Remarkable views. Exceptional experiences. Private journeys beyond the ordinary.', '05'],
-            ['Aerial & Industrial', 'Filming, photography, surveying and specialist operations support.', '06'],
-        ] as [$title, $description, $number])
-        <article class="service-card"><span class="service-symbol" aria-hidden="true">✦</span><span class="service-index">{{ $number }}</span><h3>{{ $title }}</h3><p>{{ $description }}</p><a class="service-link" href="{{ route('charter-request.create') }}" aria-label="Explore {{ $title }}">Explore service <span aria-hidden="true">→</span></a></article>
-        @endforeach
-    </div>
-</section>
-<section class="process" id="how-it-works">
-    <div class="container">
-        <div class="section-heading"><p class="eyebrow">Expertly coordinated. Simply arranged.</p><h2>From request to rotors-up</h2></div>
-        <div class="steps">
-            @foreach([
-                ['01', 'Share your journey', 'Tell us your route, date, passengers and any preferences that make your trip yours.'],
-                ['02', 'We match & verify', 'Our team sources suitable aircraft, checks operators and coordinates options.'],
-                ['03', 'Compare clear quotes', 'Review transparent pricing with clear inclusions, terms and no hidden surprises.'],
-                ['04', 'Confirm with confidence', 'Your booking is confirmed only after payment and the operator’s final confirmation.'],
-            ] as [$number, $title, $description])
-            <article class="step"><span class="step-number">{{ $number }}</span><h3>{{ $title }}</h3><p>{{ $description }}</p></article>
-            @endforeach
-        </div>
-        <p class="process-note">Air availability is subject to operational clearance and operator confirmation.</p>
-    </div>
-</section>
-<section class="safety" id="safety">
-    <div class="container safety-grid">
-        <div class="safety-copy"><p class="eyebrow">Not just a flight.</p><h2>The calm behind every<br>complex journey.</h2><p>HeliVista brings clarity to every step of your journey. We coordinate operator checks, route planning and the details that matter — so you can focus on what comes next.</p><a class="button button-dark" href="{{ route('charter-request.create') }}">Speak to a charter specialist <span aria-hidden="true">→</span></a></div>
-        <div class="safety-list">
-            @foreach([
-                ['Verified operator network', 'Authorized internal review of operator credentials and documentation.'],
-                ['Transparent commercial terms', 'Clear inclusions, exclusions, payment terms and cancellation conditions.'],
-                ['End-to-end concierge', 'Support through planning, operator coordination and travel arrangements.'],
-                ['Built for India', 'Coordinated helicopter journeys for a diverse landscape and your priorities.'],
-            ] as [$title, $description])
-            <article class="safety-item"><span class="safety-check" aria-hidden="true">✓</span><div><h3>{{ $title }}</h3><p>{{ $description }}</p></div></article>
-            @endforeach
-        </div>
-    </div>
-</section>
-<section class="closing" id="about">
-    <div class="container">
-        <div class="closing-panel"><p class="eyebrow">Your next journey starts here</p><h2>Tell us where. We’ll make the sky simpler.</h2><p>Share your route and preferences. We’ll bring together the right options for your next journey.</p><a class="button button-gold" href="{{ route('charter-request.create') }}">REQUEST MY CHARTER <span aria-hidden="true">→</span></a></div>
-        <footer class="footer">
-            <div><a class="footer-brand" href="{{ url('/') }}">HELIVISTA</a><p>Private helicopter journeys, thoughtfully coordinated.<br>India-wide charter planning and support.</p></div>
-            <nav class="footer-nav" aria-label="Footer navigation"><a href="#services">Services</a><a href="#safety">Safety</a><a href="#how-it-works">How it works</a><a href="#about">About</a><a href="{{ route('login') }}">Staff login</a></nav>
-            <div class="footer-legal"><p>© {{ now()->year }} HeliVista. All rights reserved.<br>Charters arranged through independent operators.<br>All flights subject to operator and regulatory approval.</p></div>
-        </footer>
-    </div>
-</section>
+
+        <!-- Trust Indicators Strip -->
+        <section class="trust-strip" aria-label="Trust and compliance pillars">
+            <div class="container trust-grid">
+                <div class="trust-item">
+                    <div class="trust-icon">🛡️</div>
+                    <div>
+                        <strong>Verified NSOP Operators</strong>
+                        <span>DGCA Air Operator Certificate and aircraft maintenance logs audited internally.</span>
+                    </div>
+                </div>
+
+                <div class="trust-item">
+                    <div class="trust-icon">⏱️</div>
+                    <div>
+                        <strong>Real Flight-Time Billing</strong>
+                        <span>Hourly rates computed strictly from cruise speed & nautical distance. No hidden multipliers.</span>
+                    </div>
+                </div>
+
+                <div class="trust-item">
+                    <div class="trust-icon">📍</div>
+                    <div>
+                        <strong>Pan-India Helipad Network</strong>
+                        <span>Direct access to civil airports, approved helipads, and private landing clearances.</span>
+                    </div>
+                </div>
+
+                <div class="trust-item">
+                    <div class="trust-icon">🔒</div>
+                    <div>
+                        <strong>Safe Escrow Booking</strong>
+                        <span>Payment held in escrow until final operator operational clearance is issued.</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Verified Fleet Showcase Section -->
+        <section class="section-block bg-light" id="fleet">
+            <div class="container">
+                <div class="section-heading">
+                    <div class="eyebrow">Verified Supplier Fleet</div>
+                    <h2 class="section-title">A helicopter for every mission</h2>
+                    <p class="section-subtitle">
+                        From agile single-engine utility helicopters for mountain pilgrimage shrines to executive twin-engine aircraft with air conditioning and dual pilots.
+                    </p>
+                </div>
+
+                <div class="fleet-grid">
+                    @forelse($featuredAircraft as $aircraft)
+                    <article class="fleet-card">
+                        <div class="fleet-card-header">
+                            <div>
+                                <h3 class="fleet-model">{{ $aircraft->type->name ?? 'Charter Helicopter' }}</h3>
+                                <div class="muted" style="font-size: 12.5px;">Operator: {{ $aircraft->operator->company_name ?? 'Verified Partner' }}</div>
+                            </div>
+                            <span class="fleet-type-badge">{{ $aircraft->passenger_capacity }} Seats</span>
+                        </div>
+
+                        <div class="fleet-specs">
+                            <div class="fleet-spec-item">
+                                <span>Max Passengers</span>
+                                <strong>{{ $aircraft->passenger_capacity }} Pax</strong>
+                            </div>
+                            <div class="fleet-spec-item">
+                                <span>Cruise Speed</span>
+                                <strong>{{ $aircraft->cruise_speed_kmh ? $aircraft->cruise_speed_kmh.' km/h' : '220 km/h' }}</strong>
+                            </div>
+                            <div class="fleet-spec-item">
+                                <span>Max Range</span>
+                                <strong>{{ $aircraft->range_km ? $aircraft->range_km.' km' : '650 km' }}</strong>
+                            </div>
+                            <div class="fleet-spec-item">
+                                <span>Base Station</span>
+                                <strong>{{ $aircraft->base->city ?? $aircraft->base_location ?? 'Delhi NCR' }}</strong>
+                            </div>
+                        </div>
+
+                        <p style="font-size: 13px; color: var(--muted); margin: 0 0 16px; line-height: 1.6;">
+                            {{ $aircraft->description ?: 'Verified twin or turbine helicopter configured for passenger comfort, mountain operations, and VIP transfer.' }}
+                        </p>
+
+                        <div class="fleet-rate">
+                            <div class="fleet-price">
+                                @if($aircraft->hourly_price)
+                                    INR {{ number_format((float) $aircraft->hourly_price) }} <span>/ flight hr</span>
+                                @else
+                                    Custom Charter Rate
+                                @endif
+                            </div>
+                            <a class="btn btn-outline btn-sm" href="{{ route('flights.create', ['aircraft_id' => $aircraft->id]) }}">
+                                Estimate Flight →
+                            </a>
+                        </div>
+                    </article>
+                    @empty
+                    <!-- Fallback default aircraft cards if database seed not populated -->
+                    @foreach([
+                        ['Airbus H125 (AS350 B3)', 'Single Engine Turbine', '5-6', '240 km/h', '630 km', 'High-altitude mountain specialist, ideal for Kedarnath and Chardham.'],
+                        ['Bell 407', 'Single Engine Turbine', '6', '245 km/h', '600 km', 'Spacious executive club seating, smooth flight profile for business and weddings.'],
+                        ['Agusta A109 / AW109', 'Twin Engine VIP', '6', '285 km/h', '950 km', 'Twin-engine speed and safety, air-conditioned executive cabin with dual pilots.'],
+                        ['Sikorsky S-76', 'Heavy Twin Engine', '12', '285 km/h', '760 km', 'Full VIP airliner comfort for corporate delegations and luxury family transfers.']
+                    ] as [$model, $category, $seats, $speed, $range, $desc])
+                    <article class="fleet-card">
+                        <div class="fleet-card-header">
+                            <div>
+                                <h3 class="fleet-model">{{ $model }}</h3>
+                                <div class="muted" style="font-size: 12.5px;">{{ $category }}</div>
+                            </div>
+                            <span class="fleet-type-badge">{{ $seats }} Seats</span>
+                        </div>
+                        <div class="fleet-specs">
+                            <div class="fleet-spec-item"><span>Passenger Capacity</span><strong>{{ $seats }} Pax</strong></div>
+                            <div class="fleet-spec-item"><span>Cruise Speed</span><strong>{{ $speed }}</strong></div>
+                            <div class="fleet-spec-item"><span>Range</span><strong>{{ $range }}</strong></div>
+                            <div class="fleet-spec-item"><span>Base Network</span><strong>Pan-India</strong></div>
+                        </div>
+                        <p style="font-size: 13px; color: var(--muted); margin: 0 0 16px;">{{ $desc }}</p>
+                        <div class="fleet-rate">
+                            <div class="fleet-price">Verified Operator Rates</div>
+                            <a class="btn btn-outline btn-sm" href="{{ route('flights.create') }}">Get Quote →</a>
+                        </div>
+                    </article>
+                    @endforeach
+                    @endforelse
+                </div>
+            </div>
+        </section>
+
+        <!-- Aviation Services Showcase Section -->
+        <section class="section-block" id="services">
+            <div class="container">
+                <div class="section-heading">
+                    <div class="eyebrow">Comprehensive Charter Capabilities</div>
+                    <h2 class="section-title">Private Air Mobility Across India</h2>
+                    <p class="section-subtitle">
+                        Whether arriving in style for life's most memorable milestone, expediting crucial boardroom business, or seeking spiritual serenity in the Himalayas.
+                    </p>
+                </div>
+
+                <div class="service-grid">
+                    @foreach([
+                        ['Private Charter', 'Point-to-point intercity charters tailored to your schedule. Fly direct between private helipads, airports, and private estates without traffic delays.', '🚁', '01'],
+                        ['Corporate Mobility', 'Time-critical business transfers, multi-city board meetings, remote industrial site surveys, and factory visits across India with guaranteed confidentiality.', '💼', '02'],
+                        ['Wedding Helicopter Flights', 'Majestic bride and groom entrances, flower petal drops, VIP family shuttles, and memorable aerial photography for your wedding celebrations.', '💍', '03'],
+                        ['Pilgrimage & Sacred Shrines', 'Dedicated charter services to sacred destinations including Kedarnath, Badrinath, Chardham Yatra, Vaishno Devi, Shirdi, and Tirupati with priority ground handling.', '🛕', '04'],
+                        ['Luxury Escapes & Tourism', 'Panoramic aerial tours, private fly-ins to remote heritage palaces, tiger reserve luxury lodges, and secluded island destinations.', '🌄', '05'],
+                        ['Aerial Survey & Specialist Missions', 'Authorized aerial filming mounts, power line and pipeline inspection, GIS topographical surveys, and specialist logistics operations.', '📷', '06']
+                    ] as [$title, $description, $icon, $number])
+                    <article class="service-card">
+                        <div class="service-icon-box">{{ $icon }}</div>
+                        <span class="service-number">{{ $number }}</span>
+                        <h3>{{ $title }}</h3>
+                        <p>{{ $description }}</p>
+                        <a class="service-link" href="{{ route('charter-request.create') }}">
+                            Request this service <span aria-hidden="true">→</span>
+                        </a>
+                    </article>
+                    @endforeach
+                </div>
+            </div>
+        </section>
+
+        <!-- 4-Step Booking Process Section -->
+        <section class="process-section" id="how-it-works">
+            <div class="container">
+                <div class="section-heading">
+                    <div class="eyebrow">End-to-End Coordination</div>
+                    <h2 class="section-title">From Request to Rotors-Up in 4 Steps</h2>
+                    <p class="section-subtitle">
+                        Our transparent brokerage process combines intelligent air-distance calculations with strict operator verification and operational safeguards.
+                    </p>
+                </div>
+
+                <div class="steps-grid">
+                    <div class="step-card">
+                        <div class="step-number-tag">1</div>
+                        <h3>Route & Air Estimate</h3>
+                        <p>Enter your origin, destination, dates, and passengers. Our system computes actual air distance and initial billable flight hours.</p>
+                    </div>
+
+                    <div class="step-card">
+                        <div class="step-number-tag">2</div>
+                        <h3>Operator Review</h3>
+                        <p>Our operations desk dispatches your request to verified NSOP operators in the sector to inspect aircraft availability and positioning fees.</p>
+                    </div>
+
+                    <div class="step-card">
+                        <div class="step-number-tag">3</div>
+                        <h3>Confirmed Quotation</h3>
+                        <p>Receive an operator-confirmed final quotation with transparent line items: flight hours, ferry positioning, landing/parking, and taxes.</p>
+                    </div>
+
+                    <div class="step-card">
+                        <div class="step-number-tag">4</div>
+                        <h3>Flight Clearance Pack</h3>
+                        <p>Upon payment verification, the operator confirms operational feasibility and issues passenger manifests, crew contacts, and boarding instructions.</p>
+                    </div>
+                </div>
+
+                <div class="process-note-banner">
+                    💡 <strong>Operational Note:</strong> Air distance determines expected flight hours; billing is based on verified flight time and aircraft minimums, not crude road kilometers. Non-airport landing sites require local administration and police permissions.
+                </div>
+            </div>
+        </section>
+
+        <!-- Popular Indian Service Corridors -->
+        <section class="section-block bg-light" id="service-areas">
+            <div class="container">
+                <div class="section-heading">
+                    <div class="eyebrow">Strategic Corridors</div>
+                    <h2 class="section-title">Popular Helicopter Routes in India</h2>
+                    <p class="section-subtitle">
+                        Connecting India’s key metropolitan centers with remote heritage palaces, industrial belts, and pilgrimage shrines.
+                    </p>
+                </div>
+
+                <div class="corridors-grid">
+                    <div class="corridor-item">
+                        <div class="corridor-region">North India Corridor</div>
+                        <div class="corridor-route">Delhi NCR ↔ Jaipur</div>
+                        <div class="corridor-time">Approx. 55-65 mins flight time · Executive & Wedding</div>
+                    </div>
+
+                    <div class="corridor-item">
+                        <div class="corridor-region">Himalayan Corridor</div>
+                        <div class="corridor-route">Dehradun ↔ Kedarnath / Chardham</div>
+                        <div class="corridor-time">Approx. 40 mins flight time · Same-day Darshan</div>
+                    </div>
+
+                    <div class="corridor-item">
+                        <div class="corridor-region">Western Business Hub</div>
+                        <div class="corridor-route">Mumbai ↔ Pune / Shirdi</div>
+                        <div class="corridor-time">Approx. 35-50 mins flight time · Corporate & Pilgrimage</div>
+                    </div>
+
+                    <div class="corridor-item">
+                        <div class="corridor-region">Southern Gateway</div>
+                        <div class="corridor-route">Bengaluru ↔ Coorg / Kabini</div>
+                        <div class="corridor-time">Approx. 60-70 mins flight time · Luxury Retreat Fly-in</div>
+                    </div>
+
+                    <div class="corridor-item">
+                        <div class="corridor-region">Heritage & Tourism</div>
+                        <div class="corridor-route">Jaipur ↔ Udaipur / Jodhpur</div>
+                        <div class="corridor-time">Approx. 65-80 mins flight time · Royal Palace Transfers</div>
+                    </div>
+
+                    <div class="corridor-item">
+                        <div class="corridor-region">Coastal Express</div>
+                        <div class="corridor-route">Mumbai / Goa ↔ Sindhudurg</div>
+                        <div class="corridor-time">Approx. 45-60 mins flight time · Coastal Resort Transfer</div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Safety, Trust & DGCA Compliance Section -->
+        <section class="section-block" id="safety">
+            <div class="container safety-grid">
+                <div>
+                    <div class="eyebrow">Trust & Compliance</div>
+                    <h2 class="section-title">The calm behind every complex flight.</h2>
+                    <p class="section-subtitle" style="text-align: left; margin-bottom: 24px;">
+                        Aviation charters demand absolute adherence to safety protocols. As an independent brokerage, JSR Aviation enforces thorough vetting of all aircraft operators, flight crew credentials, and regulatory permits.
+                    </p>
+                    <a class="btn btn-primary" href="{{ route('charter-request.create') }}">
+                        Speak with a Charter Specialist →
+                    </a>
+                </div>
+
+                <div class="safety-card-list">
+                    <div class="safety-card">
+                        <span class="safety-check">✓</span>
+                        <div>
+                            <h3>Audited Operator Network</h3>
+                            <p>Every operator must maintain an active Non-Scheduled Operator Permit (NSOP) from the Directorate General of Civil Aviation (DGCA).</p>
+                        </div>
+                    </div>
+
+                    <div class="safety-card">
+                        <span class="safety-check">✓</span>
+                        <div>
+                            <h3>Transparent Costing</h3>
+                            <p>No hidden positioning surcharges. Every quotation clearly details base flying charges, ferry positioning, handling, landing fees, and taxes.</p>
+                        </div>
+                    </div>
+
+                    <div class="safety-card">
+                        <span class="safety-check">✓</span>
+                        <div>
+                            <h3>Helipad & Site Inspection Protocols</h3>
+                            <p>For private weddings and industrial lands, our partners coordinate required No-Objection Certificates (NOC) and local administrative clearance.</p>
+                        </div>
+                    </div>
+
+                    <div class="safety-card">
+                        <span class="safety-check">✓</span>
+                        <div>
+                            <h3>Dedicated Operations Concierge</h3>
+                            <p>Your dedicated flight coordinator oversees slot coordination, passenger manifests, weather tracking, and ground transport seamlessly.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Closing Call-to-Action Card -->
+        <section class="container" id="about">
+            <div class="closing-banner">
+                <div class="eyebrow" style="background: rgba(255,255,255,0.15); color: #ffffff;">Ready for rotors-up?</div>
+                <h2>Tell us where. We’ll make the sky simpler.</h2>
+                <p>
+                    Share your route and travel requirements. We’ll calculate an instant flight-time estimate and coordinate verified aircraft options with leading operators across India.
+                </p>
+                <div class="closing-actions">
+                    <a class="btn btn-gold" href="{{ route('flights.create') }}">
+                        Start Online Flight Estimate →
+                    </a>
+                    <a class="btn btn-outline" style="background: transparent; color: #ffffff; border-color: rgba(255,255,255,0.4);" href="{{ route('charter-request.create') }}">
+                        Submit Bespoke Enquiry
+                    </a>
+                </div>
+            </div>
+        </section>
     </main>
+
+    <!-- Footer -->
+    <footer class="site-footer">
+        <div class="container">
+            <div class="footer-grid">
+                <div>
+                    <a class="footer-brand" href="{{ url('/') }}" style="display: flex; align-items: center; gap: 12px; margin-bottom: 12px;">
+                        <img src="{{ asset('images/logo-transparent.png') }}" alt="JSR Aviation Logo" style="height: 44px; width: auto; max-width: 130px; object-fit: contain;">
+                        <span>JSR AVIATION</span>
+                    </a>
+                    <p style="font-size: 13.5px; color: var(--muted); line-height: 1.6; max-width: 320px;">
+                        India’s premier helicopter brokerage and charter marketplace. Thoughtfully connecting private travelers, corporations, and event planners with verified helicopter operators.
+                    </p>
+                </div>
+
+                <div class="footer-col">
+                    <h4>Aviation Services</h4>
+                    <ul>
+                        <li><a href="#services">Private Charter</a></li>
+                        <li><a href="#services">Corporate Mobility</a></li>
+                        <li><a href="#services">Wedding Helicopters</a></li>
+                        <li><a href="#services">Chardham & Pilgrimage</a></li>
+                        <li><a href="#services">Aerial Survey & Filming</a></li>
+                    </ul>
+                </div>
+
+                <div class="footer-col">
+                    <h4>Platform & Fleet</h4>
+                    <ul>
+                        <li><a href="#fleet">Verified Helicopter Fleet</a></li>
+                        <li><a href="#how-it-works">How It Works</a></li>
+                        <li><a href="#safety">Safety & DGCA Standards</a></li>
+                        <li><a href="{{ route('flights.create') }}">Instant Online Estimate</a></li>
+                        <li><a href="{{ route('charter-request.create') }}">Bespoke Charter Form</a></li>
+                    </ul>
+                </div>
+
+                <div class="footer-col">
+                    <h4>Staff & Operator Access</h4>
+                    <ul>
+                        <li><a href="{{ route('login') }}">Operations Staff Sign In</a></li>
+                        <li><a href="{{ route('login') }}">Operator Portal Access</a></li>
+                        <li><a href="#safety">DGCA Operator Compliance</a></li>
+                    </ul>
+                    <div style="margin-top: 16px; font-size: 12px; color: var(--muted); line-height: 1.6;">
+                        Flight Operations Desk:<br>
+                        <strong style="color: var(--ink);">jsraviation85@gmail.com</strong><br>
+                        <span>+91 8595941674</span><br>
+                        <span>Gurugram 122102, Haryana</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="footer-bottom">
+                <div>
+                    © {{ now()->year }} JSR Aviation. All rights reserved.
+                </div>
+                <div style="font-size: 11px; color: var(--muted); max-width: 580px; text-align: right;">
+                    Disclaimer: JSR Aviation operates as an aviation brokerage and charter arranger. All flights are operated by DGCA-approved independent Non-Scheduled Operators (NSOP). All flights remain subject to weather conditions, daylight hours, air traffic clearances, and site landing permissions.
+                </div>
+            </div>
+        </div>
+    </footer>
 </body>
 </html>

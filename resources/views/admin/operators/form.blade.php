@@ -1,1 +1,74 @@
-<x-layouts.app title="{{ $operator->exists ? 'Edit Operator' : 'Add Operator' }}"><div class="topbar"><h1>{{ $operator->exists ? 'Edit Operator' : 'Add Operator' }}</h1></div><section class="card"><form method="POST" action="{{ $operator->exists ? route('admin.operators.update',$operator) : route('admin.operators.store') }}">@csrf @if($operator->exists)@method('PUT')@endif<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px">@foreach(['company_name'=>'Company name','legal_name'=>'Legal name','contact_person'=>'Contact person','phone'=>'Phone','whatsapp'=>'WhatsApp','email'=>'Email','website'=>'Website','city'=>'City','state'=>'State','country'=>'Country','gst_number'=>'GST number','base_location'=>'Base location','emergency_contact'=>'Emergency contact'] as $name=>$label)<label>{{ $label }}<input style="display:block;width:100%;padding:10px" name="{{ $name }}" value="{{ old($name,$operator->$name ?? ($name==='country'?'India':'')) }}" @required(in_array($name,['company_name','contact_person','phone','email','country']))></label>@endforeach<label style="grid-column:1/-1">Operating regions (one per line)<textarea style="display:block;width:100%" rows="3" name="operating_regions_text">{{ old('operating_regions_text',implode("\n",$operator->operating_regions ?? [])) }}</textarea></label>@foreach(['aviation_approval_details'=>'Aviation approvals','insurance_information'=>'Insurance','payment_terms'=>'Payment terms','cancellation_policy'=>'Cancellation policy','notes'=>'Internal notes'] as $name=>$label)<label style="grid-column:1/-1">{{ $label }}<textarea style="display:block;width:100%" rows="3" name="{{ $name }}">{{ old($name,$operator->$name) }}</textarea></label>@endforeach</div>@if($errors->any())<p style="color:#ff9c9c">{{ $errors->first() }}</p>@endif<button class="button" style="margin-top:20px">Save operator</button></form></section></x-layouts.app>
+<x-layouts.app title="{{ $operator->exists ? 'Edit Operator: '.$operator->company_name : 'Add New Helicopter Operator' }}">
+    <div class="topbar">
+        <div class="topbar-title">
+            <div class="muted"><a href="{{ route('admin.operators.index') }}" style="color: var(--text-muted);">← Operators</a> / Form</div>
+            <h1>{{ $operator->exists ? 'Edit Operator: '.$operator->company_name : 'Register Helicopter Operator' }}</h1>
+        </div>
+    </div>
+
+    @if($errors->any())
+        <div class="alert alert-danger" role="alert">
+            <p style="margin: 0; font-weight: 600;">Please resolve the form errors:</p>
+            <ul style="margin: 6px 0 0 16px; padding: 0;">
+                @foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach
+            </ul>
+        </div>
+    @endif
+
+    <section class="card">
+        <form method="POST" action="{{ $operator->exists ? route('admin.operators.update', $operator) : route('admin.operators.store') }}">
+            @csrf
+            @if($operator->exists) @method('PUT') @endif
+
+            <h2>Basic Company & Contact Information</h2>
+            <div class="form-grid">
+                @foreach([
+                    'company_name' => 'Company Name *',
+                    'legal_name' => 'Legal Registered Name',
+                    'contact_person' => 'Primary Contact Person *',
+                    'phone' => 'Contact Phone *',
+                    'whatsapp' => 'WhatsApp Number',
+                    'email' => 'Official Email *',
+                    'website' => 'Website URL',
+                    'city' => 'Operating City',
+                    'state' => 'State',
+                    'country' => 'Country *',
+                    'gst_number' => 'GST Registration Number',
+                    'base_location' => 'Primary Base Location (e.g. Delhi NCR, Mumbai)',
+                    'emergency_contact' => '24/7 Operations / Emergency Desk'
+                ] as $name => $label)
+                <div>
+                    <label for="{{ $name }}">{{ $label }}</label>
+                    <input id="{{ $name }}" name="{{ $name }}" value="{{ old($name, $operator->$name ?? ($name === 'country' ? 'India' : '')) }}" @required(in_array($name, ['company_name', 'contact_person', 'phone', 'email', 'country']))>
+                </div>
+                @endforeach
+
+                <div class="full-width">
+                    <label for="operating_regions_text">Operating Regions / States (one per line)</label>
+                    <textarea id="operating_regions_text" name="operating_regions_text" rows="3" placeholder="Delhi&#10;Haryana&#10;Rajasthan&#10;Uttarakhand">{{ old('operating_regions_text', implode("\n", $operator->operating_regions ?? [])) }}</textarea>
+                </div>
+            </div>
+
+            <h2 style="margin-top: 32px;">Aviation Approvals, Compliance & Policies</h2>
+            <div class="form-grid">
+                @foreach([
+                    'aviation_approval_details' => 'Aviation Approvals / DGCA NSOP Permit Reference',
+                    'insurance_information' => 'Hull & Third-Party Liability Insurance Details',
+                    'payment_terms' => 'Commercial Payment Terms',
+                    'cancellation_policy' => 'Operator Cancellation & Weather Policy',
+                    'notes' => 'Internal Operations Notes'
+                ] as $name => $label)
+                <div class="full-width">
+                    <label for="{{ $name }}">{{ $label }}</label>
+                    <textarea id="{{ $name }}" name="{{ $name }}" rows="3">{{ old($name, $operator->$name) }}</textarea>
+                </div>
+                @endforeach
+            </div>
+
+            <div style="display: flex; gap: 12px; margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--border-light);">
+                <button class="button" type="submit">{{ $operator->exists ? 'Update Operator Profile' : 'Save Operator Profile' }}</button>
+                <a class="button button-secondary" href="{{ route('admin.operators.index') }}">Cancel</a>
+            </div>
+        </form>
+    </section>
+</x-layouts.app>

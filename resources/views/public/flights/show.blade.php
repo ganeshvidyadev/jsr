@@ -42,7 +42,7 @@ document.getElementById('pay-button').addEventListener('click', () => {
         order_id: @json($quotation->payment->gateway_order_id),
         amount: @json(\App\Services\FlightMoney::minor($quotation->payment->amount)),
         currency: @json($quotation->payment->currency),
-        name: 'AeroBroker India',
+        name: 'JSR Aviation',
         description: @json($quotation->reference),
         prefill: {name: @json($quotation->customer_name),email: @json($quotation->email),contact: @json($quotation->mobile)},
         handler: function () { document.getElementById('payment-message').textContent = 'Payment submitted. Waiting for secure server verification. Refresh this page shortly to check your booking status.'; document.getElementById('pay-button').disabled = true; },

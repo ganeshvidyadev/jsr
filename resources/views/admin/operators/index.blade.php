@@ -1,1 +1,118 @@
-<x-layouts.app title="Operators"><div class="topbar"><h1>Operators</h1><a class="button" href="{{ route('admin.operators.create') }}">Add operator</a></div><section class="card"><form><input name="search" value="{{ request('search') }}" placeholder="Company or email"><select name="status"><option value="">All statuses</option>@foreach(\App\Enums\OperatorStatus::cases() as $status)<option value="{{ $status->value }}" @selected(request('status')===$status->value)>{{ str($status->value)->replace('-',' ')->title() }}</option>@endforeach</select><button class="button">Filter</button></form><table style="width:100%;margin-top:20px"><tr><th>Operator</th><th>Status</th><th>Aircraft</th><th>Contact</th></tr>@forelse($operators as $operator)<tr><td><a href="{{ route('admin.operators.show',$operator) }}">{{ $operator->company_name }}</a><br><span class="muted">{{ $operator->operator_number }}</span></td><td>{{ str($operator->status->value)->replace('-',' ')->title() }}</td><td>{{ $operator->aircraft_count }}</td><td>{{ $operator->contact_person }}<br>{{ $operator->phone }}</td></tr>@empty<tr><td colspan="4">No operators found.</td></tr>@endforelse</table>{{ $operators->links() }}</section></x-layouts.app>
+<x-layouts.app title="Operators | AeroBroker India">
+    <div class="topbar">
+        <div class="topbar-title">
+            <div class="muted">Marketplace Masters · Supplier Fleet Network</div>
+            <h1>Helicopter Operators</h1>
+        </div>
+        <div class="topbar-actions">
+            <a class="button" href="{{ route('admin.operators.create') }}">
+                <span>+ Register New Operator</span>
+            </a>
+        </div>
+    </div>
+
+    @if(session('status'))
+        <div class="alert alert-success">{{ session('status') }}</div>
+    @endif
+
+    <section class="card" style="padding: 20px;">
+        <form method="GET" class="filters" style="margin-bottom: 0;">
+            <div style="flex: 1; min-width: 220px;">
+                <label for="search">Search Operator</label>
+                <input id="search" name="search" value="{{ request('search') }}" placeholder="Search company name, contact, or email...">
+            </div>
+            <div>
+                <label for="status">Verification Status</label>
+                <select id="status" name="status">
+                    <option value="">All statuses</option>
+                    @foreach(\App\Enums\OperatorStatus::cases() as $status)
+                        <option value="{{ $status->value }}" @selected(request('status') === $status->value)>
+                            {{ str($status->value)->replace('-', ' ')->title() }}
+                        </option>
+                    @endforeach
+                </select>
+            </div>
+            <button class="button" type="submit">Filter</button>
+            @if(request('search') || request('status'))
+                <a href="{{ route('admin.operators.index') }}" class="button button-secondary">Clear</a>
+            @endif
+        </form>
+    </section>
+
+    <section class="card" style="margin-top: 20px; padding: 0; overflow: hidden;">
+        <div class="table-scroll" style="margin: 0; border: none; border-radius: 0;">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Operator / ID</th>
+                        <th>Status</th>
+                        <th>Registered Aircraft</th>
+                        <th>Base & Operating Region</th>
+                        <th>Contact Person</th>
+                        <th style="text-align: right;">Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @forelse($operators as $operator)
+                    @php
+                        $opStatus = $operator->status->value ?? $operator->status;
+                        $badgeClass = match($opStatus) {
+                            'verified' => 'badge-success',
+                            'pending-verification' => 'badge-warning',
+                            'suspended' => 'badge-danger',
+                            default => 'badge-neutral',
+                        };
+                    @endphp
+                    <tr>
+                        <td>
+                            <a href="{{ route('admin.operators.show', $operator) }}" style="font-weight: 700; color: var(--brand-primary); font-size: 14px;">
+                                {{ $operator->company_name }}
+                            </a>
+                            <div class="muted" style="font-size: 11px;">{{ $operator->operator_number }}</div>
+                        </td>
+                        <td>
+                            <span class="badge {{ $badgeClass }}">
+                                {{ str($opStatus)->replace('-', ' ')->title() }}
+                            </span>
+                        </td>
+                        <td>
+                            <span style="font-weight: 600;">{{ $operator->aircraft_count }}</span>
+                            <span class="muted" style="font-size: 12px;">aircraft</span>
+                        </td>
+                        <td>
+                            <div style="font-size: 13px; font-weight: 500;">{{ $operator->base_location ?: 'National / Multi-base' }}</div>
+                            <div class="muted" style="font-size: 11px;">
+                                {{ is_array($operator->operating_regions) ? implode(', ', array_slice($operator->operating_regions, 0, 3)) : 'All India' }}
+                            </div>
+                        </td>
+                        <td>
+                            <div style="font-weight: 500;">{{ $operator->contact_person }}</div>
+                            <div class="muted" style="font-size: 12px;">{{ $operator->phone }} · {{ $operator->email }}</div>
+                        </td>
+                        <td style="text-align: right;">
+                            <a class="button button-secondary button-sm" href="{{ route('admin.operators.show', $operator) }}">
+                                View Profile →
+                            </a>
+                        </td>
+                    </tr>
+                    @empty
+                    <tr>
+                        <td colspan="6">
+                            <div class="empty-state">
+                                <div class="empty-state-icon">🏢</div>
+                                <h3>No operators found</h3>
+                                <p>No operators match your current query.</p>
+                            </div>
+                        </td>
+                    </tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
+        @if($operators->hasPages())
+        <div style="padding: 16px 20px; border-top: 1px solid var(--border-light); background: var(--bg-subtle);">
+            {{ $operators->links() }}
+        </div>
+        @endif
+    </section>
+</x-layouts.app>

@@ -3,8 +3,9 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="description" content="Plan your helicopter charter with HeliVista. Share your journey for verified operator sourcing and a personalized quotation.">
-    <title>Get Helicopter Quote | HeliVista</title>
+    <meta name="description" content="Plan your helicopter charter with JSR Aviation. Share your journey for verified operator sourcing and a personalized quotation.">
+    <link rel="icon" type="image/x-icon" href="{{ asset('favicon.ico') }}">
+    <title>Get Helicopter Quote | JSR Aviation</title>
     <style>
         :root{--navy:#0b3b63;--deep:#082f4c;--blue:#0e476f;--gold:#e2ad3e;--ink:#142531;--muted:#75828b;--light:#f4f7f8;--line:#dfe6eb}
         *{box-sizing:border-box}body{margin:0;font-family:Inter,Arial,Helvetica,sans-serif;color:var(--ink);background:var(--light);-webkit-font-smoothing:antialiased}
@@ -57,14 +58,17 @@
 <a class="skip-link" href="#enquiry-form">Skip to enquiry form</a>
 <div class="masthead">
     <header class="container header">
-        <a class="brand" href="{{ url('/') }}" aria-label="HeliVista home"><span class="brand-mark" aria-hidden="true">+</span> HELIVISTA</a>
+        <a class="brand" href="{{ url('/') }}" aria-label="JSR Aviation home" style="display: flex; align-items: center; gap: 12px;">
+            <img src="{{ asset('images/logo-transparent.png') }}" alt="JSR Aviation Logo" style="height: 44px; width: auto; max-width: 120px; object-fit: contain;">
+            <span>JSR AVIATION</span>
+        </a>
         <nav class="navigation" aria-label="Main navigation">
             <a href="{{ url('/') }}#services">Services</a><a href="{{ url('/') }}#how-it-works">How it works</a><a href="{{ url('/') }}#safety">Safety</a><a href="{{ url('/') }}#about">About</a>
             <a class="button" href="#enquiry-form" aria-current="page">REQUEST A QUOTE</a>
         </nav>
     </header>
     <div class="container"><section class="intro">
-        <a class="breadcrumb" href="{{ url('/') }}">← Back to HeliVista</a>
+        <a class="breadcrumb" href="{{ url('/') }}">← Back to JSR Aviation</a>
         <p class="eyebrow">Your next journey starts here</p><h1>Tell us where.<br>We’ll take care of the details.</h1>
         <p class="intro-copy">A private escape, an important meeting or a moment worth celebrating. Share your plans and we’ll source the right charter options for you.</p>
     </section></div>
@@ -116,14 +120,20 @@
                 <li><span class="step-number" aria-hidden="true">03</span><div><h3>You receive clear options</h3><p>Compare quotations with transparent inclusions and commercial terms.</p></div></li>
             </ol>
         </section>
-        <section class="support-card assurance"><p class="eyebrow" style="color:var(--gold);margin-bottom:18px">The HeliVista approach</p><h2>The calm behind<br>every journey.</h2><p>Thoughtful coordination from your first enquiry to your final flight arrangements.</p><ul class="assurance-list"><li><span class="tick" aria-hidden="true">✓</span> Verified operator sourcing</li><li><span class="tick" aria-hidden="true">✓</span> Transparent quotations</li><li><span class="tick" aria-hidden="true">✓</span> Dedicated journey support</li></ul></section>
+        <section class="support-card assurance"><p class="eyebrow" style="color:var(--gold);margin-bottom:18px">The JSR Aviation approach</p><h2>The calm behind<br>every journey.</h2><p>Thoughtful coordination from your first enquiry to your final flight arrangements.</p><ul class="assurance-list"><li><span class="tick" aria-hidden="true">✓</span> Verified operator sourcing</li><li><span class="tick" aria-hidden="true">✓</span> Transparent quotations</li><li><span class="tick" aria-hidden="true">✓</span> Dedicated journey support</li></ul></section>
         <p class="support-note">Flights are subject to aircraft availability, operational clearance and operator confirmation. Payment alone does not confirm a flight.</p>
     </aside>
 </main>
 <footer class="footer"><div class="container footer-inner">
-    <div><a class="footer-brand" href="{{ url('/') }}">HELIVISTA</a><p>Private helicopter journeys, thoughtfully coordinated.</p></div>
+    <div>
+        <a class="footer-brand" href="{{ url('/') }}" style="display: flex; align-items: center; gap: 10px; margin-bottom: 8px;">
+            <img src="{{ asset('images/logo-transparent.png') }}" alt="JSR Aviation Logo" style="height: 36px; width: auto; max-width: 100px; object-fit: contain;">
+            <span>JSR AVIATION</span>
+        </a>
+        <p>Private helicopter journeys, thoughtfully coordinated.</p>
+    </div>
     <nav class="footer-nav" aria-label="Footer navigation"><a href="{{ url('/') }}#services">Services</a><a href="{{ url('/') }}#safety">Safety</a><a href="{{ url('/') }}#about">About</a><a href="{{ route('login') }}">Staff login</a></nav>
-    <p>© {{ now()->year }} HeliVista. All rights reserved.<br>Charters arranged through independent operators.</p>
+    <p>© {{ now()->year }} JSR Aviation. All rights reserved.<br>Charters arranged through independent operators.</p>
 </div></footer>
 </body>
 </html>

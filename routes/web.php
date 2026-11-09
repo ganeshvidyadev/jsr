@@ -15,7 +15,10 @@ use App\Http\Controllers\FlightWebhookController;
 use App\Http\Controllers\Operator\FlightReviewController;
 use App\Http\Controllers\Public\CharterRequestController as PublicCharterRequestController;
 use App\Http\Controllers\Public\FlightQuotationController;
+use App\Models\Aircraft;
+use App\Models\AviationService;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\Schema;
 
 Route::get('/helicopter-quotation', [FlightQuotationController::class, 'create'])->name('flights.create');
 Route::post('/helicopter-quotation', [FlightQuotationController::class, 'store'])->middleware('throttle:10,1')->name('flights.store');
@@ -53,7 +56,28 @@ Route::middleware('auth')->group(function (): void {
 });
 
 Route::get('/', function () {
-    return view('welcome');
+    $featuredAircraft = collect();
+    $services = collect();
+
+    try {
+        if (Schema::hasTable('aircraft')) {
+            $featuredAircraft = Aircraft::query()
+                ->with(['type', 'operator', 'services', 'base'])
+                ->where('status', 'active')
+                ->whereNotNull('hourly_price')
+                ->take(8)
+                ->get();
+        }
+        if (Schema::hasTable('aviation_services')) {
+            $services = AviationService::query()
+                ->where('is_active', true)
+                ->get();
+        }
+    } catch (Throwable) {
+        // Safe fallback for unmigrated test environments
+    }
+
+    return view('welcome', compact('featuredAircraft', 'services'));
 });
 
 Route::get('/get-helicopter-quote', [PublicCharterRequestController::class, 'create'])->name('charter-request.create');

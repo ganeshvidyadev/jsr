@@ -4,7 +4,7 @@
 @php($revision=$quotation->approvedRevision)
 @php($company=$booking->company_snapshot)
 <h1>{{ $kind === 'receipt' ? 'Payment receipt' : ($kind === 'invoice' ? 'Invoice' : 'Final booking package') }}</h1>
-<p><strong>{{ $company['company_name'] ?? 'AeroBroker India' }}</strong><br>{{ $company['company_address'] ?? '' }}<br>{{ $company['contact_email'] ?? '' }} · {{ $company['contact_phone'] ?? '' }}@if(!empty($company['gst_number']))<br>GST: {{ $company['gst_number'] }}@endif</p>
+<p><strong>{{ $company['company_name'] ?? 'JSR Aviation' }}</strong><br>{{ $company['company_address'] ?? '' }}<br>{{ $company['contact_email'] ?? '' }} · {{ $company['contact_phone'] ?? '' }}@if(!empty($company['gst_number']))<br>GST: {{ $company['gst_number'] }}@endif</p>
 <p>Invoice: {{ $booking->invoice_number }} · Booking: {{ $booking->number }}<br>Invoice date: {{ $booking->created_at->format('d M Y') }}<br>Customer: {{ $quotation->customer_name }}<br>{{ $quotation->email }} · {{ $quotation->mobile }}</p>
 <p>Service: {{ $revision->snapshot['service'] }}<br>Route: {{ $quotation->pickup['formatted_address'] }} → {{ $quotation->dropoff['formatted_address'] }}<br>Departure: {{ $quotation->departure_at->format('d M Y H:i') }} {{ config('app.timezone') }}</p>
 <table><thead><tr><th>Description</th><th>{{ $quotation->currency }}</th></tr></thead><tbody>@foreach($revision->charges() as $charge)<tr><td>{{ $charge->label }}</td><td>{{ number_format($charge->amount,2) }}</td></tr>@endforeach</tbody></table>

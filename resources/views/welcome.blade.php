@@ -1061,6 +1061,69 @@
             </div>
         </section>
 
+        <!-- Curated Helicopter Packages Showcase Section -->
+        <section class="section-block" id="packages" style="background: var(--light); border-block: 1px solid var(--line);">
+            <div class="container">
+                <div class="section-heading">
+                    <div class="eyebrow">Curated Aerial Missions</div>
+                    <h2 class="section-title">Popular Helicopter Charter Packages</h2>
+                    <p class="section-subtitle">
+                        Fixed-rate sacred pilgrimages, royal wedding flower showers, VIP corporate travel, and political tour flying with guaranteed aircraft clearance.
+                    </p>
+                </div>
+
+                <div class="fleet-grid">
+                    @forelse($packages as $pkg)
+                        <article class="fleet-card" style="padding: 0; overflow: hidden;">
+                            <img src="{{ $pkg->featured_image ?? 'https://images.unsplash.com/photo-1544620347-c4fd4a3d5957?auto=format&fit=crop&w=1200&q=80' }}" alt="{{ $pkg->name }}" style="height: 180px; width: 100%; object-fit: cover;">
+                            <div style="padding: 24px; display: flex; flex-direction: column; flex-grow: 1;">
+                                <div class="fleet-card-header">
+                                    <div>
+                                        <h3 class="fleet-model" style="font-size: 18px;">{{ $pkg->name }}</h3>
+                                        <div class="muted" style="font-size: 12px;">{{ str($pkg->package_type)->replace('_', ' ')->title() }}</div>
+                                    </div>
+                                    <span class="fleet-type-badge">{{ number_format((float) $pkg->total_flight_hours, 1) }} hrs</span>
+                                </div>
+                                <p style="font-size: 13px; color: var(--text-secondary); margin: 0 0 16px; line-height: 1.5; flex-grow: 1;">
+                                    {{ Str::limit($pkg->description, 130) }}
+                                </p>
+                                @if($pkg->package_type === 'wedding_entry')
+                                    <div style="background: #fffbeb; border: 1px solid #fde68a; border-radius: 8px; padding: 8px 12px; font-size: 11px; color: #92400e; margin-bottom: 14px;">
+                                        ⚠️ Note: Location permission expenses excluded from price.
+                                    </div>
+                                @endif
+                                <div class="fleet-rate" style="margin-top: auto; padding-top: 14px; border-top: 1px solid var(--line); display: flex; justify-content: space-between; align-items: center;">
+                                    <div>
+                                        <div style="font-size: 11px; color: var(--muted); text-transform: uppercase; font-weight: 600;">Package Price</div>
+                                        <div style="font-size: 18px; font-weight: 800; color: var(--navy);">
+                                            @if($pkg->package_type === 'wedding_entry')
+                                                ₹{{ number_format((float) $pkg->display_hourly_price, 0) }}<span style="font-size: 12px; font-weight: 500; color: var(--muted);">/hr</span>
+                                            @elseif($pkg->pricing_model === 'per_hour')
+                                                ₹{{ number_format((float) $pkg->display_hourly_price, 0) }}<span style="font-size: 12px; font-weight: 500; color: var(--muted);">/hr</span>
+                                            @else
+                                                ₹{{ number_format((float) $pkg->display_total_price, 0) }}
+                                            @endif
+                                        </div>
+                                    </div>
+                                    <a class="btn btn-primary btn-sm" href="{{ route('packages.show', $pkg->slug) }}">Book Package →</a>
+                                </div>
+                            </div>
+                        </article>
+                    @empty
+                        <div style="grid-column: 1 / -1; text-align: center; padding: 32px;" class="muted">
+                            Explore our packages on the dedicated packages page.
+                        </div>
+                    @endforelse
+                </div>
+
+                <div style="text-align: center; margin-top: 40px;">
+                    <a class="btn btn-outline" href="{{ route('packages.index') }}">
+                        View All Packages & Custom Aerial Missions →
+                    </a>
+                </div>
+            </div>
+        </section>
+
         <!-- Aviation Services Showcase Section -->
         <section class="section-block" id="services">
             <div class="container">

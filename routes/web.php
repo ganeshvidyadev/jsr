@@ -24,6 +24,8 @@ use App\Http\Controllers\Public\FlightQuotationController;
 use App\Http\Controllers\Public\PackageController;
 use App\Models\Aircraft;
 use App\Models\AviationService;
+use App\Models\HelicopterPackage;
+use App\Services\MarginService;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
 
@@ -65,6 +67,7 @@ Route::middleware('auth')->group(function (): void {
 Route::get('/', function () {
     $featuredAircraft = collect();
     $services = collect();
+    $packages = collect();
 
     try {
         if (Schema::hasTable('aircraft')) {
@@ -80,11 +83,24 @@ Route::get('/', function () {
                 ->where('is_active', true)
                 ->get();
         }
+        if (Schema::hasTable('helicopter_packages')) {
+            $marginService = app(MarginService::class);
+            $packages = HelicopterPackage::query()
+                ->where('is_active', true)
+                ->take(4)
+                ->get()
+                ->map(function ($pkg) use ($marginService) {
+                    $pkg->display_hourly_price = $marginService->applyMargin($pkg->hourly_price);
+                    $pkg->display_total_price = $marginService->applyMargin($pkg->total_price);
+
+                    return $pkg;
+                });
+        }
     } catch (Throwable) {
         // Safe fallback for unmigrated test environments
     }
 
-    return view('welcome', compact('featuredAircraft', 'services'));
+    return view('welcome', compact('featuredAircraft', 'services', 'packages'));
 });
 
 Route::get('/get-helicopter-quote', [PublicCharterRequestController::class, 'create'])->name('charter-request.create');

@@ -3,12 +3,15 @@
 namespace App\Services;
 
 use App\Enums\CharterRequestStatus;
+use App\Enums\UserRole;
 use App\Models\CharterRequest;
 use App\Models\Customer;
 use App\Models\User;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use Spatie\Permission\Models\Role;
 
 class CharterRequestService
 {
@@ -22,8 +25,26 @@ class CharterRequestService
     {
         return DB::transaction(function () use ($data): CharterRequest {
             $customerData = $data['customer'];
-            $customer = Customer::query()->where('phone', $customerData['phone'])->first();
+            $customer = Customer::query()->where('phone', $customerData['phone'])->orWhere('email', $customerData['email'])->first();
             $customer ??= Customer::query()->create($customerData);
+
+            // Automatically save user account for the customer
+            $user = User::query()->where('email', $customerData['email'])->first();
+            if (! $user) {
+                $user = User::query()->create([
+                    'name' => trim(($customerData['first_name'] ?? '').' '.($customerData['last_name'] ?? '')),
+                    'email' => $customerData['email'],
+                    'password' => bcrypt(Str::random(24)),
+                ]);
+                if (class_exists(Role::class)) {
+                    Role::findOrCreate(UserRole::Customer->value, 'web');
+                }
+                $user->assignRole(UserRole::Customer->value);
+            }
+            if (! $customer->user_id) {
+                $customer->update(['user_id' => $user->id]);
+            }
+
             $request = CharterRequest::query()->create([...Arr::except($data, ['customer', 'segments']), 'request_number' => $this->references->next('HCR'), 'customer_id' => $customer->id, 'status' => CharterRequestStatus::New, 'total_passengers' => $data['adults'] + $data['children'] + $data['infants'], 'submitted_at' => now()]);
 
             foreach ($data['segments'] as $index => $segment) {

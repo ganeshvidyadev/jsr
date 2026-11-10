@@ -87,6 +87,19 @@ class FlightEstimateService
         $charges['positioning'] = FlightMoney::multiply((string) $aircraft->hourly_price, $ferryHours);
         $permissionPrice = $this->setting('permission_per_site');
         $charges['permission'] = FlightMoney::multiply($permissionPrice ?? '0.00', $permissionSites);
+
+        // Apply Super Admin broker margin if configured
+        $marginVal = (float) $this->setting('broker_margin_value', '0');
+        $marginType = $this->setting('broker_margin_type', 'percent');
+        if ($marginVal > 0 && FlightMoney::minor($charges['brokerage']) === 0) {
+            $baseCostMinor = FlightMoney::minor($charges['flying']) + FlightMoney::minor($charges['positioning']);
+            if ($marginType === 'fixed') {
+                $charges['brokerage'] = FlightMoney::decimal((int) round($marginVal * 100));
+            } else {
+                $charges['brokerage'] = FlightMoney::decimal((int) round($baseCostMinor * ($marginVal / 100.0)));
+            }
+        }
+
         $subtotal = array_sum(array_map(fn (string $code): int => $code === 'tax' ? 0 : FlightMoney::minor($charges[$code]), array_keys($charges)));
         $charges['tax'] = FlightMoney::decimal(intdiv($subtotal * (int) $this->setting('tax_basis_points', '0') + 5000, 10000));
 

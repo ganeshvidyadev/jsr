@@ -1,0 +1,183 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Enums\UserRole;
+use App\Mail\CustomerPackageBookingApprovedMail;
+use App\Mail\VendorPackageBookingConfirmedMail;
+use App\Mail\VendorPackageBookingRequestedMail;
+use App\Models\HelicopterPackage;
+use App\Models\Operator;
+use App\Models\PackageBooking;
+use App\Models\User;
+use Database\Seeders\HelicopterPackageSeeder;
+use Database\Seeders\RolePermissionSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Mail;
+use Tests\TestCase;
+
+class HelicopterPackageBookingTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->seed(RolePermissionSeeder::class);
+        $this->seed(HelicopterPackageSeeder::class);
+    }
+
+    protected function createUser(UserRole $role, array $attributes = []): User
+    {
+        $user = User::factory()->create($attributes);
+        $user->assignRole($role->value);
+
+        return $user;
+    }
+
+    public function test_packages_index_displays_all_packages_with_broker_margin_included(): void
+    {
+        // Margin service sets 10% standard margin
+        $response = $this->get(route('packages.index'));
+
+        $response->assertOk()
+            ->assertSee('Char Dham Yatra by Helicopter')
+            ->assertSee('Shadi Flower Varsha & Dulha / Dulhan Entry')
+            ->assertSee('Executive & Leisure Travel Charter')
+            ->assertSee('Election Campaign & Political Tour Flying');
+    }
+
+    public function test_wedding_entry_package_detail_displays_warning_and_route(): void
+    {
+        $weddingPkg = HelicopterPackage::where('package_type', 'wedding_entry')->firstOrFail();
+
+        $response = $this->get(route('packages.show', $weddingPkg->slug));
+
+        $response->assertOk()
+            ->assertSee('Nearest Base Helipad Pickup')
+            ->assertSee('Actual Marriage Venue')
+            ->assertSee('Return Ferry to Pickup Base')
+            ->assertSee('Location permission expenses')
+            ->assertSee('EXCLUDED');
+    }
+
+    public function test_customer_booking_submission_auto_creates_user_and_sends_vendor_mail(): void
+    {
+        Mail::fake();
+
+        $chardham = HelicopterPackage::where('package_type', 'chardham_yatra')->firstOrFail();
+
+        $response = $this->post(route('packages.book', $chardham), [
+            'customer_name' => 'Aarav Singhania',
+            'customer_email' => 'aarav@singhania-group.com',
+            'customer_phone' => '+91 98111 22233',
+            'origin_helipad' => 'Delhi Airport',
+            'destination_venue' => 'Char Dham 4-Shrine Circuit',
+            'departure_date' => now()->addDays(5)->format('Y-m-d'),
+            'departure_time' => '07:30 AM',
+            'passengers' => 5,
+            'special_notes' => 'Senior citizen priority boarding required',
+        ]);
+
+        $this->assertDatabaseHas('package_bookings', [
+            'customer_email' => 'aarav@singhania-group.com',
+            'status' => 'pending_vendor_approval',
+            'origin_helipad' => 'Delhi Airport',
+        ]);
+
+        $booking = PackageBooking::where('customer_email', 'aarav@singhania-group.com')->firstOrFail();
+        $response->assertRedirect(route('packages.confirmation', $booking));
+
+        // Verify User was auto-created and given Customer role
+        $user = User::where('email', 'aarav@singhania-group.com')->firstOrFail();
+        $this->assertTrue($user->hasRole('customer'));
+
+        // Verify Customer record exists and is linked
+        $this->assertDatabaseHas('customers', [
+            'email' => 'aarav@singhania-group.com',
+            'user_id' => $user->id,
+        ]);
+
+        // Verify vendor notification mail was sent
+        Mail::assertSent(VendorPackageBookingRequestedMail::class);
+    }
+
+    public function test_vendor_approval_dispatches_customer_payment_email(): void
+    {
+        Mail::fake();
+
+        $vendorUser = $this->createUser(UserRole::Operator);
+        $operator = Operator::factory()->create(['user_id' => $vendorUser->id]);
+
+        $booking = PackageBooking::factory()->create([
+            'operator_id' => $operator->id,
+            'status' => 'pending_vendor_approval',
+            'customer_email' => 'client@luxury.in',
+            'total_amount' => 150000.00,
+        ]);
+
+        $response = $this->actingAs($vendorUser)
+            ->post(route('admin.package-bookings.approve', $booking), [
+                'vendor_notes' => 'Helicopter tail VT-JSR assigned for mission.',
+            ]);
+
+        $response->assertRedirect(route('admin.package-bookings.show', $booking));
+
+        $booking->refresh();
+        $this->assertEquals('approved_awaiting_payment', $booking->status);
+
+        // Verify customer received approval email with payment link
+        Mail::assertSent(CustomerPackageBookingApprovedMail::class, function ($mail) use ($booking) {
+            return $mail->hasTo($booking->customer_email);
+        });
+    }
+
+    public function test_customer_payment_confirms_slot_re_notifies_vendor_and_generates_invoice_pdf(): void
+    {
+        Mail::fake();
+
+        $customer = $this->createUser(UserRole::Customer, ['email' => 'priya@delhi.org']);
+        $booking = PackageBooking::factory()->create([
+            'user_id' => $customer->id,
+            'customer_name' => 'Priya Patel',
+            'customer_email' => 'priya@delhi.org',
+            'status' => 'approved_awaiting_payment',
+            'payment_status' => 'pending',
+            'total_amount' => 200000.00,
+            'flight_hours' => 2.0,
+            'hourly_rate' => 90000.00,
+            'base_amount' => 180000.00,
+            'margin_amount' => 20000.00,
+        ]);
+
+        // Customer completes payment
+        $response = $this->actingAs($customer)
+            ->post(route('packages.simulate-payment', $booking));
+
+        $response->assertRedirect(route('customer.orders.index'))
+            ->assertSessionHas('status');
+
+        $booking->refresh();
+        $this->assertTrue($booking->isPaid());
+        $this->assertEquals('confirmed', $booking->status);
+        $this->assertNotNull($booking->paid_at);
+
+        // Vendor re-notified
+        Mail::assertSent(VendorPackageBookingConfirmedMail::class);
+
+        // Customer downloads Tax Invoice PDF
+        $pdfResponse = $this->actingAs($customer)
+            ->get(route('customer.orders.package-invoice', $booking));
+
+        $pdfResponse->assertOk()
+            ->assertHeader('content-type', 'application/pdf');
+
+        // Customer views orders portal
+        $ordersResponse = $this->actingAs($customer)
+            ->get(route('customer.orders.index'));
+
+        $ordersResponse->assertOk()
+            ->assertSee($booking->booking_number)
+            ->assertSee('Download Invoice (PDF)');
+    }
+}

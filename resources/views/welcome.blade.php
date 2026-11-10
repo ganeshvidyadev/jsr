@@ -820,6 +820,7 @@
             </a>
 
             <nav class="navigation" aria-label="Main navigation">
+                <a href="{{ route('packages.index') }}" style="font-weight: 700; color: var(--blue);">Packages</a>
                 <a href="#services">Services</a>
                 <a href="#fleet">Verified Fleet</a>
                 <a href="#how-it-works">How It Works</a>
@@ -829,6 +830,15 @@
             </nav>
 
             <div class="nav-actions">
+                @auth
+                    <a class="btn btn-outline btn-sm" href="{{ route('customer.orders.index') }}">
+                        My Orders
+                    </a>
+                @else
+                    <a class="btn btn-outline btn-sm" href="{{ route('login.otp') }}">
+                        Sign In (OTP)
+                    </a>
+                @endauth
                 <a class="btn btn-primary btn-sm" href="{{ route('flights.create') }}">
                     Instant Quote →
                 </a>

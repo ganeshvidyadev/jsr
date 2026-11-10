@@ -196,6 +196,29 @@
                             </tfoot>
                         </table>
                     </div>
+
+                    @if(auth()->user()->isSuperAdmin())
+                        @php
+                            $brokerageCharge = (float)($revision->charges()->firstWhere('code', 'brokerage')?->amount ?? 0);
+                            $vendorCost = (float)$revision->total - $brokerageCharge;
+                            $marginPct = $vendorCost > 0 ? round(($brokerageCharge / $vendorCost) * 100, 1) : 0;
+                        @endphp
+                        <div style="background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 8px; padding: 14px; margin-top: 14px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
+                            <div>
+                                <strong style="color: #1e40af; font-size: 13px;">👑 Super Admin Confidential Profit Analysis:</strong>
+                                <div style="font-size: 12.5px; color: #334155; margin-top: 2px;">
+                                    Estimated Vendor Payout: <strong>{{ $revision->currency }} {{ number_format($vendorCost, 2) }}</strong> · 
+                                    Customer Price: <strong>{{ $revision->currency }} {{ number_format((float) $revision->total, 2) }}</strong>
+                                </div>
+                            </div>
+                            <div style="text-align: right;">
+                                <div style="font-size: 11px; text-transform: uppercase; color: #1e40af; font-weight: 700;">Gross Margin / Actual Profit</div>
+                                <div style="font-size: 18px; font-weight: 800; color: #15803d;">
+                                    {{ $revision->currency }} {{ number_format($brokerageCharge, 2) }} <span style="font-size: 13px; font-weight: 600;">({{ $marginPct }}%)</span>
+                                </div>
+                            </div>
+                        </div>
+                    @endif
                 </div>
             </details>
         @endforeach

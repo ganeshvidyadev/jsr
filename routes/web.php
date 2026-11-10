@@ -6,15 +6,22 @@ use App\Http\Controllers\Admin\CharterRequestController as AdminCharterRequestCo
 use App\Http\Controllers\Admin\CustomerController;
 use App\Http\Controllers\Admin\CustomerQuoteController;
 use App\Http\Controllers\Admin\FlightManagementController;
+use App\Http\Controllers\Admin\HelicopterPackageController as AdminPackageController;
 use App\Http\Controllers\Admin\LocationController;
+use App\Http\Controllers\Admin\MarginSettingController;
 use App\Http\Controllers\Admin\OperatorController;
 use App\Http\Controllers\Admin\OperatorQuoteController;
+use App\Http\Controllers\Admin\PackageBookingManagementController;
+use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
+use App\Http\Controllers\Auth\OtpLoginController;
+use App\Http\Controllers\Customer\CustomerOrderController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\FlightWebhookController;
 use App\Http\Controllers\Operator\FlightReviewController;
 use App\Http\Controllers\Public\CharterRequestController as PublicCharterRequestController;
 use App\Http\Controllers\Public\FlightQuotationController;
+use App\Http\Controllers\Public\PackageController;
 use App\Models\Aircraft;
 use App\Models\AviationService;
 use Illuminate\Support\Facades\Route;
@@ -87,14 +94,51 @@ Route::get('/quotation/{customerQuote}', [CustomerQuoteController::class, 'publi
 Route::post('/quotation/{customerQuote}/accept', [CustomerQuoteController::class, 'accept'])->middleware(['signed', 'throttle:10,1'])->name('customer-quotes.accept');
 Route::get('/quotation-accepted', [CustomerQuoteController::class, 'accepted'])->name('customer-quotes.accepted');
 
+Route::get('/packages', [PackageController::class, 'index'])->name('packages.index');
+Route::get('/packages/{package:slug}', [PackageController::class, 'show'])->name('packages.show');
+Route::post('/packages/{package:slug}/book', [PackageController::class, 'book'])->middleware('throttle:10,1')->name('packages.book');
+Route::get('/packages/booking/{booking}/confirmation', [PackageController::class, 'confirmation'])->name('packages.confirmation');
+Route::post('/packages/booking/{booking}/simulate-payment', [PackageController::class, 'simulatePayment'])->name('packages.simulate-payment');
+
 Route::middleware('guest')->group(function (): void {
     Route::get('/login', [AuthenticatedSessionController::class, 'create'])->name('login');
     Route::post('/login', [AuthenticatedSessionController::class, 'store'])->name('login.store');
+    Route::get('/login/otp', [OtpLoginController::class, 'showRequestForm'])->name('login.otp');
+    Route::post('/login/otp/send', [OtpLoginController::class, 'sendOtp'])->name('login.otp.send');
+    Route::get('/login/otp/verify', [OtpLoginController::class, 'showVerifyForm'])->name('login.otp.verify');
+    Route::post('/login/otp/verify', [OtpLoginController::class, 'verifyOtp'])->name('login.otp.verify.submit');
 });
 
 Route::middleware('auth')->group(function (): void {
     Route::get('/dashboard', DashboardController::class)->middleware('can:'.Permission::ViewDashboard->value)->name('dashboard');
     Route::post('/logout', [AuthenticatedSessionController::class, 'destroy'])->name('logout');
+
+    // Customer Orders & Invoice Downloads
+    Route::get('/customer/orders', [CustomerOrderController::class, 'index'])->name('customer.orders.index');
+    Route::get('/customer/orders/flight/{quotation}/invoice', [CustomerOrderController::class, 'downloadFlightInvoice'])->name('customer.orders.flight-invoice');
+    Route::get('/customer/orders/package/{booking}/invoice', [CustomerOrderController::class, 'downloadPackageInvoice'])->name('customer.orders.package-invoice');
+
+    // Admin & Vendor Package Management
+    Route::resource('/admin/packages', AdminPackageController::class)->names('admin.packages');
+    Route::get('/admin/package-bookings', [PackageBookingManagementController::class, 'index'])->name('admin.package-bookings.index');
+    Route::get('/admin/package-bookings/{booking}', [PackageBookingManagementController::class, 'show'])->name('admin.package-bookings.show');
+    Route::post('/admin/package-bookings/{booking}/approve', [PackageBookingManagementController::class, 'approve'])->name('admin.package-bookings.approve');
+    Route::post('/admin/package-bookings/{booking}/reject', [PackageBookingManagementController::class, 'reject'])->name('admin.package-bookings.reject');
+    Route::post('/admin/package-bookings/{booking}/confirm', [PackageBookingManagementController::class, 'confirmSlot'])->name('admin.package-bookings.confirm');
+
+    // Super Admin Profit Margin Setting
+    Route::get('/admin/margins', [MarginSettingController::class, 'edit'])->name('admin.margins.edit');
+    Route::post('/admin/margins', [MarginSettingController::class, 'update'])->name('admin.margins.update');
+
+    // Admin User Management & Password Control
+    Route::get('/admin/users', [UserController::class, 'index'])->name('admin.users.index');
+    Route::get('/admin/users/create', [UserController::class, 'create'])->name('admin.users.create');
+    Route::post('/admin/users', [UserController::class, 'store'])->name('admin.users.store');
+    Route::get('/admin/users/{user}/edit', [UserController::class, 'edit'])->name('admin.users.edit');
+    Route::put('/admin/users/{user}', [UserController::class, 'update'])->name('admin.users.update');
+    Route::post('/admin/users/{user}/password', [UserController::class, 'changePassword'])->name('admin.users.password');
+    Route::delete('/admin/users/{user}', [UserController::class, 'destroy'])->name('admin.users.destroy');
+
     Route::get('/admin/charter-requests', [AdminCharterRequestController::class, 'index'])->name('admin.charter-requests.index');
     Route::get('/admin/charter-requests/{charterRequest}', [AdminCharterRequestController::class, 'show'])->name('admin.charter-requests.show');
     Route::patch('/admin/charter-requests/{charterRequest}/status', [AdminCharterRequestController::class, 'updateStatus'])->name('admin.charter-requests.status');

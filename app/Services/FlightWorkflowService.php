@@ -2,16 +2,22 @@
 
 namespace App\Services;
 
+use App\Enums\CustomerType;
 use App\Enums\FlightStatus;
+use App\Enums\UserRole;
 use App\Models\Aircraft;
+use App\Models\Customer;
 use App\Models\FlightAssignment;
 use App\Models\FlightBooking;
 use App\Models\FlightQuotation;
 use App\Models\FlightRevision;
 use App\Models\Operator;
+use App\Models\User;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use Spatie\Permission\Models\Role;
 
 class FlightWorkflowService
 {
@@ -21,6 +27,35 @@ class FlightWorkflowService
     public function estimate(array $data, ?int $userId = null): FlightQuotation
     {
         return DB::transaction(function () use ($data, $userId): FlightQuotation {
+            if (! $userId) {
+                $user = User::query()->where('email', $data['email'])->first();
+                if (! $user) {
+                    $user = User::query()->create([
+                        'name' => $data['customer_name'],
+                        'email' => $data['email'],
+                        'password' => bcrypt(Str::random(24)),
+                    ]);
+                    if (class_exists(Role::class)) {
+                        Role::findOrCreate(UserRole::Customer->value, 'web');
+                    }
+                    $user->assignRole(UserRole::Customer->value);
+                }
+                $userId = $user->id;
+
+                $customer = Customer::query()->where('email', $data['email'])->first();
+                if (! $customer) {
+                    Customer::query()->create([
+                        'user_id' => $user->id,
+                        'customer_type' => CustomerType::Individual,
+                        'first_name' => $data['customer_name'],
+                        'email' => $data['email'],
+                        'phone' => $data['mobile'],
+                    ]);
+                } elseif (! $customer->user_id) {
+                    $customer->update(['user_id' => $user->id]);
+                }
+            }
+
             $quotation = new FlightQuotation;
             $quotation->fill(collect($data)->only(['aviation_service_id', 'aircraft_id', 'customer_name', 'email', 'mobile', 'trip_type', 'passengers', 'passenger_weight_kg', 'baggage_kg'])->all());
             $quotation->fill(['reference' => $this->references->next('FQ'), 'user_id' => $userId, 'pickup' => $this->estimates->location((int) $data['pickup_id']), 'dropoff' => $this->estimates->location((int) $data['dropoff_id']), 'departure_at' => $data['departure_date'].' '.$data['departure_time'], 'return_at' => $data['trip_type'] === 'round-trip' ? $data['return_at'] : null, 'currency' => 'INR', 'status' => FlightStatus::Draft]);

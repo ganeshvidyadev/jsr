@@ -159,6 +159,10 @@
             <button type="submit" class="submit-btn">Sign in to Operations</button>
         </form>
 
+        <div style="text-align: center; margin-top: 16px;">
+            <a class="back-link" style="color: #1e40af; font-weight: 600; margin-top: 0;" href="{{ route('login.otp') }}">✉ Sign in with Email OTP instead</a>
+        </div>
+
         <a class="back-link" href="{{ url('/') }}">← Return to JSR Aviation Homepage</a>
     </div>
 </body>

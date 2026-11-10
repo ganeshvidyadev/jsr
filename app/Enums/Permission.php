@@ -25,4 +25,7 @@ enum Permission: string
     case ViewFinancials = 'financials.view';
     case ManageDocuments = 'documents.manage';
     case ViewAuditLogs = 'audit-logs.view';
+    case ManagePackages = 'packages.manage';
+    case ManageMargins = 'pricing.margin';
+    case ChangeAdminPassword = 'users.change-admin-password';
 }

@@ -22,16 +22,20 @@ class RolePermissionSeeder extends Seeder
             Permission::findOrCreate($permission->value, 'web');
         }
 
+        $adminPermissions = array_filter(
+            PermissionEnum::cases(),
+            fn (PermissionEnum $p): bool => ! in_array($p, [PermissionEnum::ChangeAdminPassword, PermissionEnum::ManageMargins], true)
+        );
+
         $rolePermissions = [
-            UserRole::Admin->value => $this->values(PermissionEnum::cases()),
-            UserRole::Operations->value => $this->values([PermissionEnum::ViewDashboard, PermissionEnum::ManageCustomers, PermissionEnum::ManageOperators, PermissionEnum::ManageAircraft, PermissionEnum::ManageLocations, PermissionEnum::ManageCharterRequests, PermissionEnum::ManageOperatorQuotes, PermissionEnum::ManageCustomerQuotes, PermissionEnum::ManageBookings, PermissionEnum::ConfirmOperatorBooking, PermissionEnum::ManageDocuments]),
-            UserRole::Sales->value => $this->values([PermissionEnum::ViewDashboard, PermissionEnum::ManageCustomers, PermissionEnum::ManageCharterRequests, PermissionEnum::ManageCustomerQuotes, PermissionEnum::ManageCrm]),
+            UserRole::SuperAdmin->value => $this->values(PermissionEnum::cases()),
+            UserRole::Admin->value => $this->values($adminPermissions),
+            UserRole::Operations->value => $this->values([PermissionEnum::ViewDashboard, PermissionEnum::ManageCustomers, PermissionEnum::ManageOperators, PermissionEnum::ManageAircraft, PermissionEnum::ManageLocations, PermissionEnum::ManageCharterRequests, PermissionEnum::ManageOperatorQuotes, PermissionEnum::ManageCustomerQuotes, PermissionEnum::ManageBookings, PermissionEnum::ConfirmOperatorBooking, PermissionEnum::ManageDocuments, PermissionEnum::ManagePackages]),
+            UserRole::Sales->value => $this->values([PermissionEnum::ViewDashboard, PermissionEnum::ManageCustomers, PermissionEnum::ManageOperators, PermissionEnum::ManageAircraft, PermissionEnum::ManageCharterRequests, PermissionEnum::ManageCustomerQuotes, PermissionEnum::ManageCrm, PermissionEnum::ManagePackages]),
             UserRole::Accounts->value => $this->values([PermissionEnum::ViewDashboard, PermissionEnum::ManagePayments, PermissionEnum::ManageInvoices, PermissionEnum::ManageRefunds, PermissionEnum::ViewFinancials]),
-            UserRole::Operator->value => [PermissionEnum::ViewDashboard->value],
+            UserRole::Operator->value => $this->values([PermissionEnum::ViewDashboard, PermissionEnum::ManageAircraft, PermissionEnum::ConfirmOperatorBooking, PermissionEnum::ManagePackages]),
             UserRole::Customer->value => [PermissionEnum::ViewDashboard->value],
         ];
-
-        Role::findOrCreate(UserRole::SuperAdmin->value, 'web');
 
         foreach ($rolePermissions as $roleName => $permissions) {
             Role::findOrCreate($roleName, 'web')->syncPermissions($permissions);

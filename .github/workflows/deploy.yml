@@ -142,6 +142,19 @@ jobs:
             $PHP_BIN artisan optimize
           "
 
+      - name: Prepare FTP destination directory
+        id: ftp_dir
+        if: env.FTP_SERVER != '' && (env.SSH_HOST == '' || steps.ssh_deploy.outcome == 'failure')
+        env:
+          RAW_DIR: ${{ secrets.HOSTICARE_FTP_DIR }}
+        run: |
+          DIR="${RAW_DIR:-./jsr-aviation/}"
+          case "$DIR" in
+            */) ;;
+            *) DIR="${DIR}/" ;;
+          esac
+          echo "server_dir=$DIR" >> "$GITHUB_OUTPUT"
+
       - name: Deploy via FTP/FTPS (Fallback when SSH is unavailable)
         if: env.FTP_SERVER != '' && (env.SSH_HOST == '' || steps.ssh_deploy.outcome == 'failure')
         uses: SamKirkland/FTP-Deploy-Action@v4.4.0
@@ -151,7 +164,7 @@ jobs:
           password: ${{ secrets.HOSTICARE_FTP_PASSWORD }}
           protocol: ${{ secrets.HOSTICARE_FTP_PROTOCOL || 'ftps' }}
           security: loose
-          server-dir: ${{ secrets.HOSTICARE_FTP_DIR || './jsr-aviation/' }}
+          server-dir: ${{ steps.ftp_dir.outputs.server_dir }}
           exclude: |
             **/.git*
             **/.git*/**

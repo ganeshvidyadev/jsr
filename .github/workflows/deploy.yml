@@ -91,7 +91,9 @@ jobs:
           npm run build
 
       - name: Deploy via SSH (Rsync + Artisan)
+        id: ssh_deploy
         if: env.SSH_HOST != ''
+        continue-on-error: ${{ env.FTP_SERVER != '' }}
         env:
           SSH_PORT: ${{ secrets.HOSTICARE_SSH_PORT || '22' }}
           SSH_USER: ${{ secrets.HOSTICARE_SSH_USER }}
@@ -110,13 +112,13 @@ jobs:
           mkdir -p ~/.ssh
           printf '%s\n' "$SSH_KEY" | tr -d '\r' > ~/.ssh/hosticare_deploy
           chmod 600 ~/.ssh/hosticare_deploy
-          ssh-keyscan -p "$SSH_PORT" -H "$SSH_HOST" >> ~/.ssh/known_hosts 2>/dev/null || true
+          ssh-keyscan -T 10 -p "$SSH_PORT" -H "$SSH_HOST" >> ~/.ssh/known_hosts 2>/dev/null || true
 
-          ssh -i ~/.ssh/hosticare_deploy -o StrictHostKeyChecking=accept-new -p "$SSH_PORT" "$SSH_USER@$SSH_HOST" \
+          ssh -i ~/.ssh/hosticare_deploy -o ConnectTimeout=10 -o StrictHostKeyChecking=accept-new -p "$SSH_PORT" "$SSH_USER@$SSH_HOST" \
             "mkdir -p '$DEPLOY_PATH/storage/app/public' '$DEPLOY_PATH/storage/framework/cache' '$DEPLOY_PATH/storage/framework/sessions' '$DEPLOY_PATH/storage/framework/views' '$DEPLOY_PATH/storage/logs'"
 
           rsync -az --delete \
-            -e "ssh -i ~/.ssh/hosticare_deploy -o StrictHostKeyChecking=accept-new -p $SSH_PORT" \
+            -e "ssh -i ~/.ssh/hosticare_deploy -o ConnectTimeout=10 -o StrictHostKeyChecking=accept-new -p $SSH_PORT" \
             --exclude='.git/' \
             --exclude='.github/' \
             --exclude='.cpanel.yml' \
@@ -127,7 +129,7 @@ jobs:
             --exclude='public/storage' \
             ./ "$SSH_USER@$SSH_HOST:$DEPLOY_PATH/"
 
-          ssh -i ~/.ssh/hosticare_deploy -o StrictHostKeyChecking=accept-new -p "$SSH_PORT" "$SSH_USER@$SSH_HOST" "
+          ssh -i ~/.ssh/hosticare_deploy -o ConnectTimeout=10 -o StrictHostKeyChecking=accept-new -p "$SSH_PORT" "$SSH_USER@$SSH_HOST" "
             set -e
             cd '$DEPLOY_PATH'
             if [ ! -f .env ]; then
@@ -141,7 +143,7 @@ jobs:
           "
 
       - name: Deploy via FTP/FTPS (Fallback when SSH is unavailable)
-        if: env.SSH_HOST == '' && env.FTP_SERVER != ''
+        if: env.FTP_SERVER != '' && (env.SSH_HOST == '' || steps.ssh_deploy.outcome == 'failure')
         uses: SamKirkland/FTP-Deploy-Action@v4.4.0
         with:
           server: ${{ secrets.HOSTICARE_FTP_SERVER }}

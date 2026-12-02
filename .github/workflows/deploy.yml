@@ -16,7 +16,7 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Setup PHP 8.3
         uses: shivammathur/setup-php@v2
@@ -27,12 +27,12 @@ jobs:
           tools: composer:v2
 
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v5
         with:
-          node-version: '22'
+          node-version: '24'
 
       - name: Cache Composer dependencies
-        uses: actions/cache@v4
+        uses: actions/cache@v5
         with:
           path: vendor
           key: composer-${{ runner.os }}-${{ hashFiles('composer.lock') }}
@@ -66,7 +66,7 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Setup PHP 8.3 for production build
         if: env.SSH_HOST != '' || env.FTP_SERVER != ''
@@ -79,9 +79,9 @@ jobs:
 
       - name: Setup Node.js for production assets
         if: env.SSH_HOST != '' || env.FTP_SERVER != ''
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v5
         with:
-          node-version: '22'
+          node-version: '24'
 
       - name: Install production Composer & Vite build artifacts
         if: env.SSH_HOST != '' || env.FTP_SERVER != ''
@@ -99,16 +99,24 @@ jobs:
           DEPLOY_PATH: ${{ secrets.HOSTICARE_DEPLOY_PATH }}
           PHP_BIN: ${{ secrets.HOSTICARE_PHP_BIN || 'php' }}
         run: |
-          mkdir -p ~/.ssh
-          printf '%s\n' "$SSH_KEY" > ~/.ssh/hosticare_deploy
-          chmod 600 ~/.ssh/hosticare_deploy
-          ssh-keyscan -p "$SSH_PORT" -H "$SSH_HOST" >> ~/.ssh/known_hosts
+          set -e
+          for var in SSH_USER SSH_KEY DEPLOY_PATH; do
+            if [ -z "${!var}" ]; then
+              echo "::error::Missing required SSH secret for $var (check HOSTICARE_SSH_USER, HOSTICARE_SSH_KEY, HOSTICARE_DEPLOY_PATH)."
+              exit 1
+            fi
+          done
 
-          ssh -i ~/.ssh/hosticare_deploy -p "$SSH_PORT" "$SSH_USER@$SSH_HOST" \
+          mkdir -p ~/.ssh
+          printf '%s\n' "$SSH_KEY" | tr -d '\r' > ~/.ssh/hosticare_deploy
+          chmod 600 ~/.ssh/hosticare_deploy
+          ssh-keyscan -p "$SSH_PORT" -H "$SSH_HOST" >> ~/.ssh/known_hosts 2>/dev/null || true
+
+          ssh -i ~/.ssh/hosticare_deploy -o StrictHostKeyChecking=accept-new -p "$SSH_PORT" "$SSH_USER@$SSH_HOST" \
             "mkdir -p '$DEPLOY_PATH/storage/app/public' '$DEPLOY_PATH/storage/framework/cache' '$DEPLOY_PATH/storage/framework/sessions' '$DEPLOY_PATH/storage/framework/views' '$DEPLOY_PATH/storage/logs'"
 
           rsync -az --delete \
-            -e "ssh -i ~/.ssh/hosticare_deploy -p $SSH_PORT" \
+            -e "ssh -i ~/.ssh/hosticare_deploy -o StrictHostKeyChecking=accept-new -p $SSH_PORT" \
             --exclude='.git/' \
             --exclude='.github/' \
             --exclude='.cpanel.yml' \
@@ -119,9 +127,13 @@ jobs:
             --exclude='public/storage' \
             ./ "$SSH_USER@$SSH_HOST:$DEPLOY_PATH/"
 
-          ssh -i ~/.ssh/hosticare_deploy -p "$SSH_PORT" "$SSH_USER@$SSH_HOST" "
+          ssh -i ~/.ssh/hosticare_deploy -o StrictHostKeyChecking=accept-new -p "$SSH_PORT" "$SSH_USER@$SSH_HOST" "
             set -e
             cd '$DEPLOY_PATH'
+            if [ ! -f .env ]; then
+              echo '::error::Files uploaded, but .env was not found at $DEPLOY_PATH/.env. Create .env in cPanel and re-run.'
+              exit 1
+            fi
             $PHP_BIN artisan migrate --force
             $PHP_BIN artisan storage:link || true
             $PHP_BIN artisan optimize:clear
@@ -130,11 +142,13 @@ jobs:
 
       - name: Deploy via FTP/FTPS (Fallback when SSH is unavailable)
         if: env.SSH_HOST == '' && env.FTP_SERVER != ''
-        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+        uses: SamKirkland/FTP-Deploy-Action@v4.4.0
         with:
           server: ${{ secrets.HOSTICARE_FTP_SERVER }}
           username: ${{ secrets.HOSTICARE_FTP_USERNAME }}
           password: ${{ secrets.HOSTICARE_FTP_PASSWORD }}
+          protocol: ${{ secrets.HOSTICARE_FTP_PROTOCOL || 'ftps' }}
+          security: loose
           server-dir: ${{ secrets.HOSTICARE_FTP_DIR || './jsr-aviation/' }}
           exclude: |
             **/.git*

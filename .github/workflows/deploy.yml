@@ -1,0 +1,153 @@
+name: Build, Test & Deploy to HostyCare
+
+on:
+  push:
+    branches:
+      - master
+  pull_request:
+    branches:
+      - master
+  workflow_dispatch:
+
+jobs:
+  build-and-test:
+    name: Build & Test (PHP 8.3 + Vite)
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup PHP 8.3
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: mbstring, xml, ctype, curl, dom, fileinfo, gd, openssl, pdo_sqlite, pdo_mysql, zip
+          coverage: none
+          tools: composer:v2
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Cache Composer dependencies
+        uses: actions/cache@v4
+        with:
+          path: vendor
+          key: composer-${{ runner.os }}-${{ hashFiles('composer.lock') }}
+          restore-keys: composer-${{ runner.os }}-
+
+      - name: Install Composer dependencies
+        run: composer install --prefer-dist --no-interaction --no-progress
+
+      - name: Prepare testing environment
+        run: |
+          cp .env.example .env
+          php artisan key:generate
+
+      - name: Install Node dependencies & build Vite assets
+        run: |
+          npm install --no-audit --no-fund
+          npm run build
+
+      - name: Run PHPUnit test suite
+        run: php artisan test
+
+  deploy:
+    name: Deploy to HostyCare cPanel
+    needs: build-and-test
+    if: github.ref == 'refs/heads/master' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+
+    env:
+      SSH_HOST: ${{ secrets.HOSTICARE_SSH_HOST }}
+      FTP_SERVER: ${{ secrets.HOSTICARE_FTP_SERVER }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup PHP 8.3 for production build
+        if: env.SSH_HOST != '' || env.FTP_SERVER != ''
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: mbstring, xml, ctype, curl, dom, fileinfo, gd, openssl, pdo_mysql, zip
+          coverage: none
+          tools: composer:v2
+
+      - name: Setup Node.js for production assets
+        if: env.SSH_HOST != '' || env.FTP_SERVER != ''
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Install production Composer & Vite build artifacts
+        if: env.SSH_HOST != '' || env.FTP_SERVER != ''
+        run: |
+          composer install --no-dev --prefer-dist --no-interaction --no-progress --optimize-autoloader
+          npm install --no-audit --no-fund
+          npm run build
+
+      - name: Deploy via SSH (Rsync + Artisan)
+        if: env.SSH_HOST != ''
+        env:
+          SSH_PORT: ${{ secrets.HOSTICARE_SSH_PORT || '22' }}
+          SSH_USER: ${{ secrets.HOSTICARE_SSH_USER }}
+          SSH_KEY: ${{ secrets.HOSTICARE_SSH_KEY }}
+          DEPLOY_PATH: ${{ secrets.HOSTICARE_DEPLOY_PATH }}
+          PHP_BIN: ${{ secrets.HOSTICARE_PHP_BIN || 'php' }}
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/hosticare_deploy
+          chmod 600 ~/.ssh/hosticare_deploy
+          ssh-keyscan -p "$SSH_PORT" -H "$SSH_HOST" >> ~/.ssh/known_hosts
+
+          ssh -i ~/.ssh/hosticare_deploy -p "$SSH_PORT" "$SSH_USER@$SSH_HOST" \
+            "mkdir -p '$DEPLOY_PATH/storage/app/public' '$DEPLOY_PATH/storage/framework/cache' '$DEPLOY_PATH/storage/framework/sessions' '$DEPLOY_PATH/storage/framework/views' '$DEPLOY_PATH/storage/logs'"
+
+          rsync -az --delete \
+            -e "ssh -i ~/.ssh/hosticare_deploy -p $SSH_PORT" \
+            --exclude='.git/' \
+            --exclude='.github/' \
+            --exclude='.cpanel.yml' \
+            --exclude='.env' \
+            --exclude='node_modules/' \
+            --exclude='tests/' \
+            --exclude='storage/' \
+            --exclude='public/storage' \
+            ./ "$SSH_USER@$SSH_HOST:$DEPLOY_PATH/"
+
+          ssh -i ~/.ssh/hosticare_deploy -p "$SSH_PORT" "$SSH_USER@$SSH_HOST" "
+            set -e
+            cd '$DEPLOY_PATH'
+            $PHP_BIN artisan migrate --force
+            $PHP_BIN artisan storage:link || true
+            $PHP_BIN artisan optimize:clear
+            $PHP_BIN artisan optimize
+          "
+
+      - name: Deploy via FTP/FTPS (Fallback when SSH is unavailable)
+        if: env.SSH_HOST == '' && env.FTP_SERVER != ''
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+        with:
+          server: ${{ secrets.HOSTICARE_FTP_SERVER }}
+          username: ${{ secrets.HOSTICARE_FTP_USERNAME }}
+          password: ${{ secrets.HOSTICARE_FTP_PASSWORD }}
+          server-dir: ${{ secrets.HOSTICARE_FTP_DIR || './jsr-aviation/' }}
+          exclude: |
+            **/.git*
+            **/.git*/**
+            .github/**
+            .cpanel.yml
+            .env
+            node_modules/**
+            tests/**
+            storage/**
+            public/storage
+
+      - name: Deployment configuration notice
+        if: env.SSH_HOST == '' && env.FTP_SERVER == ''
+        run: |
+          echo "::notice::Build & tests passed. Add HOSTICARE_SSH_* (recommended) or HOSTICARE_FTP_* secrets in GitHub Repository Settings -> Secrets and variables -> Actions to enable automated deployment."

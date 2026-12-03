@@ -8,6 +8,12 @@ on:
     branches:
       - master
   workflow_dispatch:
+    inputs:
+      run_composer:
+        description: 'Run Composer and upload vendor/ (enable only when composer.json changes)'
+        required: false
+        default: false
+        type: boolean
 
 jobs:
   build-and-test:
@@ -68,8 +74,8 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v5
 
-      - name: Setup PHP 8.3 for production build
-        if: env.SSH_HOST != '' || env.FTP_SERVER != ''
+      - name: Setup PHP 8.3 for Composer build
+        if: inputs.run_composer == true && (env.SSH_HOST != '' || env.FTP_SERVER != '')
         uses: shivammathur/setup-php@v2
         with:
           php-version: '8.3'
@@ -77,14 +83,14 @@ jobs:
           coverage: none
           tools: composer:v2
 
-      - name: Setup Node.js for production assets
-        if: env.SSH_HOST != '' || env.FTP_SERVER != ''
+      - name: Setup Node.js for Vite assets
+        if: inputs.run_composer == true && (env.SSH_HOST != '' || env.FTP_SERVER != '')
         uses: actions/setup-node@v5
         with:
           node-version: '22'
 
       - name: Install production Composer & Vite build artifacts
-        if: env.SSH_HOST != '' || env.FTP_SERVER != ''
+        if: inputs.run_composer == true && (env.SSH_HOST != '' || env.FTP_SERVER != '')
         run: |
           composer install --no-dev --prefer-dist --no-interaction --no-progress --optimize-autoloader
           npm install --include=optional --no-audit --no-fund
@@ -100,6 +106,7 @@ jobs:
           SSH_KEY: ${{ secrets.HOSTICARE_SSH_KEY }}
           DEPLOY_PATH: ${{ secrets.HOSTICARE_DEPLOY_PATH }}
           PHP_BIN: ${{ secrets.HOSTICARE_PHP_BIN || 'php' }}
+          INCLUDE_VENDOR: ${{ inputs.run_composer == true }}
         run: |
           set -e
           for var in SSH_USER SSH_KEY DEPLOY_PATH; do
@@ -117,6 +124,11 @@ jobs:
           ssh -i ~/.ssh/hosticare_deploy -o ConnectTimeout=10 -o StrictHostKeyChecking=accept-new -p "$SSH_PORT" "$SSH_USER@$SSH_HOST" \
             "mkdir -p '$DEPLOY_PATH/storage/app/public' '$DEPLOY_PATH/storage/framework/cache' '$DEPLOY_PATH/storage/framework/sessions' '$DEPLOY_PATH/storage/framework/views' '$DEPLOY_PATH/storage/logs'"
 
+          EXTRA_EXCLUDES=""
+          if [ "$INCLUDE_VENDOR" != "true" ]; then
+            EXTRA_EXCLUDES="--exclude=vendor/"
+          fi
+
           rsync -az --delete \
             -e "ssh -i ~/.ssh/hosticare_deploy -o ConnectTimeout=10 -o StrictHostKeyChecking=accept-new -p $SSH_PORT" \
             --exclude='.git/' \
@@ -127,6 +139,7 @@ jobs:
             --exclude='tests/' \
             --exclude='storage/' \
             --exclude='public/storage' \
+            $EXTRA_EXCLUDES \
             ./ "$SSH_USER@$SSH_HOST:$DEPLOY_PATH/"
 
           ssh -i ~/.ssh/hosticare_deploy -o ConnectTimeout=10 -o StrictHostKeyChecking=accept-new -p "$SSH_PORT" "$SSH_USER@$SSH_HOST" "
@@ -155,8 +168,30 @@ jobs:
           esac
           echo "server_dir=$DIR" >> "$GITHUB_OUTPUT"
 
-      - name: Deploy via FTP/FTPS (Fallback when SSH is unavailable)
-        if: env.FTP_SERVER != '' && (env.SSH_HOST == '' || steps.ssh_deploy.outcome == 'failure')
+      - name: Deploy code only via FTP/FTPS (Skip vendor)
+        if: inputs.run_composer != true && env.FTP_SERVER != '' && (env.SSH_HOST == '' || steps.ssh_deploy.outcome == 'failure')
+        uses: SamKirkland/FTP-Deploy-Action@v4.4.0
+        with:
+          server: ${{ secrets.HOSTICARE_FTP_SERVER }}
+          username: ${{ secrets.HOSTICARE_FTP_USERNAME }}
+          password: ${{ secrets.HOSTICARE_FTP_PASSWORD }}
+          protocol: ${{ secrets.HOSTICARE_FTP_PROTOCOL || 'ftps' }}
+          security: loose
+          server-dir: ${{ steps.ftp_dir.outputs.server_dir }}
+          exclude: |
+            **/.git*
+            **/.git*/**
+            .github/**
+            .cpanel.yml
+            .env
+            node_modules/**
+            tests/**
+            storage/**
+            public/storage
+            vendor/**
+
+      - name: Deploy code + vendor via FTP/FTPS (Manual Composer run)
+        if: inputs.run_composer == true && env.FTP_SERVER != '' && (env.SSH_HOST == '' || steps.ssh_deploy.outcome == 'failure')
         uses: SamKirkland/FTP-Deploy-Action@v4.4.0
         with:
           server: ${{ secrets.HOSTICARE_FTP_SERVER }}

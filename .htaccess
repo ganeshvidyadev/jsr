@@ -13,10 +13,15 @@
     RewriteCond %{REQUEST_URI} ^/\.well-known/ [NC]
     RewriteRule ^ - [L]
 
-    # Block direct access to hidden files and folders (.env, .git, etc.)
-    RewriteRule (^\.|/\.) - [F,L]
+    # Block direct access to sensitive root files (.env, composer, artisan, etc.)
+    <FilesMatch "^(\.env.*|composer\.(json|lock)|package(-lock)?\.json|artisan|phpunit\.xml)$">
+        Require all denied
+    </FilesMatch>
 
-    # Route all requests to Laravel's public/ directory
+    # Route root directly to public/index.php (avoids LiteSpeed directory index 403)
+    RewriteRule ^$ public/index.php [L]
+
+    # Route all other requests into Laravel's public/ directory
     RewriteCond %{REQUEST_URI} !^/public/
     RewriteRule ^(.*)$ public/$1 [L]
 </IfModule>

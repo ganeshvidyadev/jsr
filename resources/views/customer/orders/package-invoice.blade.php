@@ -28,7 +28,7 @@
         <div class="brand">JSR AVIATION</div>
         <div style="color: #64748b; font-size: 10px; margin-top: 4px;">
             Aviation Charter Brokerage & Management<br>
-            House No-12, Gali No -4, H Block, Goverdhan Kunj, Bhondsi, Gurugram 122102, Haryana<br>
+            Unit No. 309, 3rd Floor, Tower-A of Eleven Bay (former SAS Tower), Support Area, Medicity, Sector-38, Gurgaon 122001<br>
             Email: jsraviation85@gmail.com | Phone: +91 8595941674
         </div>
         <div style="clear: both;"></div>

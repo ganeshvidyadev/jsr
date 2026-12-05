@@ -1369,7 +1369,7 @@
                         Flight Operations Desk:<br>
                         <strong style="color: var(--ink);">jsraviation85@gmail.com</strong><br>
                         <span>+91 8595941674</span><br>
-                        <span>Gurugram 122102, Haryana</span>
+                        <span>Unit No. 309, 3rd Floor, Tower-A of Eleven Bay (former SAS Tower), Support Area, Medicity, Sector-38, Gurgaon 122001</span>
                     </div>
                 </div>
             </div>

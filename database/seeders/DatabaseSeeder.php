@@ -15,6 +15,9 @@ class DatabaseSeeder extends Seeder
     public function run(): void
     {
         $this->call(RolePermissionSeeder::class);
+        $this->call(StateSeeder::class);
+        $this->call(CitySeeder::class);
+        $this->call(HelipadSeeder::class);
         $this->call(MasterDataSeeder::class);
         $this->call(AircraftCategorySeeder::class);
         $this->call(AircraftCatalogSeeder::class);

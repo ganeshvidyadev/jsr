@@ -22,7 +22,7 @@
 <p class="eyebrow">02 · Journey details</p>
 <div class="grid">
 @foreach(['pickup' => 'Pick-up location', 'dropoff' => 'Drop-off location'] as $key => $label)
-<div><label for="{{ $key }}-search">{{ $label }}</label><input id="{{ $key }}-search" list="location-options" placeholder="Search airport, helipad or stored location" autocomplete="off" required value="{{ $locations->firstWhere('id', old($key.'_id', $quotation?->{$key}['location_id'] ?? null))?->name }}"><input type="hidden" id="{{ $key }}_id" name="{{ $key }}_id" value="{{ old($key.'_id', $quotation?->{$key}['location_id'] ?? '') }}"></div>
+<div><label for="{{ $key }}-search">{{ $label }}</label><input id="{{ $key }}-search" data-helipad-search data-target-id="{{ $key }}_id" data-locations-only="true" data-strict="true" placeholder="Search helipad, airport, city or ICAO code" autocomplete="off" required value="{{ $locations->firstWhere('id', old($key.'_id', $quotation?->{$key}['location_id'] ?? null))?->name }}"><input type="hidden" id="{{ $key }}_id" name="{{ $key }}_id" value="{{ old($key.'_id', $quotation?->{$key}['location_id'] ?? '') }}"></div>
 @endforeach
 <datalist id="location-options">@foreach($locations as $location)<option value="{{ $location->name }}" data-id="{{ $location->id }}">{{ $location->city }} · {{ $location->location_type->value }}</option>@endforeach</datalist>
 <div><label for="trip_type">Trip type</label><select name="trip_type" id="trip_type"><option value="one-way" @selected(old('trip_type', $quotation?->trip_type) === 'one-way')>One-way</option><option value="round-trip" @selected(old('trip_type', $quotation?->trip_type) === 'round-trip')>Round trip</option></select></div>
@@ -75,4 +75,5 @@ for (const key of ['pickup','dropoff']) {
 function trip() { const round = document.getElementById('trip_type').value === 'round-trip'; document.getElementById('return-field').hidden = !round; document.getElementById('return_at').required = round; }
 document.getElementById('trip_type').addEventListener('change', trip); trip(); filterAircraft();
 </script>
+@include('partials.helipad-autocomplete')
 @endsection

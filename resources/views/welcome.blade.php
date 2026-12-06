@@ -893,12 +893,14 @@
                     <div class="quote-fields">
                         <div class="quote-field">
                             <label for="origin">Flying From (City / Helipad / Airport)</label>
-                            <input id="origin" name="origin" placeholder="e.g. Delhi NCR / Gurugram / Mumbai" maxlength="150" required value="{{ request('origin') }}">
+                            <input id="origin" name="origin" data-helipad-search data-target-id="origin_location_id" autocomplete="off" placeholder="Search helipad, airport or city (e.g. Rohini, Mumbai, Kedarnath)" maxlength="150" required value="{{ request('origin') }}">
+                            <input type="hidden" id="origin_location_id" name="origin_location_id" value="{{ request('origin_location_id') }}">
                         </div>
 
                         <div class="quote-field">
                             <label for="destination">Flying To (Destination)</label>
-                            <input id="destination" name="destination" placeholder="e.g. Jaipur / Dehradun / Goa" maxlength="150" required value="{{ request('destination') }}">
+                            <input id="destination" name="destination" data-helipad-search data-target-id="destination_location_id" autocomplete="off" placeholder="Search destination helipad or city (e.g. Jaipur, Badrinath, Goa)" maxlength="150" required value="{{ request('destination') }}">
+                            <input type="hidden" id="destination_location_id" name="destination_location_id" value="{{ request('destination_location_id') }}">
                         </div>
 
                         <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
@@ -1384,5 +1386,6 @@
             </div>
         </div>
     </footer>
+    @include('partials.helipad-autocomplete')
 </body>
 </html>

@@ -19,6 +19,8 @@ class CharterRequestController extends Controller
         $prefill = $request->validate([
             'origin' => ['nullable', 'string', 'max:150'],
             'destination' => ['nullable', 'string', 'max:150'],
+            'origin_location_id' => ['nullable', 'integer', 'exists:locations,id'],
+            'destination_location_id' => ['nullable', 'integer', 'exists:locations,id'],
             'departure_date' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:today'],
             'passengers' => ['nullable', 'integer', 'between:1,20'],
         ]);

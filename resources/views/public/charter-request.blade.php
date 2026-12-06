@@ -90,8 +90,8 @@
         <fieldset><legend><span class="section-number" aria-hidden="true">02</span> Your journey</legend><div class="grid">
             <div class="field"><label for="trip-type">Trip type</label><select id="trip-type" name="trip_type">@foreach($tripTypes as $option)<option value="{{ $option->value }}" @selected(old('trip_type') === $option->value)>{{ str($option->value)->replace('-', ' ')->title() }}</option>@endforeach</select></div>
             <div class="field"><label for="purpose">Purpose of travel</label><select id="purpose" name="purpose">@foreach($purposes as $option)<option value="{{ $option->value }}" @selected(old('purpose') === $option->value)>{{ str($option->value)->replace('-', ' ')->title() }}</option>@endforeach</select></div>
-            <div class="field"><label for="origin">Flying from *</label><input id="origin" type="text" maxlength="150" placeholder="City, airport or helipad" required name="segments[0][origin_text]" value="{{ old('segments.0.origin_text', $prefill['origin'] ?? '') }}"></div>
-            <div class="field"><label for="destination">Flying to *</label><input id="destination" type="text" maxlength="150" placeholder="Your destination" required name="segments[0][destination_text]" value="{{ old('segments.0.destination_text', $prefill['destination'] ?? '') }}"></div>
+            <div class="field"><label for="origin">Flying from *</label><input id="origin" type="text" maxlength="150" data-helipad-search data-target-id="origin_location_id" autocomplete="off" placeholder="Search helipad, airport or city" required name="segments[0][origin_text]" value="{{ old('segments.0.origin_text', $prefill['origin'] ?? '') }}"><input type="hidden" id="origin_location_id" name="segments[0][origin_location_id]" value="{{ old('segments.0.origin_location_id', $prefill['origin_location_id'] ?? '') }}"></div>
+            <div class="field"><label for="destination">Flying to *</label><input id="destination" type="text" maxlength="150" data-helipad-search data-target-id="destination_location_id" autocomplete="off" placeholder="Search destination helipad or city" required name="segments[0][destination_text]" value="{{ old('segments.0.destination_text', $prefill['destination'] ?? '') }}"><input type="hidden" id="destination_location_id" name="segments[0][destination_location_id]" value="{{ old('segments.0.destination_location_id', $prefill['destination_location_id'] ?? '') }}"></div>
             <div class="field"><label for="departure-date">Departure date *</label><input id="departure-date" type="date" min="{{ now()->toDateString() }}" required name="segments[0][departure_date]" value="{{ old('segments.0.departure_date', $prefill['departure_date'] ?? '') }}"></div>
             <div class="field"><label for="departure-time">Preferred departure time</label><input id="departure-time" type="time" name="segments[0][preferred_departure_time]" value="{{ old('segments.0.preferred_departure_time') }}"></div>
             <div class="full passenger-grid">
@@ -135,5 +135,6 @@
     <nav class="footer-nav" aria-label="Footer navigation"><a href="{{ url('/') }}#services">Services</a><a href="{{ url('/') }}#safety">Safety</a><a href="{{ url('/') }}#about">About</a><a href="{{ route('login') }}">Staff login</a></nav>
     <p>© {{ now()->year }} JSR Aviation. All rights reserved.<br>Charters arranged through independent operators.</p>
 </div></footer>
+@include('partials.helipad-autocomplete')
 </body>
 </html>

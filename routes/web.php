@@ -21,6 +21,7 @@ use App\Http\Controllers\FlightWebhookController;
 use App\Http\Controllers\Operator\FlightReviewController;
 use App\Http\Controllers\Public\CharterRequestController as PublicCharterRequestController;
 use App\Http\Controllers\Public\FlightQuotationController;
+use App\Http\Controllers\Public\LocationSearchController;
 use App\Http\Controllers\Public\PackageController;
 use App\Models\Aircraft;
 use App\Models\AviationService;
@@ -103,6 +104,7 @@ Route::get('/', function () {
     return view('welcome', compact('featuredAircraft', 'services', 'packages'));
 });
 
+Route::get('/locations/search', LocationSearchController::class)->name('locations.search');
 Route::get('/get-helicopter-quote', [PublicCharterRequestController::class, 'create'])->name('charter-request.create');
 Route::post('/get-helicopter-quote', [PublicCharterRequestController::class, 'store'])->middleware('throttle:10,1')->name('charter-request.store');
 Route::get('/request-received', [PublicCharterRequestController::class, 'thankYou'])->name('charter-request.thank-you');

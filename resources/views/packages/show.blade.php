@@ -279,7 +279,7 @@
                 <a href="{{ url('/') }}">Home</a>
                 <a href="{{ route('packages.index') }}" style="font-weight: 700; color: var(--blue);">Packages</a>
                 <a href="{{ url('/#fleet') }}">Fleet</a>
-                <a href="{{ route('charter-request.create') }}">Bespoke Request</a>
+                <a href="{{ route('flights.create') }}">Get a Quote</a>
             </nav>
 
             <div style="display: flex; align-items: center; gap: 12px;">

@@ -22,7 +22,7 @@
             <span class="badge">{{ strtoupper($assignment->status) }}</span>
         </div>
         <p class="route" style="font-size: 16px; margin: 4px 0;">
-            {{ $assignment->quotation->pickup['formatted_address'] }} → {{ $assignment->quotation->dropoff['formatted_address'] }}
+            {{ $assignment->quotation->routeLabel() }}
         </p>
         <p class="muted small" style="margin: 4px 0 0;">
             Departure: {{ $assignment->quotation->departure_at->format('d M Y, H:i') }} · {{ $assignment->quotation->passengers }} passengers · Review link valid until: {{ $assignment->expires_at->format('d M Y, H:i') }}

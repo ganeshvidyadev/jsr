@@ -1,4 +1,4 @@
-<x-layouts.app title="Operators | AeroBroker India">
+<x-layouts.app title="Operators | JSR Aviation">
     <div class="topbar">
         <div class="topbar-title">
             <div class="muted">Marketplace Masters · Supplier Fleet Network</div>
@@ -15,8 +15,8 @@
         <div class="alert alert-success">{{ session('status') }}</div>
     @endif
 
-    <section class="card" style="padding: 20px;">
-        <form method="GET" class="filters" style="margin-bottom: 0;">
+    <section class="card card-flush">
+        <form method="GET" class="filters filters-inline">
             <div style="flex: 1; min-width: 220px;">
                 <label for="search">Search Operator</label>
                 <input id="search" name="search" value="{{ request('search') }}" placeholder="Search company name, contact, or email...">
@@ -39,8 +39,8 @@
         </form>
     </section>
 
-    <section class="card" style="margin-top: 20px; padding: 0; overflow: hidden;">
-        <div class="table-scroll" style="margin: 0; border: none; border-radius: 0;">
+    <section class="card card-flush" style="margin-top: 20px;">
+        <div class="table-scroll">
             <table>
                 <thead>
                     <tr>
@@ -110,7 +110,7 @@
             </table>
         </div>
         @if($operators->hasPages())
-        <div style="padding: 16px 20px; border-top: 1px solid var(--border-light); background: var(--bg-subtle);">
+        <div class="card-footer">
             {{ $operators->links() }}
         </div>
         @endif

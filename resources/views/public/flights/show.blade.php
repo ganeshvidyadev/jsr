@@ -3,7 +3,7 @@
 @section('content')
 <p class="eyebrow">Quotation {{ $quotation->reference }}</p>
 <h1>{{ $revision->kind === 'estimate' ? 'Your estimated quotation' : 'Your operator-reviewed quotation' }}</h1>
-<p><span class="badge">{{ str_replace('_', ' ', $quotation->status->value) }}</span></p>
+<p><span class="badge">{{ $quotation->status->label() }}</span>@if($quotation->aircraftType) · {{ $quotation->aircraftType->name }}@endif</p>
 @if($quotation->status->value === 'BOOKING_CONFIRMED')<p class="success">Booking confirmed by {{ $quotation->approvedRevision->assignment->operator->company_name }}. Your final booking package is ready below.</p>
 @elseif($quotation->payment?->paid_at && !in_array($quotation->status->value, ['BOOKING_CANCELLED','REFUND_PENDING','PAYMENT_REFUNDED']))<p class="notice">Payment received. Your booking is awaiting final operational confirmation and is not yet confirmed.</p>
 @elseif($quotation->status->value === 'OPERATOR_APPROVAL_PENDING')<p class="notice">Operator approval is pending. We will email you when the final quotation is ready. No payment is due yet.</p>@endif
@@ -24,8 +24,8 @@
 @if($quotation->payment && !$quotation->payment->paid_at && $quotation->payment->gateway_order_id && $revision->valid_until->isFuture() && in_array($quotation->status->value, ['PAYMENT_PENDING','PAYMENT_FAILED']))
 <section class="card"><h2>Secure payment</h2><p class="total">{{ $quotation->payment->currency }} {{ number_format($quotation->payment->amount, 2) }}</p><button type="button" id="pay-button">Pay securely with Razorpay</button><p id="payment-message" role="status" class="muted">Your card details are handled by the payment gateway.</p></section>
 @elseif($quotation->payment && !$quotation->payment->paid_at)<p class="notice">Payment is awaiting verification or order reconciliation. Contact the booking team if you need assistance. Do not send a second payment.</p>@endif
-@if($quotation->booking)
-<section class="card"><h2>Booking {{ $quotation->booking->number }}</h2><p>Status: {{ str_replace('_', ' ', $quotation->booking->status->value) }}</p><div class="actions">
+@if($quotation->booking_number)
+<section class="card"><h2>Booking {{ $quotation->booking_number }}</h2><p>Status: {{ $quotation->status->label() }}</p><div class="actions">
 @foreach(['receipt' => 'Payment receipt', 'invoice' => 'Invoice'] as $kind => $label)<a class="button secondary" href="{{ URL::temporarySignedRoute('flights.document', now()->addMinutes(30), ['quotation' => $quotation, 'kind' => $kind]) }}">{{ $label }} (PDF)</a>@endforeach
 @if($quotation->status->value === 'BOOKING_CONFIRMED')<a class="button" href="{{ URL::temporarySignedRoute('flights.document', now()->addMinutes(30), ['quotation' => $quotation, 'kind' => 'package']) }}">Final booking package (PDF)</a>@endif
 </div></section>@endif

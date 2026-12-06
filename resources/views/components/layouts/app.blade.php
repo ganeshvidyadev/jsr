@@ -538,6 +538,47 @@
         dd { margin: 6px 0 0; overflow-wrap: anywhere; }
         .preserve-lines { white-space: pre-wrap; overflow-wrap: anywhere; }
 
+
+        /* Shared utilities */
+        .small { font-size: 12px; }
+        .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+        .button-danger { background: #dc2626; border-color: #dc2626; color: #ffffff; }
+        .button-danger:hover { background: #b91c1c; color: #ffffff; }
+        .badge-primary { background: #eef2ff; color: #3730a3; border: 1px solid #c7d2fe; }
+        .card-flush { padding: 0; overflow: hidden; }
+        .card-flush > .table-scroll { margin-top: 0; border: none; border-radius: 0; }
+        .card-flush > .filters-inline { margin: 0; border: none; border-radius: 0; background: var(--bg-surface); }
+        .card-flush > .filters-inline + .table-scroll, .card-flush > .filters-inline + .empty-state, .card-flush > .filters-inline + .alert { border-top: 1px solid var(--border-light); }
+        .card-footer { padding: 14px 20px; border-top: 1px solid var(--border-light); background: var(--bg-surface); }
+        .card:not(.card-flush) > .card-footer { margin: 20px -24px -24px; border-radius: 0 0 var(--radius-lg) var(--radius-lg); }
+        .split-grid { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 24px; align-items: start; }
+        .split-grid > .card + .card { margin-top: 0; }
+
+        /* Communication */
+        .nav-count { margin-left: auto; min-width: 20px; padding: 1px 7px; border-radius: 999px; background: var(--brand-primary); color: #ffffff; font-size: 11px; font-weight: 700; text-align: center; }
+        .tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--border-light); margin-bottom: 20px; overflow-x: auto; overflow-y: hidden; }
+        .tab { display: inline-flex; align-items: center; gap: 8px; padding: 10px 16px; color: var(--text-secondary); text-decoration: none; font-weight: 600; font-size: 13.5px; border-bottom: 2px solid transparent; margin-bottom: -1px; white-space: nowrap; }
+        .tab:hover { color: var(--text-primary); }
+        .tab.active { color: var(--brand-primary); border-bottom-color: var(--brand-primary); }
+        .tab .nav-count { margin-left: 0; }
+        .mail-link { color: inherit; text-decoration: none; }
+        .mail-link:hover { color: var(--brand-blue); text-decoration: underline; }
+        .mail-table tr.is-unread td { background: #f8fbff; }
+        .mail-table tr.is-unread .mail-link { font-weight: 700; }
+        .unread-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--brand-blue); }
+        .mail-head { display: flex; justify-content: space-between; gap: 20px; flex-wrap: wrap; padding-bottom: 18px; border-bottom: 1px solid var(--border-light); line-height: 1.7; }
+        .mail-actions { display: flex; gap: 8px; align-items: flex-start; flex-wrap: wrap; }
+        .mail-body { padding-top: 20px; font-size: 14px; line-height: 1.65; }
+        .mail-frame { width: 100%; min-height: 240px; border: 1px solid var(--border-light); border-radius: var(--radius-md); background: #ffffff; }
+        .choice-group { border: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+        .choice-group legend { font-size: 13px; font-weight: 600; color: var(--text-secondary); margin-bottom: 8px; }
+        .choice { display: flex; gap: 12px; align-items: flex-start; padding: 14px 16px; border: 1px solid var(--border-strong); border-radius: var(--radius-md); cursor: pointer; margin: 0; font-weight: 400; }
+        .choice:has(input:checked) { border-color: var(--brand-blue); background: var(--brand-subtle); }
+        .choice:has(input:disabled) { opacity: 0.55; cursor: not-allowed; }
+        .choice input { width: auto; margin-top: 3px; }
+        .choice strong { display: block; color: var(--text-primary); }
+        .choice small { display: block; color: var(--text-muted); margin-top: 2px; line-height: 1.45; }
+
         @media (max-width: 900px) {
             .shell { grid-template-columns: 1fr; }
             .sidebar {
@@ -549,6 +590,7 @@
             .content { padding: 24px 20px; }
             .form-grid, .detail-grid { grid-template-columns: 1fr; }
             .stats-grid { grid-template-columns: 1fr; }
+            .split-grid, .choice-group { grid-template-columns: 1fr; }
         }
     </style>
 </head>
@@ -560,7 +602,7 @@
                 <a href="{{ route('dashboard') }}" class="brand-link" style="display: flex; align-items: center; gap: 10px;">
                     <img src="{{ asset('images/logo-transparent.png') }}" alt="JSR Aviation" style="height: 38px; width: auto; max-width: 100px; object-fit: contain;">
                     <div>
-                        <div class="brand-title" style="font-weight: 800; font-size: 15px; color: var(--text-main);">JSR AVIATION</div>
+                        <div class="brand-title" style="font-weight: 800; font-size: 15px; color: var(--text-primary);">JSR AVIATION</div>
                         <div class="brand-subtitle" style="font-size: 11px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em;">Operations Portal</div>
                     </div>
                 </a>
@@ -579,20 +621,10 @@
 
                 <div class="nav-heading" style="margin-top: 14px;">Charter Operations</div>
                 <div class="nav">
-                    @can('charter-requests.manage')
-                    <a href="{{ route('admin.flights.index') }}" class="nav-link {{ request()->routeIs('admin.flights.*') && !request()->routeIs('admin.flights.setup') ? 'active' : '' }}">
+                    @if(auth()->user()?->can('charter-requests.manage') || auth()->user()?->isVendor() || auth()->user()?->isAdmin() || auth()->user()?->isSuperAdmin() || auth()->user()?->isSales())
+                    <a href="{{ route('admin.flights.index') }}" class="nav-link {{ (request()->routeIs('admin.flights.*') && !request()->routeIs('admin.flights.setup')) || request()->routeIs('admin.package-bookings.*') ? 'active' : '' }}">
                         <svg class="nav-icon" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"/></svg>
-                        Flight Quotations & Bookings
-                    </a>
-                    <a href="{{ route('admin.charter-requests.index') }}" class="nav-link {{ request()->routeIs('admin.charter-requests.*') ? 'active' : '' }}">
-                        <svg class="nav-icon" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
-                        Charter Requests
-                    </a>
-                    @endcan
-                    @if(auth()->user()?->isVendor() || auth()->user()?->isAdmin() || auth()->user()?->isSuperAdmin() || auth()->user()?->isSales())
-                    <a href="{{ route('admin.package-bookings.index') }}" class="nav-link {{ request()->routeIs('admin.package-bookings.*') ? 'active' : '' }}">
-                        <svg class="nav-icon" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"/></svg>
-                        Package Bookings
+                        Bookings
                     </a>
                     @endif
                     @role('operator')
@@ -601,12 +633,12 @@
                         Assigned Flight Requests
                     </a>
                     @endrole
-                    @auth
+                    @if(auth()->user()?->isCustomer())
                     <a href="{{ route('flights.index') }}" class="nav-link {{ request()->routeIs('flights.index') ? 'active' : '' }}">
                         <svg class="nav-icon" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>
                         My Flight Requests
                     </a>
-                    @endauth
+                    @endif
                 </div>
 
                 <div class="nav-heading" style="margin-top: 14px;">Marketplace Masters</div>
@@ -642,6 +674,28 @@
                     </a>
                     @endcan
                 </div>
+
+                @can('communications.manage')
+                @php $unreadMailCount = \App\Models\CommunicationMessage::query()->inbound()->where('is_read', false)->count(); @endphp
+                <div class="nav-heading" style="margin-top: 14px;">Communication</div>
+                <div class="nav">
+                    <a href="{{ route('admin.communications.inbox') }}" class="nav-link {{ request()->routeIs('admin.communications.inbox', 'admin.communications.show') ? 'active' : '' }}">
+                        <svg class="nav-icon" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4"/></svg>
+                        Inbox
+                        @if($unreadMailCount > 0)
+                            <span class="nav-count" aria-label="{{ $unreadMailCount }} unread">{{ $unreadMailCount > 99 ? '99+' : $unreadMailCount }}</span>
+                        @endif
+                    </a>
+                    <a href="{{ route('admin.communications.sent') }}" class="nav-link {{ request()->routeIs('admin.communications.sent') ? 'active' : '' }}">
+                        <svg class="nav-icon" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
+                        Sent Mail
+                    </a>
+                    <a href="{{ route('admin.communications.create') }}" class="nav-link {{ request()->routeIs('admin.communications.create') ? 'active' : '' }}">
+                        <svg class="nav-icon" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
+                        Compose
+                    </a>
+                </div>
+                @endcan
 
                 <div class="nav-heading" style="margin-top: 14px;">Administration</div>
                 <div class="nav">

@@ -1,4 +1,4 @@
-<x-layouts.app title="Airports & Helipads | AeroBroker India">
+<x-layouts.app title="Airports & Helipads | JSR Aviation">
     <div class="topbar">
         <div class="topbar-title">
             <div class="muted">Marketplace Masters · Operational Landing Infrastructure</div>
@@ -15,8 +15,8 @@
         <div class="alert alert-success" role="status">{{ session('status') }}</div>
     @endif
 
-    <section class="card" style="padding: 20px;">
-        <form class="filters" method="GET" style="margin-bottom: 0;">
+    <section class="card card-flush">
+        <form method="GET" class="filters filters-inline">
             <div style="flex: 1; min-width: 240px;">
                 <label for="search">Search Landing Sites</label>
                 <input id="search" name="search" value="{{ request('search') }}" placeholder="Search by name, ICAO/IATA code, or city...">
@@ -36,8 +36,8 @@
         </form>
     </section>
 
-    <section class="card" style="margin-top: 20px; padding: 0; overflow: hidden;">
-        <div class="table-scroll" style="margin: 0; border: none; border-radius: 0;">
+    <section class="card card-flush" style="margin-top: 20px;">
+        <div class="table-scroll">
             <table>
                 <thead>
                     <tr>
@@ -114,7 +114,7 @@
             </table>
         </div>
         @if($locations->hasPages())
-        <div style="padding: 16px 20px; border-top: 1px solid var(--border-light); background: var(--bg-subtle);">
+        <div class="card-footer">
             {{ $locations->links() }}
         </div>
         @endif

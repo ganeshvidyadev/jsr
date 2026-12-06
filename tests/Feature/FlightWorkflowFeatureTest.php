@@ -6,7 +6,7 @@ use App\Enums\FlightStatus;
 use App\Enums\UserRole;
 use App\Models\Aircraft;
 use App\Models\AviationService;
-use App\Models\FlightQuotation;
+use App\Models\JsrBooking;
 use App\Models\Location;
 use App\Models\Operator;
 use App\Models\User;
@@ -68,15 +68,15 @@ class FlightWorkflowFeatureTest extends TestCase
     /** @return array<string,mixed> */
     private function journey(array $overrides = []): array
     {
-        return [...['aviation_service_id' => $this->service->id, 'aircraft_id' => $this->aircraft->id, 'trip_type' => 'one-way', 'pickup_id' => $this->pickup->id, 'dropoff_id' => $this->dropoff->id, 'departure_date' => now()->addDays(3)->toDateString(), 'departure_time' => '12:00', 'passengers' => 4, 'passenger_weight_kg' => '280', 'baggage_kg' => '20', 'customer_name' => 'Test Customer', 'email' => 'customer@example.com', 'mobile' => '9999999999'], ...$overrides];
+        return [...['aviation_service_id' => $this->service->id, 'aircraft_type_id' => $this->aircraft->aircraft_type_id, 'trip_type' => 'one-way', 'stops' => [['location_id' => $this->pickup->id], ['location_id' => $this->dropoff->id]], 'departure_date' => now()->addDays(3)->toDateString(), 'departure_time' => '12:00', 'passengers' => 4, 'passenger_weight_kg' => '280', 'baggage_kg' => '20', 'customer_name' => 'Test Customer', 'email' => 'customer@example.com', 'mobile' => '9999999999'], ...$overrides];
     }
 
-    private function estimate(array $overrides = []): FlightQuotation
+    private function estimate(array $overrides = []): JsrBooking
     {
         return app(FlightWorkflowService::class)->estimate($this->journey($overrides));
     }
 
-    private function submitted(): FlightQuotation
+    private function submitted(): JsrBooking
     {
         $quotation = $this->estimate();
         app(FlightWorkflowService::class)->submit($quotation);
@@ -90,7 +90,7 @@ class FlightWorkflowFeatureTest extends TestCase
         return [...['decision' => 'approve', 'aircraft_id' => $this->aircraft->id, 'hourly_price' => '110000.00', 'flight_hours' => 1, 'ferry_hours' => 0.5, 'availability_confirmed' => true, 'valid_until' => now()->addDay()->format('Y-m-d H:i:s'), 'notes' => 'Available subject to final operational checks.', 'charges' => ['positioning' => '50000.00', 'landing' => '1000.00', 'tax' => '0.00']], ...$overrides];
     }
 
-    private function approved(): FlightQuotation
+    private function approved(): JsrBooking
     {
         $quotation = $this->submitted();
         app(FlightWorkflowService::class)->review($quotation->assignments()->firstOrFail(), $this->approval());
@@ -98,7 +98,7 @@ class FlightWorkflowFeatureTest extends TestCase
         return $quotation->refresh();
     }
 
-    private function payable(): FlightQuotation
+    private function payable(): JsrBooking
     {
         $quotation = $this->approved();
         app(FlightPaymentService::class)->accept($quotation, $quotation->approved_revision_id);
@@ -107,7 +107,7 @@ class FlightWorkflowFeatureTest extends TestCase
     }
 
     /** @return array<string,mixed> */
-    private function captured(FlightQuotation $quotation, array $overrides = []): array
+    private function captured(JsrBooking $quotation, array $overrides = []): array
     {
         return ['event' => 'payment.captured', 'payload' => ['payment' => ['entity' => [...['id' => 'pay_test123', 'order_id' => $quotation->payment->gateway_order_id, 'amount' => FlightMoney::minor($quotation->payment->amount), 'currency' => 'INR', 'status' => 'captured', 'captured' => true, 'created_at' => now()->timestamp], ...$overrides]]]];
     }
@@ -128,8 +128,8 @@ class FlightWorkflowFeatureTest extends TestCase
     public function test_customer_estimate_uses_air_distance_minimum_hours_and_return_to_base_without_payment(): void
     {
         $this->get(route('flights.create'))->assertOk()->assertSee('Point-to-point charter');
-        $this->post(route('flights.store'), $this->journey(['total' => '1.00', 'pickup' => ['location_type' => 'airport']]))->assertRedirect();
-        $quotation = FlightQuotation::query()->firstOrFail();
+        $this->post(route('flights.store'), $this->journey(['total' => '1.00', 'aircraft_id' => 999]))->assertRedirect();
+        $quotation = JsrBooking::query()->firstOrFail();
         $revision = $quotation->revisions()->firstOrFail();
         $this->assertEqualsWithDelta(111.195, (float) $revision->air_distance_km, 0.001);
         $this->assertSame('2.0000', $revision->billable_hours);
@@ -154,7 +154,7 @@ class FlightWorkflowFeatureTest extends TestCase
         $this->dropoff->update(['location_type' => 'temporary-landing-site']);
         $quotation = $this->estimate();
         $this->assertTrue($quotation->revisions->first()->permission_required);
-        $this->get($quotation->customerUrl())->assertOk()->assertSee('Permission and landing expenses: Subject to actual approval and site requirements');
+        $this->get($quotation->customerUrl())->assertOk()->assertSee(FlightEstimateService::PERMISSION_EXCLUDED_NOTE);
         DB::table('flight_settings')->insert(['key' => 'permission_per_site', 'value' => '10000.00']);
         $configured = $this->estimate();
         $this->assertSame('265600.00', $configured->revisions->first()->total);
@@ -168,7 +168,7 @@ class FlightWorkflowFeatureTest extends TestCase
         }
         $this->aircraft->operator->update(['operating_regions' => ['Unserved Region']]);
         $this->postJson(route('flights.store'), $this->journey())->assertUnprocessable();
-        $this->assertDatabaseCount('flight_quotations', 0);
+        $this->assertDatabaseCount('jsr_booking', 0);
     }
 
     public function test_submitting_twice_creates_one_assignment_and_no_duplicate_deliveries(): void
@@ -218,20 +218,20 @@ class FlightWorkflowFeatureTest extends TestCase
         $this->post($accept, ['revision_id' => $quotation->approved_revision_id])->assertRedirect();
         $this->post($accept, ['revision_id' => $quotation->approved_revision_id])->assertRedirect();
         Http::assertSentCount(1);
-        $this->assertDatabaseCount('flight_bookings', 0);
+        $this->assertSame(0, JsrBooking::query()->whereNotNull('booking_number')->count());
         $quotation->refresh();
         $this->get($quotation->customerUrl())->assertOk()->assertSee('Pay securely with Razorpay');
         $this->webhook($this->captured($quotation))->assertOk();
         $this->webhook($this->captured($quotation))->assertOk();
         $this->webhook($this->captured($quotation), 'evt_2')->assertOk();
-        $this->assertDatabaseCount('flight_bookings', 1);
+        $this->assertSame(1, JsrBooking::query()->whereNotNull('booking_number')->count());
         $this->assertSame(FlightStatus::OperationalConfirmationPending, $quotation->fresh()->status);
         $this->get(URL::temporarySignedRoute('flights.document', now()->addHour(), ['quotation' => $quotation, 'kind' => 'package']))->assertStatus(409);
         $this->get(URL::temporarySignedRoute('flights.document', now()->addHour(), ['quotation' => $quotation, 'kind' => 'receipt']))->assertOk()->assertHeader('content-type', 'application/pdf');
         $this->post(URL::temporarySignedRoute('operator.flights.confirm', now()->addHour(), ['assignment' => $assignment]), $this->instructions())->assertRedirect();
         $this->assertSame(FlightStatus::BookingConfirmed, $quotation->fresh()->status);
         $this->get(URL::temporarySignedRoute('flights.document', now()->addHour(), ['quotation' => $quotation, 'kind' => 'package']))->assertOk()->assertHeader('content-type', 'application/pdf');
-        $this->assertDatabaseHas('flight_events', ['flight_quotation_id' => $quotation->id, 'from_status' => 'PAYMENT_PENDING', 'to_status' => 'PAYMENT_SUCCESSFUL', 'role' => 'gateway', 'user_id' => null]);
+        $this->assertDatabaseHas('flight_events', ['jsr_booking_id' => $quotation->id, 'from_status' => 'PAYMENT_PENDING', 'to_status' => 'PAYMENT_SUCCESSFUL', 'role' => 'gateway', 'user_id' => null]);
     }
 
     public function test_invalid_webhook_signatures_amounts_currencies_and_orders_never_book(): void
@@ -241,7 +241,7 @@ class FlightWorkflowFeatureTest extends TestCase
         foreach ([['amount' => 1], ['currency' => 'USD'], ['order_id' => 'order_unknown'], ['captured' => false]] as $index => $override) {
             $this->webhook($this->captured($quotation, $override), 'invalid_'.$index)->assertUnprocessable();
         }
-        $this->assertDatabaseCount('flight_bookings', 0);
+        $this->assertSame(0, JsrBooking::query()->whereNotNull('booking_number')->count());
         $this->assertDatabaseCount('flight_webhook_events', 0);
     }
 
@@ -285,7 +285,7 @@ class FlightWorkflowFeatureTest extends TestCase
         Mail::shouldReceive('send')->andThrow(new \RuntimeException('SMTP unavailable'));
         $this->assertSame(0, app(FlightDeliveryService::class)->deliverPending());
         $this->assertSame('PAYMENT_SUCCESSFUL', $quotation->payment->fresh()->status);
-        $this->assertDatabaseCount('flight_bookings', 1);
+        $this->assertSame(1, JsrBooking::query()->whereNotNull('booking_number')->count());
         $this->assertTrue(DB::table('flight_deliveries')->where('attempts', 1)->whereNotNull('last_error')->exists());
         Mail::swap(new MailManager($this->app));
         $this->travel(5)->minutes();
@@ -313,7 +313,7 @@ class FlightWorkflowFeatureTest extends TestCase
         $this->actingAs($this->operatorUser)->get(route('admin.flights.setup'))->assertForbidden();
         $this->actingAs($this->admin)->get(route('admin.flights.setup'))->assertOk()->assertSee('Company, policies');
         $quotation = $this->approved();
-        $this->get(route('admin.flights.index'))->assertOk()->assertSee($quotation->reference);
+        $this->get(route('admin.flights.index'))->assertOk()->assertSee($quotation->reference)->assertSee('Origin Airport → Destination Airport');
         $this->get(route('admin.flights.show', $quotation))->assertOk()->assertSee('Preserved quotation revisions');
     }
 
@@ -333,7 +333,7 @@ class FlightWorkflowFeatureTest extends TestCase
         $this->actingAs($this->admin)->get(route('admin.flights.show', $quotation))
             ->assertOk()->assertSee('View mail')->assertSee('mail-preview-modal');
 
-        foreach (DB::table('flight_deliveries')->where('flight_quotation_id', $quotation->id)->get() as $delivery) {
+        foreach (DB::table('flight_deliveries')->where('jsr_booking_id', $quotation->id)->get() as $delivery) {
             $url = route('admin.flights.email-preview', ['quotation' => $quotation, 'delivery' => $delivery->id]);
             $this->get($url)->assertOk()->assertSee($delivery->subject)
                 ->assertSee($delivery->message)->assertSee($quotation->reference)
@@ -347,7 +347,7 @@ class FlightWorkflowFeatureTest extends TestCase
     public function test_mail_preview_requires_permission_and_delivery_belonging_to_request(): void
     {
         $quotation = $this->submitted();
-        $deliveryId = DB::table('flight_deliveries')->where('flight_quotation_id', $quotation->id)->value('id');
+        $deliveryId = DB::table('flight_deliveries')->where('jsr_booking_id', $quotation->id)->value('id');
         $url = route('admin.flights.email-preview', ['quotation' => $quotation, 'delivery' => $deliveryId]);
         $this->get($url)->assertRedirect(route('login'));
         $this->actingAs($this->operatorUser)->get($url)->assertForbidden();

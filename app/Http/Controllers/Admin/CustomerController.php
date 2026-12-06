@@ -56,14 +56,8 @@ class CustomerController extends Controller
 
         return view('admin.customers.show', [
             'customer' => $customer,
-            'enquiries' => $request->user()->can(Permission::ManageCharterRequests->value)
-                ? $customer->charterRequests()->latest()->paginate(10, ['*'], 'enquiries_page') : null,
-            'quotations' => $request->user()->can(Permission::ManageCustomerQuotes->value)
-                ? $customer->customerQuotes()->latest('customer_quotes.created_at')->paginate(10, ['customer_quotes.*'], 'quotations_page') : null,
             'bookings' => $request->user()->can(Permission::ManageBookings->value)
                 ? $customer->bookings()->latest()->paginate(10, ['*'], 'bookings_page') : null,
-            'payments' => $request->user()->can(Permission::ManagePayments->value)
-                ? $customer->payments()->latest('payments.created_at')->paginate(10, ['payments.*'], 'payments_page') : null,
         ]);
     }
 

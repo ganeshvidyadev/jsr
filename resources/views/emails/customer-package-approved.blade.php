@@ -34,15 +34,15 @@
             </tr>
             <tr>
                 <td>Departure Helipad</td>
-                <td>{{ $booking->origin_helipad }}</td>
+                <td>{{ $booking->pickup['name'] ?? '' }}</td>
             </tr>
             <tr>
                 <td>Destination / Venue</td>
-                <td>{{ $booking->destination_venue ?? 'As per itinerary' }}</td>
+                <td>{{ $booking->dropoff['name'] ?? 'As per itinerary' }}</td>
             </tr>
             <tr>
                 <td>Date of Flying</td>
-                <td>{{ $booking->departure_date?->format('d M Y') }} at {{ $booking->departure_time ?? 'Confirmed Time' }}</td>
+                <td>{{ $booking->departure_at->format('d M Y') }} at {{ $booking->departure_at->format('h:i A') }}</td>
             </tr>
             <tr>
                 <td>Passengers</td>

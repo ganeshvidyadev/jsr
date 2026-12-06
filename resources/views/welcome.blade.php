@@ -826,7 +826,7 @@
                 <a href="#how-it-works">How It Works</a>
                 <a href="#service-areas">Service Areas</a>
                 <a href="#safety">Safety & DGCA</a>
-                <a href="{{ route('charter-request.create') }}">Bespoke Request</a>
+                <a href="{{ route('flights.create') }}">Get a Quote</a>
             </nav>
 
             <div class="nav-actions">
@@ -885,22 +885,22 @@
                 </div>
 
                 <!-- Instant Journey Planner Card -->
-                <form class="quote-card" id="quote" action="{{ route('charter-request.create') }}" method="GET">
+                <form class="quote-card" id="quote" action="{{ route('flights.create') }}" method="GET">
                     <span class="quote-card-badge">Instant Route Planner</span>
                     <h2>Where would you like to fly?</h2>
-                    <p class="subtitle">Tell us your route and travel dates. Our charter team will match suitable aircraft immediately.</p>
+                    <p class="subtitle">Tell us your route and travel date. We will show the helicopter types that can fly it, with an instant estimate.</p>
 
                     <div class="quote-fields">
                         <div class="quote-field">
                             <label for="origin">Flying From (City / Helipad / Airport)</label>
-                            <input id="origin" name="origin" data-helipad-search data-target-id="origin_location_id" autocomplete="off" placeholder="Search helipad, airport or city (e.g. Rohini, Mumbai, Kedarnath)" maxlength="150" required value="{{ request('origin') }}">
-                            <input type="hidden" id="origin_location_id" name="origin_location_id" value="{{ request('origin_location_id') }}">
+                            <input id="origin" name="stops[0][name]" data-helipad-search data-target-id="origin_location_id" autocomplete="off" placeholder="Search helipad, airport or city (e.g. Rohini, Mumbai, Kedarnath)" maxlength="150" required value="{{ request('origin') }}">
+                            <input type="hidden" id="origin_location_id" name="stops[0][location_id]" value="{{ request('origin_location_id') }}">
                         </div>
 
                         <div class="quote-field">
                             <label for="destination">Flying To (Destination)</label>
-                            <input id="destination" name="destination" data-helipad-search data-target-id="destination_location_id" autocomplete="off" placeholder="Search destination helipad or city (e.g. Jaipur, Badrinath, Goa)" maxlength="150" required value="{{ request('destination') }}">
-                            <input type="hidden" id="destination_location_id" name="destination_location_id" value="{{ request('destination_location_id') }}">
+                            <input id="destination" name="stops[1][name]" data-helipad-search data-target-id="destination_location_id" autocomplete="off" placeholder="Search destination helipad or city (e.g. Jaipur, Badrinath, Goa)" maxlength="150" required value="{{ request('destination') }}">
+                            <input type="hidden" id="destination_location_id" name="stops[1][location_id]" value="{{ request('destination_location_id') }}">
                         </div>
 
                         <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
@@ -1151,7 +1151,7 @@
                         <span class="service-number">{{ $number }}</span>
                         <h3>{{ $title }}</h3>
                         <p>{{ $description }}</p>
-                        <a class="service-link" href="{{ route('charter-request.create') }}">
+                        <a class="service-link" href="{{ route('flights.create') }}">
                             Request this service <span aria-hidden="true">→</span>
                         </a>
                     </article>
@@ -1263,8 +1263,8 @@
                     <p class="section-subtitle" style="text-align: left; margin-bottom: 24px;">
                         Aviation charters demand absolute adherence to safety protocols. As an independent brokerage, JSR Aviation enforces thorough vetting of all aircraft operators, flight crew credentials, and regulatory permits.
                     </p>
-                    <a class="btn btn-primary" href="{{ route('charter-request.create') }}">
-                        Speak with a Charter Specialist →
+                    <a class="btn btn-primary" href="{{ route('flights.create') }}">
+                        Get a Helicopter Quote →
                     </a>
                 </div>
 
@@ -1316,9 +1316,6 @@
                     <a class="btn btn-gold" href="{{ route('flights.create') }}">
                         Start Online Flight Estimate →
                     </a>
-                    <a class="btn btn-outline" style="background: transparent; color: #ffffff; border-color: rgba(255,255,255,0.4);" href="{{ route('charter-request.create') }}">
-                        Submit Bespoke Enquiry
-                    </a>
                 </div>
             </div>
         </section>
@@ -1356,7 +1353,6 @@
                         <li><a href="#how-it-works">How It Works</a></li>
                         <li><a href="#safety">Safety & DGCA Standards</a></li>
                         <li><a href="{{ route('flights.create') }}">Instant Online Estimate</a></li>
-                        <li><a href="{{ route('charter-request.create') }}">Bespoke Charter Form</a></li>
                     </ul>
                 </div>
 

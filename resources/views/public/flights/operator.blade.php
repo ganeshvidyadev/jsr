@@ -4,7 +4,7 @@
 <p class="eyebrow">Operator portal · {{ $assignment->operator->company_name }}</p><h1>Review {{ $quotation->reference }}</h1>
 <p><span class="badge">{{ $quotation->status->value }}</span> · Assignment {{ $assignment->status }}</p>
 <p>{{ $quotation->passengers }} passengers · {{ $quotation->passenger_weight_kg }} kg passenger weight · {{ $quotation->baggage_kg }} kg baggage</p>
-<p class="small">Pickup coordinates: {{ $quotation->pickup['latitude'] }}, {{ $quotation->pickup['longitude'] }} · Drop-off coordinates: {{ $quotation->dropoff['latitude'] }}, {{ $quotation->dropoff['longitude'] }}</p>
+<p class="small">@foreach($quotation->stopList() as $index => $stop)Stop {{ $index + 1 }} coordinates: {{ $stop['latitude'] }}, {{ $stop['longitude'] }}@if(! $loop->last) · @endif @endforeach</p>
 <section class="card">@include('public.flights.breakdown')</section>
 @if(in_array($quotation->status->value, ['OPERATOR_APPROVAL_PENDING','CUSTOMER_APPROVAL_PENDING']) && in_array($assignment->status, ['pending','approved']))
 <section class="card"><h2>Final quotation</h2><p class="muted">Confirm availability and enter your complete final charges in {{ $quotation->currency }}. Each submission is preserved as a new revision.</p>

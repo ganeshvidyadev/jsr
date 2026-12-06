@@ -28,4 +28,5 @@ enum Permission: string
     case ManagePackages = 'packages.manage';
     case ManageMargins = 'pricing.margin';
     case ChangeAdminPassword = 'users.change-admin-password';
+    case ManageCommunications = 'communications.manage';
 }

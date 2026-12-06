@@ -21,4 +21,10 @@ enum FlightStatus: string
     case BookingCancelled = 'BOOKING_CANCELLED';
     case RefundPending = 'REFUND_PENDING';
     case PaymentRefunded = 'PAYMENT_REFUNDED';
+    case FlightDispatched = 'FLIGHT_DISPATCHED';
+
+    public function label(): string
+    {
+        return ucwords(strtolower(str_replace('_', ' ', $this->value)));
+    }
 }

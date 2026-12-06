@@ -65,6 +65,9 @@ class LocationSearchController extends Controller
                     'subtitle' => $subtitle,
                     'code' => $location->code,
                     'badge' => $badge,
+                    'has_coordinates' => $location->latitude !== null && $location->longitude !== null,
+                    'landing_site' => $location->location_type === LocationType::Airport
+                        || ($location->location_type === LocationType::Helipad && $location->landing_approved),
                 ];
             });
         }

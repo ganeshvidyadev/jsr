@@ -50,65 +50,18 @@
                 @endif
             </section>
 
-            <!-- Enquiries Card -->
-            @if($enquiries !== null)
-            <section class="card" style="margin-top: 24px;">
-                <h2>Enquiries</h2>
-                <div style="display: grid; gap: 8px; margin-top: 12px;">
-                    @forelse($enquiries as $enquiry)
-                        <div style="padding: 10px 14px; border: 1px solid var(--border-light); border-radius: 8px; background: var(--bg-subtle); display: flex; justify-content: space-between; align-items: center;">
-                            <a href="{{ route('admin.charter-requests.show', $enquiry) }}" style="font-weight: 600;">
-                                {{ $enquiry->request_number }}
-                            </a>
-                            <span class="badge badge-neutral">{{ str($enquiry->status->value)->replace('-', ' ')->title() }}</span>
-                        </div>
-                    @empty
-                        <p class="muted">No enquiries yet.</p>
-                    @endforelse
-                </div>
-                @if($enquiries->hasPages())
-                    <div style="margin-top: 12px;">{{ $enquiries->withQueryString()->links() }}</div>
-                @endif
-            </section>
-            @endif
-
-            <!-- Quotations Card -->
-            @if($quotations !== null)
-            <section class="card" style="margin-top: 24px;">
-                <h2>Quotations</h2>
-                <div style="display: grid; gap: 8px; margin-top: 12px;">
-                    @forelse($quotations as $quotation)
-                        <div style="padding: 10px 14px; border: 1px solid var(--border-light); border-radius: 8px; background: var(--bg-subtle); display: flex; justify-content: space-between; align-items: center;">
-                            <div>
-                                <a href="{{ route('admin.customer-quotes.show', $quotation) }}" style="font-weight: 600;">
-                                    {{ $quotation->quote_number }}
-                                </a>
-                                <span class="muted" style="font-size: 12px;">· Revision {{ $quotation->revision_number }}</span>
-                            </div>
-                            <span class="badge badge-info">{{ str($quotation->status->value)->title() }}</span>
-                        </div>
-                    @empty
-                        <p class="muted">No quotations yet.</p>
-                    @endforelse
-                </div>
-                @if($quotations->hasPages())
-                    <div style="margin-top: 12px;">{{ $quotations->withQueryString()->links() }}</div>
-                @endif
-            </section>
-            @endif
-
             <!-- Bookings Card -->
             @if($bookings !== null)
             <section class="card" style="margin-top: 24px;">
                 <h2>Bookings</h2>
                 <div style="display: grid; gap: 8px; margin-top: 12px;">
                     @forelse($bookings as $booking)
-                        <div style="padding: 10px 14px; border: 1px solid var(--border-light); border-radius: 8px; background: var(--bg-subtle); display: flex; justify-content: space-between; align-items: center;">
+                        <div style="padding: 10px 14px; border: 1px solid var(--border-light); border-radius: 8px; background: var(--bg-subtle); display: flex; justify-content: space-between; align-items: center; gap: 12px;">
                             <div>
-                                <strong>{{ $booking->booking_number }}</strong>
-                                <span class="muted" style="font-size: 12px;">· {{ $booking->currency }} {{ number_format($booking->total_amount / 100, 2) }}</span>
+                                <a href="{{ route('admin.flights.show', $booking) }}" style="font-weight: 600;">{{ $booking->reference }}</a>
+                                <span class="muted" style="font-size: 12px;">· {{ $booking->booking_type->label() }} · {{ $booking->departure_at->format('d M Y') }}</span>
                             </div>
-                            <span class="badge badge-success">{{ str($booking->status->value)->replace('-', ' ')->title() }}</span>
+                            <span class="badge badge-neutral">{{ $booking->status->label() }}</span>
                         </div>
                     @empty
                         <p class="muted">No bookings yet.</p>
@@ -119,36 +72,13 @@
                 @endif
             </section>
             @endif
-
-            <!-- Payments Card -->
-            @if($payments !== null)
-            <section class="card" style="margin-top: 24px;">
-                <h2>Payments</h2>
-                <div style="display: grid; gap: 8px; margin-top: 12px;">
-                    @forelse($payments as $payment)
-                        <div style="padding: 10px 14px; border: 1px solid var(--border-light); border-radius: 8px; background: var(--bg-subtle); display: flex; justify-content: space-between; align-items: center;">
-                            <div>
-                                <strong>{{ $payment->payment_reference }}</strong>
-                                <span class="muted" style="font-size: 12px;">· {{ $payment->currency }} {{ number_format($payment->amount / 100, 2) }}</span>
-                            </div>
-                            <span class="badge badge-info">{{ str($payment->status->value)->replace('-', ' ')->title() }}</span>
-                        </div>
-                    @empty
-                        <p class="muted">No payments yet.</p>
-                    @endforelse
-                </div>
-                @if($payments->hasPages())
-                    <div style="margin-top: 12px;">{{ $payments->withQueryString()->links() }}</div>
-                @endif
-            </section>
-            @endif
         </div>
 
         <div>
             <!-- Archive Card -->
             <section class="card" style="border-left: 4px solid #ef4444;">
                 <h2>Archive Customer</h2>
-                <p class="muted" style="font-size: 13px;">Remove this customer from active lists. Existing enquiries, quotations and financial records are retained permanently for auditing.</p>
+                <p class="muted" style="font-size: 13px;">Remove this customer from active lists. Existing bookings and financial records are retained permanently for auditing.</p>
                 <form method="POST" action="{{ route('admin.customers.destroy', $customer) }}" style="margin-top: 14px;">
                     @csrf
                     @method('DELETE')

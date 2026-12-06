@@ -1,4 +1,4 @@
-<x-layouts.app title="Quotation Workflow Settings | AeroBroker India">
+<x-layouts.app title="Quotation Workflow Settings | JSR Aviation">
     <div class="topbar">
         <div class="topbar-title">
             <div class="muted">System Configuration · Quotation Engine & Commercial Rules</div>
@@ -125,6 +125,43 @@
                     <button class="button button-sm" style="margin-top: 8px;">Add service</button>
                 </form>
             </details>
+        </div>
+    </section>
+
+    <!-- Helicopter Types: seat and range capacity used for automatic selection -->
+    <section class="card">
+        <h2>Helicopter types</h2>
+        <p class="muted">Customers are offered only the types whose seats and flying range fit their journey. The smallest type that fits is suggested first.</p>
+        <div class="table-scroll" style="margin-top: 16px;">
+            <table>
+                <thead>
+                    <tr><th>Type</th><th>Fleet</th><th>Seats</th><th>Max range (km)</th><th>Status</th><th></th></tr>
+                </thead>
+                <tbody>
+                    @forelse($aircraftTypes as $type)
+                        <tr>
+                            <td><strong>{{ $type->name }}</strong></td>
+                            <td>{{ $type->aircraft_count }}</td>
+                            <td><input form="type-{{ $type->id }}" name="seat_capacity" type="number" min="1" max="100" required value="{{ $type->seat_capacity }}" style="max-width: 90px;" aria-label="{{ $type->name }} seats"></td>
+                            <td><input form="type-{{ $type->id }}" name="max_range_km" type="number" min="1" max="10000" required value="{{ $type->max_range_km }}" style="max-width: 120px;" aria-label="{{ $type->name }} range"></td>
+                            <td>
+                                <select form="type-{{ $type->id }}" name="is_active" aria-label="{{ $type->name }} status">
+                                    <option value="1" @selected($type->is_active)>Active</option>
+                                    <option value="0" @selected(! $type->is_active)>Inactive</option>
+                                </select>
+                            </td>
+                            <td>
+                                <form id="type-{{ $type->id }}" method="POST" action="{{ route('admin.flights.aircraft-type', $type) }}">
+                                    @csrf
+                                    <button class="button button-sm" type="submit">Save</button>
+                                </form>
+                            </td>
+                        </tr>
+                    @empty
+                        <tr><td colspan="6" class="muted">No helicopter types yet.</td></tr>
+                    @endforelse
+                </tbody>
+            </table>
         </div>
     </section>
 

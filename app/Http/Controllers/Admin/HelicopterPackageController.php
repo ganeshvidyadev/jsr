@@ -30,7 +30,7 @@ class HelicopterPackageController extends Controller
             $query->where('operator_id', $user->operator_id);
         }
 
-        $packages = $query->paginate(15);
+        $packages = $query->paginate(15)->withQueryString();
 
         return view('admin.packages.index', [
             'packages' => $packages,

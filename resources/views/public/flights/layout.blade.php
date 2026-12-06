@@ -187,7 +187,11 @@ button:disabled{opacity:.5;cursor:not-allowed}
         <a href="{{ route('flights.create') }}">+ New quotation</a>
         <a href="{{ url('/') }}#services">Services</a>
         @auth
-            <a href="{{ route('dashboard') }}">Dashboard</a>
+            @if(auth()->user()->isCustomer())
+                <a href="{{ route('customer.orders.index') }}">My bookings</a>
+            @else
+                <a href="{{ route('dashboard') }}">Dashboard</a>
+            @endif
         @else
             <a href="{{ route('login') }}">Operator sign in</a>
         @endauth

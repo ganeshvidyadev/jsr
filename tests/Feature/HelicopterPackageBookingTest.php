@@ -2,13 +2,14 @@
 
 namespace Tests\Feature;
 
+use App\Enums\FlightStatus;
 use App\Enums\UserRole;
 use App\Mail\CustomerPackageBookingApprovedMail;
 use App\Mail\VendorPackageBookingConfirmedMail;
 use App\Mail\VendorPackageBookingRequestedMail;
 use App\Models\HelicopterPackage;
+use App\Models\JsrBooking;
 use App\Models\Operator;
-use App\Models\PackageBooking;
 use App\Models\User;
 use Database\Seeders\HelicopterPackageSeeder;
 use Database\Seeders\RolePermissionSeeder;
@@ -79,13 +80,16 @@ class HelicopterPackageBookingTest extends TestCase
             'special_notes' => 'Senior citizen priority boarding required',
         ]);
 
-        $this->assertDatabaseHas('package_bookings', [
-            'customer_email' => 'aarav@singhania-group.com',
-            'status' => 'pending_vendor_approval',
-            'origin_helipad' => 'Delhi Airport',
+        $this->assertDatabaseHas('jsr_booking', [
+            'booking_type' => 'package',
+            'email' => 'aarav@singhania-group.com',
+            'status' => FlightStatus::OperatorApprovalPending->value,
         ]);
 
-        $booking = PackageBooking::where('customer_email', 'aarav@singhania-group.com')->firstOrFail();
+        $booking = JsrBooking::where('email', 'aarav@singhania-group.com')->firstOrFail();
+        $this->assertSame('Delhi Airport', $booking->pickup['name']);
+        $this->assertSame('Char Dham 4-Shrine Circuit', $booking->dropoff['name']);
+        $this->assertSame('07:30', $booking->departure_at->format('H:i'));
         $response->assertRedirect(route('packages.confirmation', $booking));
 
         // Verify User was auto-created and given Customer role
@@ -109,10 +113,10 @@ class HelicopterPackageBookingTest extends TestCase
         $vendorUser = $this->createUser(UserRole::Operator);
         $operator = Operator::factory()->create(['user_id' => $vendorUser->id]);
 
-        $booking = PackageBooking::factory()->create([
+        $booking = JsrBooking::factory()->package()->create([
             'operator_id' => $operator->id,
-            'status' => 'pending_vendor_approval',
-            'customer_email' => 'client@luxury.in',
+            'status' => FlightStatus::OperatorApprovalPending,
+            'email' => 'client@luxury.in',
             'total_amount' => 150000.00,
         ]);
 
@@ -124,11 +128,11 @@ class HelicopterPackageBookingTest extends TestCase
         $response->assertRedirect(route('admin.package-bookings.show', $booking));
 
         $booking->refresh();
-        $this->assertEquals('approved_awaiting_payment', $booking->status);
+        $this->assertSame(FlightStatus::PaymentPending, $booking->status);
 
         // Verify customer received approval email with payment link
         Mail::assertSent(CustomerPackageBookingApprovedMail::class, function ($mail) use ($booking) {
-            return $mail->hasTo($booking->customer_email);
+            return $mail->hasTo($booking->email);
         });
     }
 
@@ -137,11 +141,11 @@ class HelicopterPackageBookingTest extends TestCase
         Mail::fake();
 
         $customer = $this->createUser(UserRole::Customer, ['email' => 'priya@delhi.org']);
-        $booking = PackageBooking::factory()->create([
+        $booking = JsrBooking::factory()->package()->create([
             'user_id' => $customer->id,
             'customer_name' => 'Priya Patel',
-            'customer_email' => 'priya@delhi.org',
-            'status' => 'approved_awaiting_payment',
+            'email' => 'priya@delhi.org',
+            'status' => FlightStatus::PaymentPending,
             'payment_status' => 'pending',
             'total_amount' => 200000.00,
             'flight_hours' => 2.0,
@@ -159,7 +163,7 @@ class HelicopterPackageBookingTest extends TestCase
 
         $booking->refresh();
         $this->assertTrue($booking->isPaid());
-        $this->assertEquals('confirmed', $booking->status);
+        $this->assertSame(FlightStatus::BookingConfirmed, $booking->status);
         $this->assertNotNull($booking->paid_at);
 
         // Vendor re-notified

@@ -180,7 +180,7 @@
         <!-- Flight Quotations & Point-to-Point Bookings -->
         <section class="card">
             <h2 class="section-title">
-                <span>🚁</span> Point-to-Point Helicopter Flights ({{ $flightQuotations->count() }})
+                <span>🚁</span> Helicopter Charter Flights ({{ $flightQuotations->count() }})
             </h2>
 
             @forelse($flightQuotations as $quotation)
@@ -198,13 +198,13 @@
                                     default => 'badge-neutral',
                                 };
                             @endphp
-                            <span class="badge {{ $badgeClass }}">{{ str_replace('_', ' ', $statusVal) }}</span>
+                            <span class="badge {{ $badgeClass }}">{{ strtoupper($quotation->status->label()) }}</span>
                             @if($isPaid)
                                 <span class="badge badge-confirmed">PAID</span>
                             @endif
                         </div>
                         <div style="font-size: 15px; font-weight: 600; margin-bottom: 4px;">
-                            {{ $quotation->pickup['formatted_address'] ?? 'Departure' }} → {{ $quotation->dropoff['formatted_address'] ?? 'Destination' }}
+                            {{ $quotation->routeLabel() }}
                         </div>
                         <div style="font-size: 13px; color: var(--text-muted);">
                             Travel: <strong>{{ $quotation->departure_at ? $quotation->departure_at->format('d M Y, H:i') : 'Date not set' }}</strong> · 
@@ -217,7 +217,7 @@
                             View Order Details →
                         </a>
 
-                        @if($isPaid && $quotation->booking)
+                        @if($isPaid && $quotation->booking_number)
                             <a href="{{ route('customer.orders.flight-invoice', $quotation) }}" class="btn btn-success" title="Download Official Tax Invoice PDF">
                                 📥 Download Invoice (PDF)
                             </a>
@@ -244,7 +244,7 @@
                         <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 6px;">
                             <strong style="font-size: 16px; color: var(--brand);">{{ $pkgBooking->booking_number }}</strong>
                             <span class="badge {{ $pkgBooking->isPaid() ? 'badge-confirmed' : 'badge-pending' }}">
-                                {{ strtoupper(str_replace('_', ' ', $pkgBooking->status)) }}
+                                {{ strtoupper($pkgBooking->status->label()) }}
                             </span>
                             @if($pkgBooking->isPaid())
                                 <span class="badge badge-confirmed">PAID</span>
@@ -254,8 +254,8 @@
                             {{ $pkgBooking->package->name ?? 'Helicopter Package' }}
                         </div>
                         <div style="font-size: 13px; color: var(--text-muted);">
-                            Date: <strong>{{ $pkgBooking->departure_date->format('d M Y') }}</strong> · 
-                            Helipad: {{ $pkgBooking->origin_helipad }} @if($pkgBooking->destination_venue) (Venue: {{ $pkgBooking->destination_venue }}) @endif · 
+                            Date: <strong>{{ $pkgBooking->departure_at->format('d M Y') }}</strong> ·
+                            Route: {{ $pkgBooking->routeLabel() }} · 
                             Total: <strong>₹{{ number_format($pkgBooking->total_amount, 2) }}</strong>
                         </div>
                     </div>
@@ -265,10 +265,14 @@
                             <a href="{{ route('customer.orders.package-invoice', $pkgBooking) }}" class="btn btn-success">
                                 📥 Download Invoice (PDF)
                             </a>
+                        @elseif($pkgBooking->status === \App\Enums\FlightStatus::PaymentPending)
+                            <a href="{{ route('packages.confirmation', $pkgBooking) }}" class="btn btn-primary">
+                                Complete Payment →
+                            </a>
                         @else
-                            <span style="font-size: 12.5px; color: var(--text-muted); font-style: italic;">
-                                Awaiting operator review & payment activation
-                            </span>
+                            <a href="{{ route('packages.confirmation', $pkgBooking) }}" class="btn btn-secondary">
+                                View Status →
+                            </a>
                         @endif
                     </div>
                 </div>
@@ -280,44 +284,6 @@
             @endforelse
         </section>
 
-        <!-- Bespoke Charter Inquiries -->
-        @if($charterRequests->isNotEmpty())
-        <section class="card">
-            <h2 class="section-title">
-                <span>📋</span> Bespoke Charter Inquiries ({{ $charterRequests->count() }})
-            </h2>
-
-            @foreach($charterRequests as $charter)
-                <div class="order-item">
-                    <div>
-                        <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 6px;">
-                            <strong style="font-size: 16px; color: var(--brand);">{{ $charter->request_number }}</strong>
-                            <span class="badge badge-neutral">{{ strtoupper($charter->status->value ?? $charter->status) }}</span>
-                        </div>
-                        <div style="font-size: 14px; font-weight: 500;">
-                            @if($charter->segments->isNotEmpty())
-                                {{ $charter->segments->first()->origin_text }} → {{ $charter->segments->first()->destination_text }}
-                                (Date: {{ $charter->segments->first()->departure_date->format('d M Y') }})
-                            @else
-                                Bespoke Inquiry
-                            @endif
-                        </div>
-                    </div>
-                    <div>
-                        @if($charter->customerQuotes->isNotEmpty())
-                            <a href="{{ $charter->customerQuotes->first()->customerUrl() }}" class="btn btn-primary">
-                                View Quotation Options →
-                            </a>
-                        @else
-                            <span style="font-size: 13px; color: var(--text-muted);">
-                                Operations team is reviewing options
-                            </span>
-                        @endif
-                    </div>
-                </div>
-            @endforeach
-        </section>
-        @endif
     </main>
 </body>
 </html>

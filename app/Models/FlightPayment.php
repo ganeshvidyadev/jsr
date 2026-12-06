@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-#[Fillable(['flight_quotation_id', 'flight_revision_id', 'reference', 'gateway_order_id', 'gateway_payment_id', 'gateway_refund_id', 'status', 'amount', 'refunded_amount', 'currency', 'paid_at'])]
+#[Fillable(['jsr_booking_id', 'flight_revision_id', 'reference', 'gateway_order_id', 'gateway_payment_id', 'gateway_refund_id', 'status', 'amount', 'refunded_amount', 'currency', 'paid_at'])]
 class FlightPayment extends Model
 {
     /** @use HasFactory<FlightPaymentFactory> */
@@ -21,7 +21,7 @@ class FlightPayment extends Model
 
     public function quotation(): BelongsTo
     {
-        return $this->belongsTo(FlightQuotation::class, 'flight_quotation_id');
+        return $this->belongsTo(JsrBooking::class, 'jsr_booking_id');
     }
 
     public function revision(): BelongsTo

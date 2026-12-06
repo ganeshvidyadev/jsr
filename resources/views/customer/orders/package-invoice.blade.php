@@ -38,14 +38,14 @@
         <div style="float: left; width: 48%;">
             <strong style="color: #475569; text-transform: uppercase; font-size: 9.5px;">Billed To:</strong><br>
             <strong>{{ $booking->customer_name }}</strong><br>
-            Email: {{ $booking->customer_email }}<br>
-            Phone: {{ $booking->customer_phone }}
+            Email: {{ $booking->email }}<br>
+            Phone: {{ $booking->mobile }}
         </div>
         <div style="float: right; width: 48%; text-align: right;">
             <strong style="color: #475569; text-transform: uppercase; font-size: 9.5px;">Flight Package Details:</strong><br>
             <strong>{{ $booking->package->name }}</strong><br>
-            Travel Date: {{ $booking->departure_date->format('d M Y') }}<br>
-            Routing: {{ $booking->origin_helipad }} @if($booking->destination_venue) → {{ $booking->destination_venue }} → {{ $booking->origin_helipad }} @endif<br>
+            Travel Date: {{ $booking->departure_at->format('d M Y') }}<br>
+            Routing: {{ $booking->routeLabel() }}<br>
             Passengers: {{ $booking->passengers }}
         </div>
         <div style="clear: both;"></div>
@@ -86,7 +86,7 @@
 
     <div class="notice">
         <strong>Payment Status: Verified & Paid</strong><br>
-        Transaction Ref: {{ $booking->payment_id ?: 'GATEWAY-CONFIRMED' }}<br>
+        Transaction Ref: {{ $booking->payment_reference ?: 'GATEWAY-CONFIRMED' }}<br>
         Note: Helicopter flights remain subject to weather minimums, air traffic clearances, daylight operations, and certified helipad safety standards.
     </div>
 

@@ -36,6 +36,7 @@ class DemoFleetSeeder extends Seeder
         ];
         foreach ($specifications as $model => [$capacity, $range, $speed, $hourly, $crew]) {
             $type = AircraftType::query()->where('name', $model)->firstOrFail();
+            $type->update(['seat_capacity' => $capacity, 'max_range_km' => $range]);
             $aircraft = Aircraft::query()->firstOrNew(['registration_number' => 'DEMO-'.strtoupper(substr(md5($model), 0, 6))]);
             $aircraft->fill(['operator_id' => $operator->id, 'aircraft_type_id' => $type->id, 'passenger_capacity' => $capacity, 'crew_capacity' => $crew, 'base_location' => $airport->name, 'base_location_id' => $airport->id, 'range_km' => $range, 'cruise_speed_kmh' => $speed, 'baggage_capacity' => 'Configurable; verify with operator', 'year' => null, 'description' => $model.' demo aircraft record. Replace with operator-supplied specification and DGCA documents.', 'hourly_price' => $hourly.'.00', 'minimum_hours' => '2.00', 'maximum_passenger_weight_kg' => ($capacity * 90).'.00', 'maximum_baggage_kg' => ($capacity * 10).'.00', 'images' => [], 'status' => 'active']);
             $aircraft->save();

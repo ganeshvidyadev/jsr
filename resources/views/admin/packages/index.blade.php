@@ -1,18 +1,11 @@
 <x-layouts.app title="Helicopter Packages | JSR Aviation">
-    <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 24px;">
-        <div>
-            <h1 style="font-size: 24px; font-weight: 800; color: var(--text-primary); margin: 0 0 6px;">
-                Helicopter Packages
-            </h1>
-            <p class="muted" style="margin: 0; font-size: 13.5px;">
-                Predefined pilgrimage tours, royal wedding flower showers, corporate travel, and political campaign flying.
-            </p>
+    <div class="topbar">
+        <div class="topbar-title">
+            <div class="muted">Marketplace Masters · Pilgrimage, wedding, corporate and campaign flying</div>
+            <h1>Helicopter Packages</h1>
         </div>
-
-        <div style="display: flex; gap: 10px;">
-            <a href="{{ route('admin.packages.create') }}" class="button button-primary">
-                + Create New Package
-            </a>
+        <div class="topbar-actions">
+            <a href="{{ route('admin.packages.create') }}" class="button">+ Create New Package</a>
         </div>
     </div>
 
@@ -22,11 +15,12 @@
         </div>
     @endif
 
-    <div class="card" style="padding: 0; overflow: hidden;">
+    <div class="card card-flush">
+        <div class="table-scroll">
         <table class="table">
             <thead>
                 <tr>
-                    <th>Package Name</th>
+                    <th style="min-width: 220px;">Package Name</th>
                     <th>Type</th>
                     <th>Hourly Rate</th>
                     <th>Flight Duration</th>
@@ -105,11 +99,9 @@
                 @endforelse
             </tbody>
         </table>
-    </div>
-
-    @if($packages->hasPages())
-        <div style="margin-top: 18px;">
-            {{ $packages->links() }}
         </div>
-    @endif
+        @if($packages->hasPages())
+            <div class="card-footer">{{ $packages->links() }}</div>
+        @endif
+    </div>
 </x-layouts.app>

@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <link rel="icon" type="image/x-icon" href="{{ asset('favicon.ico') }}">
-    <title>Booking Status - {{ $booking->booking_number }} | JSR AVIATION</title>
+    <title>Booking Status - {{ $booking->booking_number }} | JSR Aviation</title>
     <style>
         :root {
             --navy: #0b2e4f;
@@ -95,7 +95,7 @@
             <div class="logo">JSR AVIATION</div>
             @if($booking->isPaid())
                 <span class="badge badge-confirmed">✓ Payment Confirmed & Slot Locked</span>
-            @elseif($booking->status === 'approved_awaiting_payment')
+            @elseif($booking->status === \App\Enums\FlightStatus::PaymentPending)
                 <span class="badge badge-approved">✓ Operator Approved · Ready for Payment</span>
             @else
                 <span class="badge badge-pending">⌛ Awaiting Vendor Approval</span>
@@ -121,8 +121,8 @@
                 <div style="font-size: 11px; font-weight: 700; color: var(--blue);">STEP 1</div>
                 <div style="font-size: 12px; font-weight: 600;">Request Sent</div>
             </div>
-            <div style="border-top: 4px solid {{ in_array($booking->status, ['approved_awaiting_payment', 'confirmed', 'flight_dispatched']) || $booking->isPaid() ? 'var(--blue)' : '#cbd5e1' }}; padding-top: 8px;">
-                <div style="font-size: 11px; font-weight: 700; color: {{ in_array($booking->status, ['approved_awaiting_payment', 'confirmed', 'flight_dispatched']) || $booking->isPaid() ? 'var(--blue)' : 'var(--muted)' }};">STEP 2</div>
+            <div style="border-top: 4px solid {{ in_array($booking->status, [\App\Enums\FlightStatus::PaymentPending, \App\Enums\FlightStatus::BookingConfirmed, \App\Enums\FlightStatus::FlightDispatched], true) || $booking->isPaid() ? 'var(--blue)' : '#cbd5e1' }}; padding-top: 8px;">
+                <div style="font-size: 11px; font-weight: 700; color: {{ in_array($booking->status, [\App\Enums\FlightStatus::PaymentPending, \App\Enums\FlightStatus::BookingConfirmed, \App\Enums\FlightStatus::FlightDispatched], true) || $booking->isPaid() ? 'var(--blue)' : 'var(--muted)' }};">STEP 2</div>
                 <div style="font-size: 12px; font-weight: 600;">Vendor Approval</div>
             </div>
             <div style="border-top: 4px solid {{ $booking->isPaid() ? '#16a34a' : '#cbd5e1' }}; padding-top: 8px;">
@@ -135,6 +135,7 @@
             </div>
         </div>
 
+        <div style="overflow-x: auto;">
         <table class="table">
             <tr>
                 <td>Customer Name</td>
@@ -142,11 +143,11 @@
             </tr>
             <tr>
                 <td>Helipad Route</td>
-                <td>{{ $booking->origin_helipad }} &rarr; {{ $booking->destination_venue ?? 'Return Base' }}</td>
+                <td>{{ $booking->routeLabel() }}</td>
             </tr>
             <tr>
                 <td>Date of Flying</td>
-                <td>{{ $booking->departure_date?->format('d M Y') }} at {{ $booking->departure_time ?? 'Confirmed Time' }}</td>
+                <td>{{ $booking->departure_at->format('d M Y') }} at {{ $booking->departure_at->format('h:i A') }}</td>
             </tr>
             <tr>
                 <td>Flight Duration</td>
@@ -159,17 +160,18 @@
             @if($booking->aircraft)
                 <tr>
                     <td>Assigned Helicopter</td>
-                    <td>{{ $booking->aircraft->model }} ({{ $booking->aircraft->tail_number }})</td>
+                    <td>{{ $booking->aircraft->type?->name ?? 'Helicopter' }} ({{ $booking->aircraft->registration_number }})</td>
                 </tr>
             @endif
         </table>
+        </div>
 
         <div class="price-box">
             <div style="font-size: 12px; font-weight: 600; text-transform: uppercase; color: #166534;">Total Amount (Statutory Taxes Included)</div>
             <div style="font-size: 32px; font-weight: 800; color: #15803d; margin: 4px 0;">₹{{ number_format((float) $booking->total_amount, 2) }}</div>
             <div style="font-size: 12px; color: #166534;">
                 @if($booking->isPaid())
-                    Paid via {{ $booking->payment_id ?? 'Online Gateway' }} on {{ $booking->paid_at?->format('d M Y, h:i A') }}
+                    Paid via {{ $booking->payment_reference ?? 'Online Gateway' }} on {{ $booking->paid_at?->format('d M Y, h:i A') }}
                 @else
                     Pending Payment Confirmation
                 @endif
@@ -185,7 +187,7 @@
                     Go to My Orders
                 </a>
             </div>
-        @elseif($booking->status === 'approved_awaiting_payment')
+        @elseif($booking->status === \App\Enums\FlightStatus::PaymentPending)
             <form method="POST" action="{{ route('packages.simulate-payment', $booking) }}">
                 @csrf
                 <button type="submit" class="btn btn-pay">

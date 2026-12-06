@@ -65,7 +65,7 @@ class LocationSearchTest extends TestCase
             ->assertJsonMissing(['name' => 'Closed Helipad']);
     }
 
-    public function test_homepage_and_charter_request_include_helipad_autocomplete_inputs_and_prefill(): void
+    public function test_homepage_planner_and_old_quote_link_prefill_the_quotation_page(): void
     {
         $helipad = Location::factory()->create([
             'name' => 'Rohini Heliport',
@@ -77,16 +77,25 @@ class LocationSearchTest extends TestCase
         $this->get('/')
             ->assertOk()
             ->assertSee('data-helipad-search', false)
-            ->assertSee('origin_location_id', false)
-            ->assertSee('destination_location_id', false);
+            ->assertSee('name="stops[0][location_id]"', false)
+            ->assertSee('name="stops[1][location_id]"', false)
+            ->assertSee('action="'.route('flights.create').'"', false);
 
-        $this->get(route('charter-request.create', [
+        $response = $this->get(route('charter-request.create', [
             'origin' => 'Rohini Heliport, New Delhi',
             'origin_location_id' => $helipad->id,
             'destination' => 'Kedarnath Temple Helipad',
-        ]))
+            'passengers' => 3,
+        ]));
+        $response->assertStatus(301);
+        $target = $response->headers->get('Location');
+        $this->assertStringStartsWith(route('flights.create'), $target);
+
+        $this->get($target)
             ->assertOk()
-            ->assertSee('data-helipad-search', false)
-            ->assertSee('value="'.$helipad->id.'"', false);
+            ->assertSee('"location_id":'.$helipad->id, false)
+            ->assertSee('Rohini Heliport', false)
+            ->assertSee('Kedarnath Temple Helipad', false)
+            ->assertSee('value="3"', false);
     }
 }

@@ -20,7 +20,7 @@ class FlightPaymentFactory extends Factory
     {
         return [
             'flight_revision_id' => FlightRevision::factory(),
-            'flight_quotation_id' => fn (array $attributes): int => FlightRevision::findOrFail($attributes['flight_revision_id'])->flight_quotation_id,
+            'jsr_booking_id' => fn (array $attributes): int => FlightRevision::findOrFail($attributes['flight_revision_id'])->jsr_booking_id,
             'reference' => 'FP-'.fake()->unique()->uuid(), 'status' => 'PAYMENT_PENDING', 'amount' => '305000.00', 'currency' => 'INR',
         ];
     }

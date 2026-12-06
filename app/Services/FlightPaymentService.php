@@ -3,9 +3,8 @@
 namespace App\Services;
 
 use App\Enums\FlightStatus;
-use App\Models\FlightBooking;
 use App\Models\FlightPayment;
-use App\Models\FlightQuotation;
+use App\Models\JsrBooking;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -26,7 +25,7 @@ class FlightPaymentService
         return Http::baseUrl('https://api.razorpay.com/v1')->withBasicAuth(config('services.razorpay.key_id'), config('services.razorpay.key_secret'))->acceptJson()->timeout(20)->connectTimeout(5);
     }
 
-    public function accept(FlightQuotation $quotation, int $revisionId): FlightPayment
+    public function accept(JsrBooking $quotation, int $revisionId): FlightPayment
     {
         $gateway = $this->gateway();
         foreach (['company_name', 'company_address', 'contact_email', 'contact_phone', 'privacy_url', 'terms_url', 'cancellation_url', 'weather_url', 'permission_url'] as $setting) {
@@ -36,7 +35,7 @@ class FlightPaymentService
         }
         $createOrder = false;
         $payment = DB::transaction(function () use ($quotation, $revisionId, &$createOrder): FlightPayment {
-            $quotation = FlightQuotation::query()->lockForUpdate()->findOrFail($quotation->id);
+            $quotation = JsrBooking::query()->lockForUpdate()->findOrFail($quotation->id);
             $revision = $quotation->approvedRevision;
             if (! $revision || $revision->id !== $revisionId || $revision->valid_until->isPast() || $quotation->departure_at->isPast()) {
                 throw ValidationException::withMessages(['quotation' => 'This quotation has expired or changed. Please request operator review.']);
@@ -116,7 +115,7 @@ class FlightPaymentService
             if (! $payment) {
                 throw ValidationException::withMessages(['payment' => 'Unknown gateway order or payment. Reconciliation is required.']);
             }
-            $quotation = FlightQuotation::query()->lockForUpdate()->findOrFail($payment->flight_quotation_id);
+            $quotation = JsrBooking::query()->lockForUpdate()->findOrFail($payment->jsr_booking_id);
             $payment = FlightPayment::query()->lockForUpdate()->findOrFail($payment->id);
             if (DB::table('flight_webhook_events')->where('event_id', $eventId)->exists()) {
                 return;
@@ -161,7 +160,7 @@ class FlightPaymentService
     }
 
     /** @param array<string,mixed> $entity */
-    private function capture(FlightQuotation $quotation, FlightPayment $payment, array $entity): void
+    private function capture(JsrBooking $quotation, FlightPayment $payment, array $entity): void
     {
         $this->workflow->requireStatus($quotation, [FlightStatus::PaymentPending, FlightStatus::PaymentFailed]);
         $payment->update(['gateway_payment_id' => $entity['id'], 'status' => FlightStatus::PaymentSuccessful->value, 'paid_at' => now()]);
@@ -170,9 +169,8 @@ class FlightPaymentService
         foreach (['company_name', 'company_address', 'gst_number', 'contact_email', 'contact_phone', 'privacy_url', 'terms_url', 'cancellation_url', 'weather_url', 'permission_url'] as $key) {
             $company[$key] = $this->estimates->setting($key);
         }
-        $booking = FlightBooking::query()->create(['flight_quotation_id' => $quotation->id, 'flight_payment_id' => $payment->id, 'number' => $this->references->next('FB'), 'invoice_number' => $this->references->next('INV'), 'status' => FlightStatus::BookingRequestSent, 'company_snapshot' => $company]);
+        $quotation->update(['booking_number' => $this->references->next('FB'), 'invoice_number' => $this->references->next('INV'), 'company_snapshot' => $company, 'payment_status' => 'paid', 'payment_reference' => $payment->reference, 'paid_at' => $payment->paid_at]);
         $this->workflow->transition($quotation, FlightStatus::BookingRequestSent, 'gateway', 'Paid booking created and operator delivery queued');
-        $booking->update(['status' => FlightStatus::OperationalConfirmationPending]);
         $this->workflow->transition($quotation, FlightStatus::OperationalConfirmationPending, 'system', 'Awaiting final operator operational confirmation');
         if ($quotation->departure_at->isPast() || (isset($entity['created_at']) && Carbon::createFromTimestamp($entity['created_at'])->gt($payment->revision->valid_until))) {
             $this->workflow->cancel($quotation, 'Payment arrived outside the quotation or travel window; operations must review the refund.');
@@ -182,16 +180,16 @@ class FlightPaymentService
         }
         $assignment = $quotation->approvedRevision->assignment;
         $assignment->update(['expires_at' => $quotation->departure_at->copy()->addDays(2)]);
-        $this->deliveries->operator($quotation, $assignment, 'Paid booking request '.$booking->number, 'Payment is verified. Review site permissions and provide final operational confirmation and reporting instructions.', 'paid');
-        $this->deliveries->administrators($quotation, 'Payment verified; operational confirmation pending', $booking->number, 'paid');
-        $this->deliveries->customer($quotation, 'Payment received for '.$booking->number, 'Your payment receipt is available. Booking is awaiting final operational confirmation; it is not yet confirmed.', 'paid');
+        $this->deliveries->operator($quotation, $assignment, 'Paid booking request '.$quotation->booking_number, 'Payment is verified. Review site permissions and provide final operational confirmation and reporting instructions.', 'paid');
+        $this->deliveries->administrators($quotation, 'Payment verified; operational confirmation pending', $quotation->booking_number, 'paid');
+        $this->deliveries->customer($quotation, 'Payment received for '.$quotation->booking_number, 'Your payment receipt is available. Booking is awaiting final operational confirmation; it is not yet confirmed.', 'paid');
     }
 
-    public function refund(FlightQuotation $quotation, string $reason): void
+    public function refund(JsrBooking $quotation, string $reason): void
     {
         $gateway = $this->gateway();
         $payment = DB::transaction(function () use ($quotation, $reason): FlightPayment {
-            $quotation = FlightQuotation::query()->lockForUpdate()->findOrFail($quotation->id);
+            $quotation = JsrBooking::query()->lockForUpdate()->findOrFail($quotation->id);
             $this->workflow->requireStatus($quotation, [FlightStatus::BookingCancelled]);
             $payment = $quotation->payment;
             if (! $payment?->paid_at || $payment->refunded_amount !== '0.00') {

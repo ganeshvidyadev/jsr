@@ -28,15 +28,15 @@ class FlightReviewController extends Controller
     {
         abort_unless($request->user()->hasRole(UserRole::Operator->value), 403);
 
-        return view('public.flights.operator-index', ['assignments' => FlightAssignment::query()->whereHas('operator', fn ($query) => $query->where('user_id', $request->user()->id))->with('quotation')->latest()->paginate(20)]);
+        return view('public.flights.operator-index', ['assignments' => FlightAssignment::query()->whereHas('operator', fn ($query) => $query->where('user_id', $request->user()->id))->with('quotation.stops')->latest()->paginate(20)]);
     }
 
     public function show(FlightAssignment $assignment, FlightEstimateService $estimates): View
     {
         $this->authorizeAssignment($assignment);
-        $quotation = $assignment->quotation->load('revisions', 'service', 'approvedRevision', 'booking');
+        $quotation = $assignment->quotation->load('revisions', 'service', 'stops', 'aircraftType', 'approvedRevision');
         $revision = $quotation->approvedRevision ?? $quotation->revisions->first();
-        $aircraft = $estimates->catalog()->where('operator_id', $assignment->operator_id)->where('aircraft_type_id', $quotation->aircraft->aircraft_type_id)->with('type')->get();
+        $aircraft = $estimates->catalog()->where('operator_id', $assignment->operator_id)->where('aircraft_type_id', $quotation->aircraft_type_id)->with('type')->get();
         $documents = DB::table('flight_documents')->whereIn('flight_revision_id', $quotation->revisions()->where('flight_assignment_id', $assignment->id)->pluck('id'))->get();
 
         return view('public.flights.operator', compact('assignment', 'quotation', 'revision', 'aircraft', 'documents'));

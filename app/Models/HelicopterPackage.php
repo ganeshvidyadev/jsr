@@ -56,6 +56,6 @@ class HelicopterPackage extends Model
 
     public function bookings(): HasMany
     {
-        return $this->hasMany(PackageBooking::class);
+        return $this->hasMany(JsrBooking::class);
     }
 }

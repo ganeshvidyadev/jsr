@@ -4,16 +4,10 @@ namespace Tests\Feature;
 
 use App\Enums\Permission;
 use App\Enums\UserRole;
-use App\Models\Aircraft;
-use App\Models\AircraftType;
-use App\Models\CharterRequest;
-use App\Models\CharterRequestSegment;
 use App\Models\Customer;
+use App\Models\JsrBooking;
 use App\Models\Location;
-use App\Models\Operator;
 use App\Models\User;
-use App\Services\BookingService;
-use App\Services\QuotationService;
 use Database\Seeders\MasterDataSeeder;
 use Database\Seeders\RolePermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -107,21 +101,21 @@ class CustomerLocationManagementFeatureTest extends TestCase
             ->assertSessionHasErrors(['is_active']);
     }
 
-    public function test_customer_and_location_archiving_preserves_existing_enquiries(): void
+    public function test_customer_and_location_archiving_preserves_existing_bookings(): void
     {
         $this->actingAs($this->staff());
         $customer = Customer::factory()->create();
         $location = Location::factory()->create();
-        $enquiry = CharterRequest::factory()->create(['customer_id' => $customer->id]);
-        $segment = CharterRequestSegment::factory()->create(['charter_request_id' => $enquiry->id, 'origin_location_id' => $location->id, 'destination_location_id' => $location->id]);
+        $booking = JsrBooking::factory()->create([
+            'email' => $customer->email,
+            'pickup' => ['name' => $location->name, 'location_id' => $location->id, 'location_type' => 'airport', 'latitude' => 28.5, 'longitude' => 77.1],
+        ]);
         $this->delete(route('admin.customers.destroy', $customer))->assertRedirect(route('admin.customers.index'));
         $this->delete(route('admin.locations.destroy', $location))->assertRedirect(route('admin.locations.index'));
         $this->assertSoftDeleted($customer);
         $this->assertSoftDeleted($location);
-        $this->assertSame($customer->id, $enquiry->fresh()->customer->id);
-        $this->assertSame($location->id, $segment->fresh()->originLocation->id);
-        $this->assertSame($location->id, $segment->fresh()->destinationLocation->id);
-        $this->get(route('admin.charter-requests.show', $enquiry))->assertOk()->assertSee($customer->first_name);
+        $this->assertSame($location->id, $booking->fresh()->stops->first()->location_id);
+        $this->assertSame($location->name, $booking->fresh()->pickup['name']);
         $this->get(route('admin.customers.show', $customer))->assertNotFound();
         $this->get(route('admin.locations.show', $location))->assertNotFound();
     }
@@ -155,28 +149,18 @@ class CustomerLocationManagementFeatureTest extends TestCase
         $this->post(route('admin.locations.store'), $this->locationPayload())->assertRedirect(route('login'));
     }
 
-    public function test_customer_profile_scopes_history_and_hides_unauthorized_financial_records(): void
+    public function test_customer_profile_lists_only_their_bookings_to_authorized_staff(): void
     {
         $admin = $this->staff(UserRole::Admin);
-        $enquiry = CharterRequest::factory()->create();
-        $unrelated = CharterRequest::factory()->create(['request_number' => 'HCR-UNRELATED']);
-        $operator = Operator::factory()->create();
-        $aircraft = Aircraft::factory()->create(['operator_id' => $operator->id, 'aircraft_type_id' => AircraftType::query()->firstOrFail()->id]);
-        $quotes = app(QuotationService::class);
-        $operatorQuote = $quotes->recordOperatorQuote(['charter_request_id' => $enquiry->id, 'operator_id' => $operator->id, 'aircraft_id' => $aircraft->id, 'quote_reference' => null, 'items' => [['label' => 'Flight', 'component_type' => 'flight', 'amount' => 100000]]], $admin);
-        $quote = $quotes->createCustomerQuote(['charter_request_id' => $enquiry->id, 'operator_quote_ids' => [$operatorQuote->id], 'brokerage_method' => 'percentage', 'brokerage_value' => 1000, 'valid_until' => now()->addDay()], $admin);
-        $option = $quotes->accept($quote, $quote->options->first());
-        $bookings = app(BookingService::class);
-        $booking = $bookings->createFromAcceptedOption($option);
-        $payment = $bookings->recordPayment($booking, ['amount' => 10000, 'method' => 'bank-transfer'], $admin);
+        $customer = Customer::factory()->create();
+        $booking = JsrBooking::factory()->create(['email' => $customer->email, 'reference' => 'FQ-CUSTOMER-OWN']);
+        JsrBooking::factory()->create(['reference' => 'FQ-UNRELATED']);
 
-        $this->actingAs($admin)->get(route('admin.customers.show', $enquiry->customer))
-            ->assertOk()->assertSee($enquiry->request_number)->assertSee($quote->quote_number)->assertSee($booking->booking_number)->assertSee($payment->payment_reference)->assertDontSee($unrelated->request_number);
-        $this->actingAs($this->staff(UserRole::Sales))->get(route('admin.customers.show', $enquiry->customer))
-            ->assertOk()->assertSee($quote->quote_number)->assertDontSee($booking->booking_number)->assertDontSee($payment->payment_reference);
+        $this->actingAs($admin)->get(route('admin.customers.show', $customer))
+            ->assertOk()->assertSee($booking->reference)->assertDontSee('FQ-UNRELATED');
         $limited = User::factory()->create();
         $limited->givePermissionTo(Permission::ManageCustomers->value);
-        $this->actingAs($limited)->get(route('admin.customers.show', $enquiry->customer))
-            ->assertOk()->assertDontSee($enquiry->request_number)->assertDontSee($quote->quote_number)->assertDontSee($payment->payment_reference);
+        $this->actingAs($limited)->get(route('admin.customers.show', $customer))
+            ->assertOk()->assertDontSee($booking->reference);
     }
 }

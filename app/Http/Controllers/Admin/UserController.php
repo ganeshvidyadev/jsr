@@ -20,7 +20,7 @@ class UserController extends Controller
         $users = User::query()
             ->with(['roles', 'operator'])
             ->latest()
-            ->paginate(25);
+            ->paginate(25)->withQueryString();
 
         return view('admin.users.index', compact('users'));
     }

@@ -31,7 +31,7 @@
             </tr>
             <tr>
                 <td>Transaction ID / Reference</td>
-                <td>{{ $booking->payment_id ?? 'JSR-TXN-' . $booking->id }}</td>
+                <td>{{ $booking->payment_reference ?? 'JSR-TXN-' . $booking->id }}</td>
             </tr>
             <tr>
                 <td>Package</td>
@@ -39,15 +39,15 @@
             </tr>
             <tr>
                 <td>Route</td>
-                <td>{{ $booking->origin_helipad }} &rarr; {{ $booking->destination_venue ?? 'Return to base' }}</td>
+                <td>{{ $booking->routeLabel() }}</td>
             </tr>
             <tr>
                 <td>Flight Date & Time</td>
-                <td>{{ $booking->departure_date?->format('d M Y') }} at {{ $booking->departure_time ?? 'Confirmed Time' }}</td>
+                <td>{{ $booking->departure_at->format('d M Y') }} at {{ $booking->departure_at->format('h:i A') }}</td>
             </tr>
             <tr>
                 <td>Passenger Contact</td>
-                <td>{{ $booking->customer_name }} | {{ $booking->customer_phone }}</td>
+                <td>{{ $booking->customer_name }} | {{ $booking->mobile }}</td>
             </tr>
         </table>
 

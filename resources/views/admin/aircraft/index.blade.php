@@ -1,4 +1,4 @@
-<x-layouts.app title="Aircraft Fleet | AeroBroker India">
+<x-layouts.app title="Aircraft Fleet | JSR Aviation">
     <div class="topbar">
         <div class="topbar-title">
             <div class="muted">Marketplace Masters · Verified Helicopter Fleet</div>
@@ -15,8 +15,8 @@
         <div class="alert alert-success">{{ session('status') }}</div>
     @endif
 
-    <section class="card" style="padding: 0; overflow: hidden;">
-        <div class="table-scroll" style="margin: 0; border: none; border-radius: 0;">
+    <section class="card card-flush">
+        <div class="table-scroll">
             <table>
                 <thead>
                     <tr>
@@ -95,7 +95,7 @@
             </table>
         </div>
         @if($aircraft->hasPages())
-        <div style="padding: 16px 20px; border-top: 1px solid var(--border-light); background: var(--bg-subtle);">
+        <div class="card-footer">
             {{ $aircraft->links() }}
         </div>
         @endif

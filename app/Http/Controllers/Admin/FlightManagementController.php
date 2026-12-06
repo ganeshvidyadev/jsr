@@ -2,12 +2,15 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Enums\BookingType;
+use App\Enums\FlightStatus;
 use App\Enums\UserRole;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\ConfigureFlightRequest;
 use App\Models\Aircraft;
+use App\Models\AircraftType;
 use App\Models\AviationService;
-use App\Models\FlightQuotation;
+use App\Models\JsrBooking;
 use App\Models\Location;
 use App\Models\Operator;
 use App\Models\User;
@@ -18,32 +21,65 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class FlightManagementController extends Controller
 {
     public function index(Request $request): View
     {
-        abort_unless($request->user()->can('charter-requests.manage'), 403);
+        $user = $request->user();
+        $canManageQuotations = $user->can('charter-requests.manage');
+        $canManagePackages = $user->isVendor() || $user->isAdmin() || $user->isSuperAdmin() || $user->isSales();
+        abort_unless($canManageQuotations || $canManagePackages, 403);
 
-        return view('admin.flights.index', ['quotations' => FlightQuotation::query()->with('service', 'payment', 'booking')->when($request->query('status'), fn ($query, $status) => $query->where('status', $status))->latest()->paginate(25)]);
+        $filters = $request->validate([
+            'type' => ['nullable', Rule::enum(BookingType::class)],
+            'status' => ['nullable', Rule::enum(FlightStatus::class)],
+            'search' => ['nullable', 'string', 'max:100'],
+        ]);
+
+        $bookings = JsrBooking::query()
+            ->with('stops', 'service', 'package', 'aircraftType', 'aircraft.type', 'payment')
+            ->when(! $canManageQuotations, fn ($query) => $query->where('booking_type', BookingType::Package))
+            ->when($user->isVendor() && ! $canManageQuotations, fn ($query) => $query->where('operator_id', $user->operator?->id ?? 0))
+            ->when($filters['type'] ?? null, fn ($query, string $type) => $query->where('booking_type', $type))
+            ->when($filters['status'] ?? null, fn ($query, string $status) => $query->where('status', $status))
+            ->when($filters['search'] ?? null, fn ($query, string $search) => $query->where(fn ($inner) => $inner
+                ->where('reference', 'like', '%'.$search.'%')
+                ->orWhere('booking_number', 'like', '%'.$search.'%')
+                ->orWhere('customer_name', 'like', '%'.$search.'%')
+                ->orWhere('email', 'like', '%'.$search.'%')
+                ->orWhere('mobile', 'like', '%'.$search.'%')))
+            ->latest()
+            ->paginate(25)
+            ->withQueryString();
+
+        return view('admin.flights.index', [
+            'bookings' => $bookings,
+            'canManageQuotations' => $canManageQuotations,
+            'isSuperAdmin' => $user->isSuperAdmin(),
+        ]);
     }
 
-    public function show(Request $request, FlightQuotation $quotation): View
+    public function show(Request $request, JsrBooking $quotation): View|RedirectResponse
     {
+        if ($quotation->isPackage()) {
+            return redirect()->route('admin.package-bookings.show', $quotation);
+        }
         abort_unless($request->user()->can('charter-requests.manage'), 403);
-        $quotation->load('service', 'revisions.assignment.operator', 'assignments.operator', 'approvedRevision', 'booking', 'payment');
-        $events = DB::table('flight_events')->where('flight_quotation_id', $quotation->id)->orderBy('id')->get();
-        $deliveries = DB::table('flight_deliveries')->where('flight_quotation_id', $quotation->id)->orderBy('id')->get();
+        $quotation->load('service', 'stops', 'aircraftType', 'revisions.assignment.operator', 'assignments.operator', 'approvedRevision', 'payment');
+        $events = DB::table('flight_events')->where('jsr_booking_id', $quotation->id)->orderBy('id')->get();
+        $deliveries = DB::table('flight_deliveries')->where('jsr_booking_id', $quotation->id)->orderBy('id')->get();
         $operators = Operator::query()->where('status', 'verified')->whereNotNull('user_id')->get();
 
         return view('admin.flights.show', compact('quotation', 'events', 'deliveries', 'operators'));
     }
 
-    public function previewEmail(Request $request, FlightQuotation $quotation, int $delivery, FlightDeliveryService $emails): Response
+    public function previewEmail(Request $request, JsrBooking $quotation, int $delivery, FlightDeliveryService $emails): Response
     {
         abort_unless($request->user()->can('charter-requests.manage'), 403);
-        $delivery = DB::table('flight_deliveries')->where('flight_quotation_id', $quotation->id)->where('id', $delivery)->first();
+        $delivery = DB::table('flight_deliveries')->where('jsr_booking_id', $quotation->id)->where('id', $delivery)->first();
         abort_unless($delivery, 404);
 
         return response()->view('public.flights.email', $emails->viewData($delivery))
@@ -55,7 +91,7 @@ class FlightManagementController extends Controller
     {
         abort_unless($request->user()->can('pricing.override'), 403);
 
-        return view('admin.flights.setup', ['settings' => DB::table('flight_settings')->pluck('value', 'key'), 'aircraft' => Aircraft::query()->with('type', 'services')->get(), 'services' => AviationService::query()->orderBy('name')->get(), 'locations' => Location::query()->where('is_active', true)->get(), 'operators' => Operator::query()->get()]);
+        return view('admin.flights.setup', ['settings' => DB::table('flight_settings')->pluck('value', 'key'), 'aircraft' => Aircraft::query()->with('type', 'services')->get(), 'aircraftTypes' => AircraftType::query()->withCount('aircraft')->orderBy('name')->get(), 'services' => AviationService::query()->orderBy('name')->get(), 'locations' => Location::query()->where('is_active', true)->get(), 'operators' => Operator::query()->get()]);
     }
 
     public function settings(ConfigureFlightRequest $request, FlightWorkflowService $workflow): RedirectResponse
@@ -89,6 +125,21 @@ class FlightManagementController extends Controller
         });
 
         return back()->with('status', 'Aircraft quotation settings saved.');
+    }
+
+    /**
+     * Update the seat capacity and range that drive automatic helicopter type selection.
+     */
+    public function aircraftType(Request $request, AircraftType $aircraftType, FlightWorkflowService $workflow): RedirectResponse
+    {
+        abort_unless($request->user()->can('aircraft.manage'), 403);
+        $data = $request->validate(['seat_capacity' => ['required', 'integer', 'between:1,100'], 'max_range_km' => ['required', 'integer', 'between:1,10000'], 'is_active' => ['required', 'boolean']]);
+        DB::transaction(function () use ($data, $aircraftType, $workflow): void {
+            $aircraftType->update($data);
+            $workflow->audit(null, 'aircraft-type-updated', 'admin', 'Aircraft type '.$aircraftType->id);
+        });
+
+        return back()->with('status', $aircraftType->name.' capacity saved.');
     }
 
     public function service(Request $request, FlightWorkflowService $workflow): RedirectResponse
@@ -137,7 +188,7 @@ class FlightManagementController extends Controller
         return back()->with('status', 'Operator portal account linked. Supply new account credentials securely to the operator.');
     }
 
-    public function assign(Request $request, FlightQuotation $quotation, FlightWorkflowService $workflow): RedirectResponse
+    public function assign(Request $request, JsrBooking $quotation, FlightWorkflowService $workflow): RedirectResponse
     {
         abort_unless($request->user()->can('charter-requests.manage'), 403);
         $data = $request->validate(['operator_id' => ['required', 'integer', 'exists:operators,id']]);
@@ -146,7 +197,7 @@ class FlightManagementController extends Controller
         return back()->with('status', 'Operator assigned and review email queued.');
     }
 
-    public function cancel(Request $request, FlightQuotation $quotation, FlightWorkflowService $workflow): RedirectResponse
+    public function cancel(Request $request, JsrBooking $quotation, FlightWorkflowService $workflow): RedirectResponse
     {
         abort_unless($request->user()->can('bookings.manage'), 403);
         $data = $request->validate(['reason' => ['required', 'string', 'max:2000']]);
@@ -155,7 +206,7 @@ class FlightManagementController extends Controller
         return back()->with('status', 'Request cancelled. Any refund must be requested separately.');
     }
 
-    public function refund(Request $request, FlightQuotation $quotation, FlightPaymentService $payments): RedirectResponse
+    public function refund(Request $request, JsrBooking $quotation, FlightPaymentService $payments): RedirectResponse
     {
         abort_unless($request->user()->can('refunds.manage'), 403);
         $data = $request->validate(['reason' => ['required', 'string', 'max:2000']]);
@@ -164,7 +215,7 @@ class FlightManagementController extends Controller
         return back()->with('status', 'Full refund requested; awaiting gateway verification.');
     }
 
-    public function reconcile(Request $request, FlightQuotation $quotation, FlightPaymentService $payments): RedirectResponse
+    public function reconcile(Request $request, JsrBooking $quotation, FlightPaymentService $payments): RedirectResponse
     {
         abort_unless($request->user()->can('payments.manage'), 403);
         $data = $request->validate(['gateway_order_id' => ['required', 'string', 'regex:/^order_[a-zA-Z0-9]+$/']]);
@@ -174,12 +225,12 @@ class FlightManagementController extends Controller
         return back()->with('status', 'Gateway order verified and linked.');
     }
 
-    public function resend(Request $request, FlightQuotation $quotation, FlightWorkflowService $workflow): RedirectResponse
+    public function resend(Request $request, JsrBooking $quotation, FlightWorkflowService $workflow): RedirectResponse
     {
         abort_unless($request->user()->can('documents.manage'), 403);
         $data = $request->validate(['delivery_id' => ['required', 'integer']]);
         DB::transaction(function () use ($quotation, $data, $workflow): void {
-            $delivery = DB::table('flight_deliveries')->where('flight_quotation_id', $quotation->id)->where('id', $data['delivery_id'])->first();
+            $delivery = DB::table('flight_deliveries')->where('jsr_booking_id', $quotation->id)->where('id', $data['delivery_id'])->first();
             abort_unless($delivery, 404);
             if ($delivery->flight_assignment_id) {
                 $quotation->assignments()->whereKey($delivery->flight_assignment_id)->update(['expires_at' => now()->addDays(7)]);

@@ -3,7 +3,7 @@
 namespace Database\Factories;
 
 use App\Models\FlightAssignment;
-use App\Models\FlightQuotation;
+use App\Models\JsrBooking;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
@@ -19,8 +19,8 @@ class FlightAssignmentFactory extends Factory
     public function definition(): array
     {
         return [
-            'flight_quotation_id' => FlightQuotation::factory(),
-            'operator_id' => fn (array $attributes): int => FlightQuotation::findOrFail($attributes['flight_quotation_id'])->aircraft->operator_id,
+            'jsr_booking_id' => JsrBooking::factory(),
+            'operator_id' => fn (array $attributes): int => JsrBooking::findOrFail($attributes['jsr_booking_id'])->aircraft->operator_id,
             'status' => 'pending', 'expires_at' => now()->addDays(2),
         ];
     }

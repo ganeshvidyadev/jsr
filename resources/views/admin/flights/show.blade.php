@@ -1,7 +1,7 @@
-<x-layouts.app title="{{ $quotation->reference }} | Flight Request Details">
+<x-layouts.app title="{{ $quotation->reference }} | Booking Details | JSR Aviation">
     <div class="topbar">
         <div class="topbar-title">
-            <div class="muted"><a href="{{ route('admin.flights.index') }}" style="color: var(--text-muted);">← Flight Requests</a> / {{ $quotation->reference }}</div>
+            <div class="muted"><a href="{{ route('admin.flights.index') }}" style="color: var(--text-muted);">← Bookings</a> / {{ $quotation->reference }}</div>
             <h1>{{ $quotation->reference }}</h1>
         </div>
         <div class="topbar-actions">
@@ -15,7 +15,7 @@
                 };
             @endphp
             <span class="badge {{ $badgeClass }}" style="font-size: 13px; padding: 6px 14px;">
-                {{ str_replace('_', ' ', $quotation->status->value) }}
+                {{ $quotation->status->label() }}
             </span>
             <a class="button button-secondary" href="{{ $quotation->customerUrl() }}" target="_blank">
                 <span>View Customer Screen ↗</span>
@@ -46,15 +46,13 @@
 
             <div>
                 <span class="muted" style="font-size: 12px; font-weight: 600; text-transform: uppercase;">Routing & Schedule</span>
-                <div style="font-size: 15px; font-weight: 600; margin-top: 4px;">
-                    {{ $quotation->pickup['formatted_address'] }}
-                    <span style="color: var(--brand-primary);">→</span>
-                    {{ $quotation->dropoff['formatted_address'] }}
+                <div style="font-size: 14px; margin-top: 8px;">
+                    @include('partials.booking-stops', ['booking' => $quotation])
                 </div>
                 <div style="font-size: 13px; color: var(--text-muted); margin-top: 2px;">
                     Departure: <strong>{{ $quotation->departure_at->format('d M Y, H:i') }}</strong>
                     @if($quotation->return_at) · Return: <strong>{{ $quotation->return_at->format('d M Y, H:i') }}</strong> @endif
-                    ({{ $quotation->trip_type === 'round-trip' ? 'Round Trip' : 'One-way' }})
+                    ({{ $quotation->trip_type === 'round-trip' ? 'Round Trip' : (count($quotation->stopList()) > 2 ? 'Multi-stop' : 'One-way') }})
                 </div>
             </div>
 
@@ -65,6 +63,9 @@
                     <strong>{{ $quotation->passenger_weight_kg }} kg</strong> Total Passenger Weight ·
                     <strong>{{ $quotation->baggage_kg }} kg</strong> Baggage
                 </div>
+                @if($quotation->aircraftType)
+                    <div class="muted" style="font-size: 13px; margin-top: 4px;">Helicopter type: <strong>{{ $quotation->aircraftType->name }}</strong></div>
+                @endif
             </div>
 
             <div>
@@ -84,9 +85,9 @@
                         <span class="muted">No payment record created yet.</span>
                     @endif
 
-                    @if($quotation->booking)
+                    @if($quotation->booking_number)
                         <div style="margin-top: 6px; font-size: 13.5px; font-weight: 600; color: var(--brand-primary);">
-                            Booking Confirmed: {{ $quotation->booking->number }}
+                            Booking: {{ $quotation->booking_number }}
                         </div>
                     @endif
                 </div>

@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Facades\URL;
 
-#[Fillable(['flight_quotation_id', 'operator_id', 'status', 'rejection_reason', 'expires_at'])]
+#[Fillable(['jsr_booking_id', 'operator_id', 'status', 'rejection_reason', 'expires_at'])]
 class FlightAssignment extends Model
 {
     /** @use HasFactory<FlightAssignmentFactory> */
@@ -22,7 +22,7 @@ class FlightAssignment extends Model
 
     public function quotation(): BelongsTo
     {
-        return $this->belongsTo(FlightQuotation::class, 'flight_quotation_id');
+        return $this->belongsTo(JsrBooking::class, 'jsr_booking_id');
     }
 
     public function operator(): BelongsTo

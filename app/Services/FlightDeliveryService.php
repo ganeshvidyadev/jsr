@@ -4,7 +4,7 @@ namespace App\Services;
 
 use App\Enums\UserRole;
 use App\Models\FlightAssignment;
-use App\Models\FlightQuotation;
+use App\Models\JsrBooking;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
@@ -13,17 +13,17 @@ use Throwable;
 
 class FlightDeliveryService
 {
-    public function customer(FlightQuotation $quotation, string $subject, string $message, string $key): void
+    public function customer(JsrBooking $quotation, string $subject, string $message, string $key): void
     {
         $this->enqueue($quotation, $quotation->email, 'customer', $subject, $message, $key);
     }
 
-    public function operator(FlightQuotation $quotation, FlightAssignment $assignment, string $subject, string $message, string $key): void
+    public function operator(JsrBooking $quotation, FlightAssignment $assignment, string $subject, string $message, string $key): void
     {
         $this->enqueue($quotation, $assignment->operator->email, 'operator', $subject, $message, $key, $assignment->id);
     }
 
-    public function administrators(FlightQuotation $quotation, string $subject, string $message, string $key): void
+    public function administrators(JsrBooking $quotation, string $subject, string $message, string $key): void
     {
         $recipients = User::query()->whereHas('roles', fn ($query) => $query->whereIn('name', [UserRole::Admin->value, UserRole::SuperAdmin->value]))->pluck('email')->all();
         if (config('services.brokerage.admin_email')) {
@@ -34,15 +34,15 @@ class FlightDeliveryService
         }
     }
 
-    private function enqueue(FlightQuotation $quotation, string $recipient, string $audience, string $subject, string $message, string $key, ?int $assignmentId = null): void
+    private function enqueue(JsrBooking $quotation, string $recipient, string $audience, string $subject, string $message, string $key, ?int $assignmentId = null): void
     {
-        DB::table('flight_deliveries')->insertOrIgnore(['flight_quotation_id' => $quotation->id, 'flight_assignment_id' => $assignmentId, 'recipient' => $recipient, 'audience' => $audience, 'subject' => $subject, 'message' => $message, 'deduplication_key' => hash('sha256', $quotation->id.'|'.$recipient.'|'.$key), 'available_at' => now(), 'created_at' => now(), 'updated_at' => now()]);
+        DB::table('flight_deliveries')->insertOrIgnore(['jsr_booking_id' => $quotation->id, 'flight_assignment_id' => $assignmentId, 'recipient' => $recipient, 'audience' => $audience, 'subject' => $subject, 'message' => $message, 'deduplication_key' => hash('sha256', $quotation->id.'|'.$recipient.'|'.$key), 'available_at' => now(), 'created_at' => now(), 'updated_at' => now()]);
     }
 
-    /** @return array{quotation:FlightQuotation,delivery:stdClass,link:string} */
+    /** @return array{quotation:JsrBooking,delivery:stdClass,link:string} */
     public function viewData(stdClass $delivery): array
     {
-        $quotation = FlightQuotation::query()->with('service', 'revisions.aircraft.type', 'approvedRevision.assignment.operator', 'booking', 'payment')->findOrFail($delivery->flight_quotation_id);
+        $quotation = JsrBooking::query()->with('service', 'stops', 'revisions.aircraft.type', 'approvedRevision.assignment.operator', 'payment')->findOrFail($delivery->jsr_booking_id);
         $assignment = $delivery->flight_assignment_id ? FlightAssignment::query()->findOrFail($delivery->flight_assignment_id) : null;
         $link = match ($delivery->audience) {
             'operator' => $assignment->reviewUrl(),

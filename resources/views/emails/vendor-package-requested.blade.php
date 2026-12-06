@@ -36,15 +36,15 @@
             </tr>
             <tr>
                 <td>Base Helipad / Origin</td>
-                <td>{{ $booking->origin_helipad }}</td>
+                <td>{{ $booking->pickup['name'] ?? '' }}</td>
             </tr>
             <tr>
                 <td>Destination / Venue</td>
-                <td>{{ $booking->destination_venue ?? 'As per itinerary' }}</td>
+                <td>{{ $booking->dropoff['name'] ?? 'As per itinerary' }}</td>
             </tr>
             <tr>
                 <td>Flight Date & Time</td>
-                <td>{{ $booking->departure_date?->format('d M Y') }} at {{ $booking->departure_time ?? 'TBD' }}</td>
+                <td>{{ $booking->departure_at->format('d M Y') }} at {{ $booking->departure_at->format('h:i A') }}</td>
             </tr>
             <tr>
                 <td>Passenger Count</td>
@@ -60,13 +60,13 @@
             </tr>
             <tr>
                 <td>Customer Contact</td>
-                <td>{{ $booking->customer_phone }} ({{ $booking->customer_email }})</td>
+                <td>{{ $booking->mobile }} ({{ $booking->email }})</td>
             </tr>
         </table>
 
         @if($booking->package && $booking->package->package_type === 'wedding_entry')
             <div class="alert-box">
-                <strong>Special Event Notice:</strong> Route covers ferry from {{ $booking->origin_helipad }} to venue and return to base. Note: Location permission clearances (DM/SDM, Police, Fire NOC) are excluded from base quote.
+                <strong>Special Event Notice:</strong> Route covers ferry from {{ $booking->pickup['name'] ?? '' }} to venue and return to base. Note: Location permission clearances (DM/SDM, Police, Fire NOC) are excluded from base quote.
             </div>
         @endif
 

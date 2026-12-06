@@ -2,19 +2,22 @@
 
 namespace App\Http\Controllers\Public;
 
+use App\Enums\BookingType;
 use App\Enums\CustomerType;
+use App\Enums\FlightStatus;
 use App\Http\Controllers\Controller;
 use App\Mail\VendorPackageBookingConfirmedMail;
 use App\Mail\VendorPackageBookingRequestedMail;
 use App\Models\Aircraft;
 use App\Models\Customer;
 use App\Models\HelicopterPackage;
+use App\Models\JsrBooking;
 use App\Models\Operator;
-use App\Models\PackageBooking;
 use App\Models\User;
 use App\Services\MarginService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
@@ -151,28 +154,33 @@ class PackageController extends Controller
 
         $bookingNumber = 'HPB-'.date('Y').'-'.strtoupper(Str::random(6));
 
-        $booking = PackageBooking::create([
+        $booking = JsrBooking::create([
+            'reference' => $bookingNumber,
             'booking_number' => $bookingNumber,
+            'booking_type' => BookingType::Package,
             'helicopter_package_id' => $package->id,
             'user_id' => $user->id,
             'operator_id' => $operator?->id,
             'aircraft_id' => $aircraft?->id,
+            'aircraft_type_id' => $aircraft?->aircraft_type_id,
             'customer_name' => $data['customer_name'],
-            'customer_email' => strtolower($data['customer_email']),
-            'customer_phone' => $data['customer_phone'],
-            'origin_helipad' => $data['origin_helipad'],
-            'destination_venue' => $data['destination_venue'] ?? ($package->name.' Destination'),
-            'departure_date' => $data['departure_date'],
-            'departure_time' => $data['departure_time'] ?? '10:00 AM',
+            'email' => strtolower($data['customer_email']),
+            'mobile' => $data['customer_phone'],
+            'pickup' => ['name' => $data['origin_helipad'], 'source' => 'custom', 'location_type' => 'non-airport'],
+            'dropoff' => ['name' => $data['destination_venue'] ?? ($package->name.' Destination'), 'source' => 'custom', 'location_type' => 'non-airport'],
+            'departure_at' => Carbon::parse($data['departure_date'].' '.($data['departure_time'] ?? '10:00 AM')),
             'passengers' => (int) $data['passengers'],
             'flight_hours' => $flightHours,
             'hourly_rate' => $hourlyRate,
             'base_amount' => $baseAmount,
             'margin_amount' => $marginAmount,
             'total_amount' => $totalAmount,
-            'status' => 'pending_vendor_approval',
+            'currency' => 'INR',
+            'status' => FlightStatus::OperatorApprovalPending,
             'payment_status' => 'pending',
-            'special_notes' => $data['special_notes'] ?? null,
+            'permission_required' => true,
+            'customer_notes' => $data['special_notes'] ?? null,
+            'submitted_at' => now(),
         ]);
 
         // Send mail to Vendor operations desk
@@ -192,20 +200,24 @@ class PackageController extends Controller
             ->with('status', 'Booking request submitted successfully! Your request has been forwarded to the helicopter vendor for slot clearance.');
     }
 
-    public function confirmation(PackageBooking $booking): View
+    public function confirmation(JsrBooking $booking): View
     {
-        $booking->load(['package', 'aircraft.type', 'operator']);
+        abort_unless($booking->isPackage(), 404);
+        $booking->load(['package', 'stops', 'aircraft.type', 'operator']);
 
         return view('packages.confirmation', compact('booking'));
     }
 
-    public function simulatePayment(Request $request, PackageBooking $booking): RedirectResponse
+    public function simulatePayment(Request $request, JsrBooking $booking): RedirectResponse
     {
+        abort_unless($request->user()?->id === $booking->user_id, 403, 'Sign in as the booking customer to pay.');
+        abort_unless($booking->isPackage() && $booking->status === FlightStatus::PaymentPending, 409, 'This booking is not awaiting payment.');
+
         $booking->update([
             'payment_status' => 'paid',
-            'status' => 'confirmed',
+            'status' => FlightStatus::BookingConfirmed,
             'paid_at' => now(),
-            'payment_id' => 'JSR-PAY-'.strtoupper(Str::random(10)),
+            'payment_reference' => 'JSR-PAY-'.strtoupper(Str::random(10)),
         ]);
 
         // Resend to vendor for confirmation / flight dispatch

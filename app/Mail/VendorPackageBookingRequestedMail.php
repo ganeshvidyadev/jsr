@@ -2,7 +2,7 @@
 
 namespace App\Mail;
 
-use App\Models\PackageBooking;
+use App\Models\JsrBooking;
 use Illuminate\Bus\Queueable;
 use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Content;
@@ -14,7 +14,7 @@ class VendorPackageBookingRequestedMail extends Mailable
     use Queueable, SerializesModels;
 
     public function __construct(
-        public readonly PackageBooking $booking
+        public readonly JsrBooking $booking
     ) {}
 
     public function envelope(): Envelope

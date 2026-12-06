@@ -117,7 +117,7 @@
             </div>
 
             <div style="display: flex; gap: 12px;">
-                <button type="submit" class="button button-primary">
+                <button type="submit" class="button">
                     Update Package
                 </button>
                 <a href="{{ route('admin.packages.index') }}" class="button button-secondary">

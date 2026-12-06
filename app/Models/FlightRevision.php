@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
-#[Fillable(['flight_quotation_id', 'flight_assignment_id', 'aircraft_id', 'number', 'kind', 'air_distance_km', 'flight_hours', 'billable_hours', 'ferry_hours', 'hourly_price', 'total', 'currency', 'permission_required', 'permission_cost_unknown', 'availability_confirmed', 'notes', 'valid_until', 'snapshot'])]
+#[Fillable(['jsr_booking_id', 'flight_assignment_id', 'aircraft_id', 'number', 'kind', 'air_distance_km', 'flight_hours', 'billable_hours', 'ferry_hours', 'hourly_price', 'total', 'currency', 'permission_required', 'permission_cost_unknown', 'availability_confirmed', 'notes', 'valid_until', 'snapshot'])]
 class FlightRevision extends Model
 {
     /** @use HasFactory<FlightRevisionFactory> */
@@ -23,7 +23,7 @@ class FlightRevision extends Model
 
     public function quotation(): BelongsTo
     {
-        return $this->belongsTo(FlightQuotation::class, 'flight_quotation_id');
+        return $this->belongsTo(JsrBooking::class, 'jsr_booking_id');
     }
 
     public function aircraft(): BelongsTo

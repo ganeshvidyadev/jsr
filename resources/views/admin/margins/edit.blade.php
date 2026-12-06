@@ -6,6 +6,10 @@
         </div>
     </div>
 
+    @if(session('status'))
+        <div class="alert alert-success" role="status">{{ session('status') }}</div>
+    @endif
+
     <div style="max-width: 680px;">
         <section class="card" style="border-left: 4px solid #1e40af;">
             <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 12px;">

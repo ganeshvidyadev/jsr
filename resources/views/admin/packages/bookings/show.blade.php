@@ -1,23 +1,16 @@
-<x-layouts.app title="Package Booking Details | JSR Aviation">
-    <div style="margin-bottom: 24px;">
-        <a href="{{ route('admin.package-bookings.index') }}" class="muted" style="font-size: 13px;">&larr; Back to Package Bookings</a>
-        <div style="display: flex; justify-content: space-between; align-items: flex-end; margin-top: 8px;">
-            <div>
-                <h1 style="font-size: 24px; font-weight: 800; color: var(--text-primary); margin: 0 0 4px;">
-                    Booking {{ $booking->booking_number }}
-                </h1>
-                <p class="muted" style="margin: 0; font-size: 13.5px;">
-                    Requested on {{ $booking->created_at?->format('d M Y, h:i A') }} · {{ $booking->package->name ?? 'Helicopter Package' }}
-                </p>
-            </div>
-
-            <div>
-                @if($booking->isPaid())
-                    <span class="badge badge-success" style="font-size: 13px; padding: 6px 14px;">✓ Payment Received</span>
-                @else
-                    <span class="badge badge-warning" style="font-size: 13px; padding: 6px 14px;">Pending Payment</span>
-                @endif
-            </div>
+<x-layouts.app title="Package Booking {{ $booking->booking_number }} | JSR Aviation">
+    <div class="topbar">
+        <div class="topbar-title">
+            <div class="muted"><a href="{{ route('admin.flights.index', ['type' => 'package']) }}" style="color: var(--text-muted);">← Bookings</a> / {{ $booking->booking_number }}</div>
+            <h1>Package Booking {{ $booking->booking_number }}</h1>
+            <div class="muted" style="font-size: 13px;">Requested on {{ $booking->created_at?->format('d M Y, h:i A') }} · {{ $booking->package->name ?? 'Helicopter Package' }}</div>
+        </div>
+        <div class="topbar-actions">
+            @if($booking->isPaid())
+                <span class="badge badge-success" style="font-size: 13px; padding: 6px 14px;">✓ Payment Received</span>
+            @else
+                <span class="badge badge-warning" style="font-size: 13px; padding: 6px 14px;">Pending Payment</span>
+            @endif
         </div>
     </div>
 
@@ -27,7 +20,7 @@
         </div>
     @endif
 
-    <div style="display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 24px;">
+    <div class="split-grid" style="display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 24px; align-items: start;">
         <!-- Left: Booking Specifications -->
         <div>
             <div class="card" style="margin-bottom: 24px;">
@@ -43,22 +36,18 @@
                     <div>
                         <div class="muted" style="font-size: 12px; text-transform: uppercase; font-weight: 600;">Email & Phone</div>
                         <div style="font-size: 14px; margin-top: 2px;">
-                            {{ $booking->customer_phone }}<br>
-                            <span class="muted" style="font-size: 12px;">{{ $booking->customer_email }}</span>
+                            {{ $booking->mobile }}<br>
+                            <span class="muted" style="font-size: 12px;">{{ $booking->email }}</span>
                         </div>
                     </div>
-                    <div>
-                        <div class="muted" style="font-size: 12px; text-transform: uppercase; font-weight: 600;">Origin Helipad</div>
-                        <div style="font-size: 14px; font-weight: 600; margin-top: 2px;">{{ $booking->origin_helipad }}</div>
-                    </div>
-                    <div>
-                        <div class="muted" style="font-size: 12px; text-transform: uppercase; font-weight: 600;">Destination / Venue</div>
-                        <div style="font-size: 14px; margin-top: 2px;">{{ $booking->destination_venue ?? 'As per package itinerary' }}</div>
+                    <div class="full-width">
+                        <div class="muted" style="font-size: 12px; text-transform: uppercase; font-weight: 600; margin-bottom: 6px;">Route</div>
+                        @include('partials.booking-stops', ['booking' => $booking])
                     </div>
                     <div>
                         <div class="muted" style="font-size: 12px; text-transform: uppercase; font-weight: 600;">Departure Date & Time</div>
                         <div style="font-size: 14px; font-weight: 600; margin-top: 2px;">
-                            {{ $booking->departure_date?->format('d M Y') }} at {{ $booking->departure_time ?? '10:00 AM' }}
+                            {{ $booking->departure_at->format('d M Y') }} at {{ $booking->departure_at->format('h:i A') }}
                         </div>
                     </div>
                     <div>
@@ -68,7 +57,7 @@
                     <div>
                         <div class="muted" style="font-size: 12px; text-transform: uppercase; font-weight: 600;">Assigned Aircraft</div>
                         <div style="font-size: 14px; margin-top: 2px;">
-                            {{ $booking->aircraft ? $booking->aircraft->model . ' (' . $booking->aircraft->tail_number . ')' : 'Standard Fleet Matching' }}
+                            {{ $booking->aircraft ? ($booking->aircraft->type?->name ?? 'Helicopter').' ('.$booking->aircraft->registration_number.')' : 'Standard Fleet Matching' }}
                         </div>
                     </div>
                     <div>
@@ -79,10 +68,10 @@
                     </div>
                 </div>
 
-                @if($booking->special_notes)
+                @if($booking->customer_notes)
                     <div style="margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--border-light);">
                         <div class="muted" style="font-size: 12px; text-transform: uppercase; font-weight: 600;">Client Instructions</div>
-                        <div style="font-size: 13.5px; color: var(--text-secondary); margin-top: 4px;">{{ $booking->special_notes }}</div>
+                        <div style="font-size: 13.5px; color: var(--text-secondary); margin-top: 4px;">{{ $booking->customer_notes }}</div>
                     </div>
                 @endif
             </div>
@@ -133,11 +122,13 @@
                 <div style="margin-bottom: 20px;">
                     <div class="muted" style="font-size: 12px; text-transform: uppercase; font-weight: 600;">Current Workflow State</div>
                     <div style="margin-top: 6px;">
-                        @if($booking->status === 'confirmed' || $booking->status === 'flight_dispatched')
+                        @if($booking->status === \App\Enums\FlightStatus::FlightDispatched)
                             <span class="badge badge-success" style="font-size: 13px;">✓ Confirmed & Dispatched</span>
-                        @elseif($booking->status === 'approved_awaiting_payment')
+                        @elseif($booking->status === \App\Enums\FlightStatus::BookingConfirmed)
+                            <span class="badge badge-success" style="font-size: 13px;">✓ Paid · Awaiting Dispatch</span>
+                        @elseif($booking->status === \App\Enums\FlightStatus::PaymentPending)
                             <span class="badge badge-info" style="font-size: 13px;">Approved · Awaiting Customer Payment</span>
-                        @elseif($booking->status === 'rejected')
+                        @elseif($booking->status === \App\Enums\FlightStatus::OperatorRejected)
                             <span class="badge badge-danger" style="font-size: 13px;">Declined</span>
                         @else
                             <span class="badge badge-warning" style="font-size: 13px;">⌛ Pending Operator Review</span>
@@ -151,14 +142,14 @@
                     </div>
                 @endif
 
-                @if($booking->status === 'pending_vendor_approval')
+                @if($booking->status === \App\Enums\FlightStatus::OperatorApprovalPending)
                     <form method="POST" action="{{ route('admin.package-bookings.approve', $booking) }}" style="margin-bottom: 12px;">
                         @csrf
                         <div style="margin-bottom: 12px;">
                             <label class="form-label" for="vendor_notes">Approval Notes / Slot Clearance Code</label>
                             <input type="text" name="vendor_notes" id="vendor_notes" class="form-control" value="Slot availability verified. Ready for passenger manifest." placeholder="Slot clearance notes">
                         </div>
-                        <button type="submit" class="button button-primary" style="width: 100%; justify-content: center;">
+                        <button type="submit" class="button" style="width: 100%; justify-content: center;">
                             ✓ Approve Slot & Send Payment Link to Customer
                         </button>
                     </form>
@@ -169,25 +160,27 @@
                             Decline Booking Request
                         </button>
                     </form>
-                @elseif($booking->status === 'approved_awaiting_payment')
+                @elseif($booking->status === \App\Enums\FlightStatus::PaymentPending)
                     <div style="background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 8px; padding: 14px; font-size: 13px; color: #1e40af; line-height: 1.5; margin-bottom: 16px;">
-                        <strong>Awaiting Customer Payment:</strong> An email notification containing the secure payment link has been dispatched to {{ $booking->customer_email }}.
+                        <strong>Awaiting Customer Payment:</strong> An email notification containing the secure payment link has been dispatched to {{ $booking->email }}.
                     </div>
 
                     <a href="{{ route('packages.confirmation', $booking) }}" target="_blank" class="button button-secondary" style="width: 100%; justify-content: center;">
                         Open Customer Payment Screen ↗
                     </a>
-                @elseif($booking->status === 'confirmed' || $booking->isPaid())
+                @elseif($booking->isPaid())
                     <div style="background: #ecfdf5; border: 1px solid #a7f3d0; border-radius: 8px; padding: 14px; font-size: 13px; color: #065f46; line-height: 1.5; margin-bottom: 16px;">
-                        <strong>Payment Cleared:</strong> ₹{{ number_format((float) $booking->total_amount, 2) }} processed. Transaction ref: {{ $booking->payment_id ?? 'JSR-TXN' }}.
+                        <strong>Payment Cleared:</strong> ₹{{ number_format((float) $booking->total_amount, 2) }} processed. Transaction ref: {{ $booking->payment_reference ?? 'JSR-TXN' }}.
                     </div>
 
+                    @if($booking->status !== \App\Enums\FlightStatus::FlightDispatched)
                     <form method="POST" action="{{ route('admin.package-bookings.confirm', $booking) }}" style="margin-bottom: 12px;">
                         @csrf
-                        <button type="submit" class="button button-primary" style="width: 100%; justify-content: center;">
+                        <button type="submit" class="button" style="width: 100%; justify-content: center;">
                             Confirm Aircraft Dispatch & Pilot Rostering
                         </button>
                     </form>
+                    @endif
 
                     <a href="{{ route('customer.orders.package-invoice', $booking) }}" class="button button-secondary" style="width: 100%; justify-content: center;">
                         📄 Download Official Tax Invoice (PDF)

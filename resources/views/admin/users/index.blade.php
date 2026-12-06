@@ -87,9 +87,11 @@
             </table>
         </div>
 
-        <div style="margin-top: 18px;">
+        @if($users->hasPages())
+        <div class="card-footer">
             {{ $users->links() }}
         </div>
+        @endif
     </section>
 
     <!-- Role Permission Guide Card -->

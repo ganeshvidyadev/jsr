@@ -2,15 +2,13 @@
 
 use App\Enums\Permission;
 use App\Http\Controllers\Admin\AircraftController;
-use App\Http\Controllers\Admin\CharterRequestController as AdminCharterRequestController;
+use App\Http\Controllers\Admin\CommunicationController;
 use App\Http\Controllers\Admin\CustomerController;
-use App\Http\Controllers\Admin\CustomerQuoteController;
 use App\Http\Controllers\Admin\FlightManagementController;
 use App\Http\Controllers\Admin\HelicopterPackageController as AdminPackageController;
 use App\Http\Controllers\Admin\LocationController;
 use App\Http\Controllers\Admin\MarginSettingController;
 use App\Http\Controllers\Admin\OperatorController;
-use App\Http\Controllers\Admin\OperatorQuoteController;
 use App\Http\Controllers\Admin\PackageBookingManagementController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
@@ -19,7 +17,7 @@ use App\Http\Controllers\Customer\CustomerOrderController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\FlightWebhookController;
 use App\Http\Controllers\Operator\FlightReviewController;
-use App\Http\Controllers\Public\CharterRequestController as PublicCharterRequestController;
+use App\Http\Controllers\Public\AvailableAircraftTypeController;
 use App\Http\Controllers\Public\FlightQuotationController;
 use App\Http\Controllers\Public\LocationSearchController;
 use App\Http\Controllers\Public\PackageController;
@@ -27,11 +25,13 @@ use App\Models\Aircraft;
 use App\Models\AviationService;
 use App\Models\HelicopterPackage;
 use App\Services\MarginService;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
 
 Route::get('/helicopter-quotation', [FlightQuotationController::class, 'create'])->name('flights.create');
 Route::post('/helicopter-quotation', [FlightQuotationController::class, 'store'])->middleware('throttle:10,1')->name('flights.store');
+Route::get('/helicopter-quotation/available-types', AvailableAircraftTypeController::class)->middleware('throttle:60,1')->name('flights.available-types');
 Route::middleware('signed')->prefix('flight-quotation/{quotation}')->group(function (): void {
     Route::get('/', [FlightQuotationController::class, 'show'])->name('flights.show');
     Route::get('/modify', [FlightQuotationController::class, 'modify'])->name('flights.modify');
@@ -54,6 +54,7 @@ Route::middleware('auth')->group(function (): void {
     Route::get('/admin/flight-requests', [FlightManagementController::class, 'index'])->name('admin.flights.index');
     Route::get('/admin/flight-settings', [FlightManagementController::class, 'setup'])->name('admin.flights.setup');
     Route::post('/admin/flight-settings', [FlightManagementController::class, 'settings'])->name('admin.flights.settings');
+    Route::post('/admin/flight-aircraft-types/{aircraftType}', [FlightManagementController::class, 'aircraftType'])->name('admin.flights.aircraft-type');
     Route::post('/admin/flight-services', [FlightManagementController::class, 'service'])->name('admin.flights.service');
     Route::post('/admin/flight-aircraft/{aircraft}', [FlightManagementController::class, 'aircraft'])->name('admin.flights.aircraft');
     Route::post('/admin/flight-locations/{location}', [FlightManagementController::class, 'location'])->name('admin.flights.location');
@@ -65,7 +66,7 @@ Route::middleware('auth')->group(function (): void {
     }
 });
 
-Route::get('/', function () {
+$websiteHome = function () {
     $featuredAircraft = collect();
     $services = collect();
     $packages = collect();
@@ -102,15 +103,22 @@ Route::get('/', function () {
     }
 
     return view('welcome', compact('featuredAircraft', 'services', 'packages'));
-});
+};
+
+Route::get('/', $websiteHome);
+Route::get('/website', $websiteHome)->name('website');
 
 Route::get('/locations/search', LocationSearchController::class)->name('locations.search');
-Route::get('/get-helicopter-quote', [PublicCharterRequestController::class, 'create'])->name('charter-request.create');
-Route::post('/get-helicopter-quote', [PublicCharterRequestController::class, 'store'])->middleware('throttle:10,1')->name('charter-request.store');
-Route::get('/request-received', [PublicCharterRequestController::class, 'thankYou'])->name('charter-request.thank-you');
-Route::get('/quotation/{customerQuote}', [CustomerQuoteController::class, 'publicShow'])->middleware('signed')->name('customer-quotes.public');
-Route::post('/quotation/{customerQuote}/accept', [CustomerQuoteController::class, 'accept'])->middleware(['signed', 'throttle:10,1'])->name('customer-quotes.accept');
-Route::get('/quotation-accepted', [CustomerQuoteController::class, 'accepted'])->name('customer-quotes.accepted');
+Route::get('/get-helicopter-quote', function (Request $request) {
+    return redirect()->route('flights.create', array_filter([
+        'stops' => array_values(array_filter([
+            array_filter(['location_id' => $request->query('origin_location_id'), 'name' => $request->query('origin')]),
+            array_filter(['location_id' => $request->query('destination_location_id'), 'name' => $request->query('destination')]),
+        ])),
+        'departure_date' => $request->query('departure_date'),
+        'passengers' => $request->query('passengers'),
+    ]), 301);
+})->name('charter-request.create');
 
 Route::get('/packages', [PackageController::class, 'index'])->name('packages.index');
 Route::get('/packages/{package:slug}', [PackageController::class, 'show'])->name('packages.show');
@@ -138,7 +146,7 @@ Route::middleware('auth')->group(function (): void {
 
     // Admin & Vendor Package Management
     Route::resource('/admin/packages', AdminPackageController::class)->names('admin.packages');
-    Route::get('/admin/package-bookings', [PackageBookingManagementController::class, 'index'])->name('admin.package-bookings.index');
+    Route::redirect('/admin/package-bookings', '/admin/flight-requests?type=package')->name('admin.package-bookings.index');
     Route::get('/admin/package-bookings/{booking}', [PackageBookingManagementController::class, 'show'])->name('admin.package-bookings.show');
     Route::post('/admin/package-bookings/{booking}/approve', [PackageBookingManagementController::class, 'approve'])->name('admin.package-bookings.approve');
     Route::post('/admin/package-bookings/{booking}/reject', [PackageBookingManagementController::class, 'reject'])->name('admin.package-bookings.reject');
@@ -146,7 +154,7 @@ Route::middleware('auth')->group(function (): void {
 
     // Super Admin Profit Margin Setting
     Route::get('/admin/margins', [MarginSettingController::class, 'edit'])->name('admin.margins.edit');
-    Route::post('/admin/margins', [MarginSettingController::class, 'update'])->name('admin.margins.update');
+    Route::put('/admin/margins', [MarginSettingController::class, 'update'])->name('admin.margins.update');
 
     // Admin User Management & Password Control
     Route::get('/admin/users', [UserController::class, 'index'])->name('admin.users.index');
@@ -157,15 +165,21 @@ Route::middleware('auth')->group(function (): void {
     Route::post('/admin/users/{user}/password', [UserController::class, 'changePassword'])->name('admin.users.password');
     Route::delete('/admin/users/{user}', [UserController::class, 'destroy'])->name('admin.users.destroy');
 
-    Route::get('/admin/charter-requests', [AdminCharterRequestController::class, 'index'])->name('admin.charter-requests.index');
-    Route::get('/admin/charter-requests/{charterRequest}', [AdminCharterRequestController::class, 'show'])->name('admin.charter-requests.show');
-    Route::patch('/admin/charter-requests/{charterRequest}/status', [AdminCharterRequestController::class, 'updateStatus'])->name('admin.charter-requests.status');
     Route::resource('/admin/operators', OperatorController::class)->names('admin.operators');
     Route::resource('/admin/customers', CustomerController::class)->names('admin.customers');
     Route::resource('/admin/locations', LocationController::class)->names('admin.locations');
     Route::patch('/admin/operators/{operator}/verify', [OperatorController::class, 'verify'])->name('admin.operators.verify');
     Route::resource('/admin/aircraft', AircraftController::class)->names('admin.aircraft');
-    Route::post('/admin/operator-quotes', [OperatorQuoteController::class, 'store'])->name('admin.operator-quotes.store');
-    Route::post('/admin/customer-quotes', [CustomerQuoteController::class, 'store'])->name('admin.customer-quotes.store');
-    Route::get('/admin/customer-quotes/{customerQuote}', [CustomerQuoteController::class, 'show'])->name('admin.customer-quotes.show');
+
+    // Admin Communication (email inbox, sent mail, bulk mail to operators)
+    Route::prefix('admin/communications')->name('admin.communications.')->controller(CommunicationController::class)->group(function (): void {
+        Route::get('/', 'inbox')->name('inbox');
+        Route::get('/sent', 'sent')->name('sent');
+        Route::get('/compose', 'create')->name('create');
+        Route::post('/', 'store')->middleware('throttle:20,1')->name('store');
+        Route::post('/sync', 'sync')->middleware('throttle:6,1')->name('sync');
+        Route::get('/{message}', 'show')->whereNumber('message')->name('show');
+        Route::post('/{message}/read', 'toggleRead')->whereNumber('message')->name('toggle-read');
+        Route::post('/{message}/retry', 'retry')->whereNumber('message')->name('retry');
+    });
 });

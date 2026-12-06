@@ -2,10 +2,10 @@
 
 namespace App\Http\Controllers\Customer;
 
+use App\Enums\BookingType;
 use App\Http\Controllers\Controller;
-use App\Models\CharterRequest;
-use App\Models\FlightQuotation;
-use App\Models\PackageBooking;
+use App\Models\JsrBooking;
+use App\Models\User;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -17,67 +17,50 @@ class CustomerOrderController extends Controller
     {
         $user = $request->user();
 
-        $flightQuotations = FlightQuotation::query()
+        $bookings = JsrBooking::query()
             ->where(function ($query) use ($user): void {
                 $query->where('user_id', $user->id)
                     ->orWhere('email', $user->email);
             })
-            ->with(['service', 'aircraft.type', 'payment', 'booking'])
+            ->with(['stops', 'service', 'package', 'aircraftType', 'aircraft.type', 'payment'])
             ->latest()
             ->get();
 
-        $charterRequests = CharterRequest::query()
-            ->whereHas('customer', function ($query) use ($user): void {
-                $query->where('email', $user->email)
-                    ->orWhere('user_id', $user->id);
-            })
-            ->with(['segments', 'customerQuotes'])
-            ->latest()
-            ->get();
-
-        $packageBookings = PackageBooking::query()
-            ->where(function ($query) use ($user): void {
-                $query->where('user_id', $user->id)
-                    ->orWhere('customer_email', $user->email);
-            })
-            ->with(['package', 'aircraft.type'])
-            ->latest()
-            ->get();
-
-        return view('customer.orders.index', compact('flightQuotations', 'charterRequests', 'packageBookings', 'user'));
+        return view('customer.orders.index', [
+            'flightQuotations' => $bookings->where('booking_type', BookingType::Quotation)->values(),
+            'packageBookings' => $bookings->where('booking_type', BookingType::Package)->values(),
+            'user' => $user,
+        ]);
     }
 
-    public function downloadFlightInvoice(Request $request, FlightQuotation $quotation): Response
+    public function downloadFlightInvoice(Request $request, JsrBooking $quotation): Response
     {
-        $user = $request->user();
+        $this->authorizeOwner($request->user(), $quotation);
+        abort_unless($quotation->payment?->paid_at && $quotation->booking_number, 404, 'Invoice is only available after payment has been verified.');
 
-        // Ensure user is authorized to download this invoice
-        if (! $user->isAdmin() && $quotation->user_id !== $user->id && $quotation->email !== $user->email) {
-            abort(403, 'Unauthorized access to this booking invoice.');
-        }
-
-        abort_unless($quotation->payment?->paid_at && $quotation->booking, 404, 'Invoice is only available after payment has been verified.');
-
-        $quotation->load('approvedRevision.aircraft.type', 'approvedRevision.assignment.operator', 'booking', 'payment', 'service');
+        $quotation->load('stops', 'approvedRevision.aircraft.type', 'approvedRevision.assignment.operator', 'payment', 'service');
         $kind = 'invoice';
 
         return Pdf::loadView('public.flights.document', compact('quotation', 'kind'))
-            ->download($quotation->booking->number.'-invoice.pdf');
+            ->download($quotation->booking_number.'-invoice.pdf');
     }
 
-    public function downloadPackageInvoice(Request $request, PackageBooking $booking): Response
+    public function downloadPackageInvoice(Request $request, JsrBooking $booking): Response
     {
-        $user = $request->user();
-
-        if (! $user->isAdmin() && $booking->user_id !== $user->id && $booking->customer_email !== $user->email) {
-            abort(403, 'Unauthorized access to this booking invoice.');
-        }
-
+        abort_unless($booking->isPackage(), 404);
+        $this->authorizeOwner($request->user(), $booking);
         abort_unless($booking->isPaid(), 404, 'Invoice is only available after payment has been verified.');
 
-        $booking->load(['package', 'operator', 'aircraft.type']);
+        $booking->load(['package', 'stops', 'operator', 'aircraft.type']);
 
         return Pdf::loadView('customer.orders.package-invoice', compact('booking'))
             ->download($booking->booking_number.'-invoice.pdf');
+    }
+
+    private function authorizeOwner(User $user, JsrBooking $booking): void
+    {
+        if (! $user->isAdmin() && ! $user->isSuperAdmin() && $booking->user_id !== $user->id && $booking->email !== $user->email) {
+            abort(403, 'Unauthorized access to this booking invoice.');
+        }
     }
 }

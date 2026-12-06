@@ -44,14 +44,9 @@ class User extends Authenticatable
         return $this->hasOne(Operator::class);
     }
 
-    public function flightQuotations(): HasMany
+    public function bookings(): HasMany
     {
-        return $this->hasMany(FlightQuotation::class);
-    }
-
-    public function packageBookings(): HasMany
-    {
-        return $this->hasMany(PackageBooking::class);
+        return $this->hasMany(JsrBooking::class);
     }
 
     public function isSuperAdmin(): bool

@@ -2,15 +2,15 @@
 
 namespace App\Services;
 
+use App\Enums\BookingType;
 use App\Enums\CustomerType;
 use App\Enums\FlightStatus;
 use App\Enums\UserRole;
 use App\Models\Aircraft;
 use App\Models\Customer;
 use App\Models\FlightAssignment;
-use App\Models\FlightBooking;
-use App\Models\FlightQuotation;
 use App\Models\FlightRevision;
+use App\Models\JsrBooking;
 use App\Models\Operator;
 use App\Models\User;
 use Illuminate\Support\Carbon;
@@ -24,9 +24,9 @@ class FlightWorkflowService
     public function __construct(private readonly FlightEstimateService $estimates, private readonly ReferenceNumberService $references, private readonly FlightDeliveryService $deliveries) {}
 
     /** @param array<string,mixed> $data */
-    public function estimate(array $data, ?int $userId = null): FlightQuotation
+    public function estimate(array $data, ?int $userId = null): JsrBooking
     {
-        return DB::transaction(function () use ($data, $userId): FlightQuotation {
+        return DB::transaction(function () use ($data, $userId): JsrBooking {
             if (! $userId) {
                 $user = User::query()->where('email', $data['email'])->first();
                 if (! $user) {
@@ -56,13 +56,19 @@ class FlightWorkflowService
                 }
             }
 
-            $quotation = new FlightQuotation;
-            $quotation->fill(collect($data)->only(['aviation_service_id', 'aircraft_id', 'customer_name', 'email', 'mobile', 'trip_type', 'passengers', 'passenger_weight_kg', 'baggage_kg'])->all());
-            $quotation->fill(['reference' => $this->references->next('FQ'), 'user_id' => $userId, 'pickup' => $this->estimates->location((int) $data['pickup_id']), 'dropoff' => $this->estimates->location((int) $data['dropoff_id']), 'departure_at' => $data['departure_date'].' '.$data['departure_time'], 'return_at' => $data['trip_type'] === 'round-trip' ? $data['return_at'] : null, 'currency' => 'INR', 'status' => FlightStatus::Draft]);
+            $quotation = new JsrBooking;
+            $quotation->fill(collect($data)->only(['aviation_service_id', 'aircraft_type_id', 'customer_name', 'email', 'mobile', 'trip_type', 'passengers', 'passenger_weight_kg', 'baggage_kg'])->all());
+            $quotation->fill(['booking_type' => BookingType::Quotation, 'reference' => $this->references->next('FQ'), 'user_id' => $userId, 'departure_at' => $data['departure_date'].' '.$data['departure_time'], 'return_at' => $data['trip_type'] === 'round-trip' ? $data['return_at'] : null, 'currency' => 'INR', 'status' => FlightStatus::Draft]);
+            $quotation->setStops($this->estimates->resolveStops($data['stops']));
             if ($quotation->departure_at->isPast() || ($quotation->return_at && $quotation->return_at->lte($quotation->departure_at))) {
                 throw ValidationException::withMessages(['departure_time' => 'Choose a future departure and a later return time.']);
             }
-            $price = $this->estimates->calculate($quotation, Aircraft::query()->findOrFail($data['aircraft_id']));
+            $best = $this->estimates->cheapestOfType($quotation, (int) $data['aircraft_type_id']);
+            if ($best === null) {
+                throw ValidationException::withMessages(['aircraft_type_id' => 'No helicopter of this type can fly this journey. Choose another helicopter type.']);
+            }
+            $price = $best['price'];
+            $quotation->fill(['aircraft_id' => $best['aircraft']->id, 'operator_id' => $best['aircraft']->operator_id, 'permission_required' => $price['attributes']['permission_required'], 'flight_hours' => round((float) $price['attributes']['billable_hours'], 2), 'hourly_rate' => $price['attributes']['hourly_price'], 'total_amount' => $price['attributes']['total']]);
             $quotation->save();
             $this->revision($quotation, $price['attributes'], $price['charges']);
             $this->transition($quotation, FlightStatus::EstimateGenerated, 'customer', 'Initial air-distance estimate generated');
@@ -73,7 +79,7 @@ class FlightWorkflowService
 
     /** @param array<string,mixed> $attributes
      * @param array<string,string> $charges */
-    private function revision(FlightQuotation $quotation, array $attributes, array $charges): FlightRevision
+    private function revision(JsrBooking $quotation, array $attributes, array $charges): FlightRevision
     {
         $number = (int) $quotation->revisions()->max('number') + 1;
         $revision = $quotation->revisions()->create([...$attributes, 'number' => $number, 'kind' => $number === 1 ? 'estimate' : 'operator']);
@@ -84,10 +90,10 @@ class FlightWorkflowService
         return $revision;
     }
 
-    public function submit(FlightQuotation $quotation): void
+    public function submit(JsrBooking $quotation): void
     {
         DB::transaction(function () use ($quotation): void {
-            $quotation = FlightQuotation::query()->lockForUpdate()->findOrFail($quotation->id);
+            $quotation = JsrBooking::query()->lockForUpdate()->findOrFail($quotation->id);
             if ($quotation->status === FlightStatus::OperatorApprovalPending) {
                 return;
             }
@@ -97,7 +103,7 @@ class FlightWorkflowService
             }
             $quotation->update(['submitted_at' => now()]);
             $this->transition($quotation, FlightStatus::OperatorApprovalPending, 'customer', 'Customer requested operator approval');
-            $aircraft = $this->estimates->catalog()->where('aircraft_type_id', $quotation->aircraft->aircraft_type_id)->with('operator')->get();
+            $aircraft = $this->estimates->catalog()->where('aircraft_type_id', $quotation->aircraft_type_id)->with('operator')->get();
             foreach ($aircraft as $candidate) {
                 try {
                     $this->estimates->assertEligible($candidate, $quotation);
@@ -113,16 +119,16 @@ class FlightWorkflowService
         }, 3);
     }
 
-    public function assign(FlightQuotation $quotation, Operator $operator): FlightAssignment
+    public function assign(JsrBooking $quotation, Operator $operator): FlightAssignment
     {
         return DB::transaction(function () use ($quotation, $operator): FlightAssignment {
-            $quotation = FlightQuotation::query()->lockForUpdate()->findOrFail($quotation->id);
+            $quotation = JsrBooking::query()->lockForUpdate()->findOrFail($quotation->id);
             $this->requireStatus($quotation, [FlightStatus::OperatorApprovalPending, FlightStatus::OperatorRejected]);
             if ($operator->status->value !== 'verified' || ! $operator->user_id) {
                 throw ValidationException::withMessages(['operator_id' => 'Choose a verified operator with an assigned portal account.']);
             }
             $eligible = false;
-            foreach ($this->estimates->catalog()->where('operator_id', $operator->id)->where('aircraft_type_id', $quotation->aircraft->aircraft_type_id)->get() as $aircraft) {
+            foreach ($this->estimates->catalog()->where('operator_id', $operator->id)->where('aircraft_type_id', $quotation->aircraft_type_id)->get() as $aircraft) {
                 try {
                     $this->estimates->assertEligible($aircraft, $quotation);
                     $eligible = true;
@@ -152,7 +158,7 @@ class FlightWorkflowService
     public function review(FlightAssignment $assignment, array $data): ?FlightRevision
     {
         return DB::transaction(function () use ($assignment, $data): ?FlightRevision {
-            $quotation = FlightQuotation::query()->lockForUpdate()->findOrFail($assignment->flight_quotation_id);
+            $quotation = JsrBooking::query()->lockForUpdate()->findOrFail($assignment->jsr_booking_id);
             $assignment = FlightAssignment::query()->lockForUpdate()->findOrFail($assignment->id);
             $this->requireStatus($quotation, [FlightStatus::OperatorApprovalPending, FlightStatus::CustomerApprovalPending]);
             if ($assignment->expires_at->isPast() || ! in_array($assignment->status, ['pending', 'approved'], true) || ($quotation->approved_revision_id && $quotation->approvedRevision->flight_assignment_id !== $assignment->id)) {
@@ -171,7 +177,7 @@ class FlightWorkflowService
 
                 return null;
             }
-            $aircraft = Aircraft::query()->where('operator_id', $assignment->operator_id)->where('aircraft_type_id', $quotation->aircraft->aircraft_type_id)->findOrFail($data['aircraft_id']);
+            $aircraft = Aircraft::query()->where('operator_id', $assignment->operator_id)->where('aircraft_type_id', $quotation->aircraft_type_id)->findOrFail($data['aircraft_id']);
             $price = $this->estimates->calculate($quotation, $aircraft);
             $hours = (float) $data['flight_hours'];
             $billable = max($hours, (float) $aircraft->minimum_hours);
@@ -185,7 +191,7 @@ class FlightWorkflowService
                 throw ValidationException::withMessages(['charges' => 'A final quotation must have a positive payable total.']);
             }
             $revision = $this->revision($quotation, [...$price['attributes'], 'flight_assignment_id' => $assignment->id, 'hourly_price' => $data['hourly_price'], 'flight_hours' => $hours, 'billable_hours' => $billable, 'ferry_hours' => $data['ferry_hours'], 'total' => FlightMoney::decimal($total), 'permission_cost_unknown' => false, 'availability_confirmed' => true, 'valid_until' => $data['valid_until'], 'notes' => $data['notes'] ?? null], $charges);
-            $quotation->update(['approved_revision_id' => $revision->id]);
+            $quotation->update(['approved_revision_id' => $revision->id, 'aircraft_id' => $aircraft->id, 'operator_id' => $assignment->operator_id, 'total_amount' => $revision->total, 'hourly_rate' => $revision->hourly_price, 'flight_hours' => round($billable, 2)]);
             $assignment->update(['status' => 'approved']);
             $quotation->assignments()->where('id', '!=', $assignment->id)->where('status', 'pending')->update(['status' => 'closed']);
             $this->transition($quotation, FlightStatus::OperatorApproved, 'operator', 'Final quotation revision '.$revision->number.' approved; availability confirmed');
@@ -196,10 +202,10 @@ class FlightWorkflowService
         }, 3);
     }
 
-    public function rejectCustomer(FlightQuotation $quotation, int $revisionId, string $reason): void
+    public function rejectCustomer(JsrBooking $quotation, int $revisionId, string $reason): void
     {
         DB::transaction(function () use ($quotation, $revisionId, $reason): void {
-            $quotation = FlightQuotation::query()->lockForUpdate()->findOrFail($quotation->id);
+            $quotation = JsrBooking::query()->lockForUpdate()->findOrFail($quotation->id);
             $this->requireStatus($quotation, [FlightStatus::CustomerApprovalPending]);
             if ($quotation->approved_revision_id !== $revisionId) {
                 throw ValidationException::withMessages(['revision_id' => 'Please review the latest quotation.']);
@@ -213,7 +219,7 @@ class FlightWorkflowService
     public function confirm(FlightAssignment $assignment, array $instructions): void
     {
         DB::transaction(function () use ($assignment, $instructions): void {
-            $quotation = FlightQuotation::query()->lockForUpdate()->findOrFail($assignment->flight_quotation_id);
+            $quotation = JsrBooking::query()->lockForUpdate()->findOrFail($assignment->jsr_booking_id);
             $this->requireStatus($quotation, [FlightStatus::OperationalConfirmationPending]);
             $revision = $quotation->approvedRevision;
             if ($revision->flight_assignment_id !== $assignment->id || ! $quotation->payment?->paid_at) {
@@ -226,7 +232,7 @@ class FlightWorkflowService
             }
             $start = $quotation->departure_at->copy()->subMinutes((int) ceil((float) $revision->ferry_hours * 60));
             $end = ($quotation->return_at ?? $quotation->departure_at)->copy()->addMinutes((int) ceil(((float) $revision->flight_hours + (float) $revision->ferry_hours) * 60));
-            $conflicts = FlightBooking::query()->where('status', FlightStatus::BookingConfirmed->value)->whereHas('quotation.approvedRevision', fn ($query) => $query->where('aircraft_id', $aircraft->id))->get();
+            $conflicts = JsrBooking::query()->whereKeyNot($quotation->id)->where('status', FlightStatus::BookingConfirmed->value)->whereHas('approvedRevision', fn ($query) => $query->where('aircraft_id', $aircraft->id))->get();
             foreach ($conflicts as $other) {
                 $otherStart = Carbon::parse($other->instructions['reserved_from']);
                 $otherEnd = Carbon::parse($other->instructions['reserved_until']);
@@ -234,21 +240,19 @@ class FlightWorkflowService
                     throw ValidationException::withMessages(['booking' => 'This aircraft already has an overlapping confirmed booking.']);
                 }
             }
-            $booking = $quotation->booking;
-            $booking->update(['instructions' => [...$instructions, 'reserved_from' => $start->toIso8601String(), 'reserved_until' => $end->toIso8601String()], 'confirmed_at' => now(), 'status' => FlightStatus::BookingConfirmed]);
+            $quotation->update(['instructions' => [...$instructions, 'reserved_from' => $start->toIso8601String(), 'reserved_until' => $end->toIso8601String()], 'confirmed_at' => now()]);
             $this->transition($quotation, FlightStatus::BookingConfirmed, 'operator', 'Operator confirmed operational feasibility and final instructions');
             $this->deliveries->customer($quotation, 'Helicopter booking confirmed', 'Your invoice, booking details, policies and reporting instructions are available in your secure booking package.', 'confirmed');
-            $this->deliveries->administrators($quotation, 'Booking confirmed', $booking->number, 'confirmed');
+            $this->deliveries->administrators($quotation, 'Booking confirmed', $quotation->booking_number, 'confirmed');
         }, 3);
     }
 
-    public function cancel(FlightQuotation $quotation, string $reason): void
+    public function cancel(JsrBooking $quotation, string $reason): void
     {
         DB::transaction(function () use ($quotation, $reason): void {
-            $quotation = FlightQuotation::query()->lockForUpdate()->findOrFail($quotation->id);
+            $quotation = JsrBooking::query()->lockForUpdate()->findOrFail($quotation->id);
             $this->requireStatus($quotation, [FlightStatus::EstimateGenerated, FlightStatus::OperatorApprovalPending, FlightStatus::OperatorRejected, FlightStatus::CustomerApprovalPending, FlightStatus::CustomerRejected, FlightStatus::OperationalConfirmationPending, FlightStatus::BookingConfirmed]);
             $this->transition($quotation, FlightStatus::BookingCancelled, 'admin', $reason);
-            $quotation->booking?->update(['status' => FlightStatus::BookingCancelled]);
             $quotation->assignments()->where('status', 'pending')->update(['status' => 'closed']);
             $this->deliveries->customer($quotation, 'Booking request cancelled', $reason.' Any refund is tracked separately and is not yet confirmed.', 'cancelled');
             if ($quotation->approvedRevision?->assignment) {
@@ -258,14 +262,14 @@ class FlightWorkflowService
     }
 
     /** @param list<FlightStatus> $statuses */
-    public function requireStatus(FlightQuotation $quotation, array $statuses): void
+    public function requireStatus(JsrBooking $quotation, array $statuses): void
     {
         if (! in_array($quotation->status, $statuses, true)) {
             throw ValidationException::withMessages(['status' => 'This action is not available while the request is '.$quotation->status->value.'.']);
         }
     }
 
-    public function transition(FlightQuotation $quotation, FlightStatus $status, string $role, string $reason): void
+    public function transition(JsrBooking $quotation, FlightStatus $status, string $role, string $reason): void
     {
         $allowed = [
             'DRAFT' => ['ESTIMATE_GENERATED'],
@@ -293,8 +297,8 @@ class FlightWorkflowService
         $this->audit($quotation, 'status-changed', $role, $reason, $previous, $status->value);
     }
 
-    public function audit(?FlightQuotation $quotation, string $action, string $role, ?string $reason = null, ?string $from = null, ?string $to = null): void
+    public function audit(?JsrBooking $quotation, string $action, string $role, ?string $reason = null, ?string $from = null, ?string $to = null): void
     {
-        DB::table('flight_events')->insert(['flight_quotation_id' => $quotation?->id, 'user_id' => in_array($role, ['system', 'gateway'], true) ? null : auth()->id(), 'role' => $role, 'action' => $action, 'reason' => $reason, 'from_status' => $from, 'to_status' => $to, 'created_at' => now()]);
+        DB::table('flight_events')->insert(['jsr_booking_id' => $quotation?->id, 'user_id' => in_array($role, ['system', 'gateway'], true) ? null : auth()->id(), 'role' => $role, 'action' => $action, 'reason' => $reason, 'from_status' => $from, 'to_status' => $to, 'created_at' => now()]);
     }
 }

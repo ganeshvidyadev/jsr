@@ -73,7 +73,7 @@ class UserRoleManagementTest extends TestCase
         // Super Admin access
         $this->actingAs($superAdmin)->get(route('admin.margins.edit'))->assertOk();
 
-        $this->actingAs($superAdmin)->post(route('admin.margins.update'), [
+        $this->actingAs($superAdmin)->put(route('admin.margins.update'), [
             'broker_margin_type' => 'percent',
             'broker_margin_value' => 15.0,
         ])->assertRedirect(route('admin.margins.edit'));
@@ -82,7 +82,7 @@ class UserRoleManagementTest extends TestCase
 
         // Admin access blocked
         $this->actingAs($admin)->get(route('admin.margins.edit'))->assertForbidden();
-        $this->actingAs($admin)->post(route('admin.margins.update'), [
+        $this->actingAs($admin)->put(route('admin.margins.update'), [
             'broker_margin_type' => 'percent',
             'broker_margin_value' => 50.0,
         ])->assertForbidden();

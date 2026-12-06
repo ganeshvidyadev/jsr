@@ -19,7 +19,7 @@
             <span class="badge">{{ str_replace('_', ' ', $quotation->status->value) }}</span>
         </div>
         <p class="route" style="font-size: 16px; margin: 4px 0;">
-            {{ $quotation->pickup['formatted_address'] }} → {{ $quotation->dropoff['formatted_address'] }}
+            {{ $quotation->routeLabel() }}
         </p>
         <p class="muted small" style="margin: 4px 0 0;">
             Travel date: {{ $quotation->departure_at->format('d M Y, H:i') }} · {{ $quotation->passengers }} passengers

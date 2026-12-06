@@ -118,7 +118,7 @@
             </div>
 
             <div style="display: flex; gap: 12px;">
-                <button type="submit" class="button button-primary">
+                <button type="submit" class="button">
                     Save Helicopter Package
                 </button>
                 <a href="{{ route('admin.packages.index') }}" class="button button-secondary">

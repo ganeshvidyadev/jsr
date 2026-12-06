@@ -3,9 +3,13 @@
 namespace Tests\Feature;
 
 use App\Enums\LocationType;
+use App\Models\AircraftCategory;
+use App\Models\AircraftType;
 use App\Models\City;
 use App\Models\Location;
 use App\Models\State;
+use Database\Seeders\AircraftCatalogSeeder;
+use Database\Seeders\AircraftCategorySeeder;
 use Database\Seeders\CitySeeder;
 use Database\Seeders\HelipadSeeder;
 use Database\Seeders\StateSeeder;
@@ -123,5 +127,65 @@ class StateSeederTest extends TestCase
             'state' => 'Uttarakhand',
             'location_type' => LocationType::Helipad->value,
         ]);
+    }
+
+    public function test_aircraft_category_and_catalog_seeders_seed_airline_types_and_models_idempotently(): void
+    {
+        $this->seed(AircraftCategorySeeder::class);
+        $this->seed(AircraftCatalogSeeder::class);
+        $this->seed(AircraftCategorySeeder::class);
+        $this->seed(AircraftCatalogSeeder::class);
+
+        $this->assertSame(7, AircraftCategory::query()->count());
+
+        $this->assertDatabaseHas('aircraft_categories', [
+            'slug' => 'helicopter',
+            'name' => 'Helicopters',
+            'passenger_capacity' => '4 – 6',
+            'typical_range' => 'Up to ~400 miles',
+        ]);
+
+        $this->assertDatabaseHas('aircraft_categories', [
+            'slug' => 'light-jet',
+            'name' => 'Light Jets',
+            'passenger_capacity' => '6 – 8',
+            'typical_range' => '~1,500 – 2,000 miles',
+        ]);
+
+        $this->assertDatabaseHas('aircraft_categories', [
+            'slug' => 'large-jet',
+            'name' => 'Large / Heavy Jets',
+            'passenger_capacity' => '12 – 16',
+            'typical_range' => '~5,000 – 7,500+ miles',
+        ]);
+
+        $this->assertDatabaseHas('aircraft_categories', [
+            'slug' => 'chartered-airliner',
+            'name' => 'Chartered Airliners',
+            'passenger_capacity' => '50 – 180+',
+            'typical_range' => 'Variable (Regional to Global)',
+        ]);
+
+        foreach ([
+            'Bell 407',
+            'Airbus H125',
+            'Leonardo AW109',
+            'Citation CJ3+',
+            'Phenom 300',
+            'Learjet 75',
+            'Hawker 800XP',
+            'Citation XLS+',
+            'Learjet 60',
+            'Challenger 350',
+            'Citation Sovereign',
+            'Gulfstream G280',
+            'Gulfstream G650',
+            'Bombardier Global 6000',
+            'Falcon 7X',
+            'Embraer ERJ-145',
+            'Boeing 737',
+        ] as $model) {
+            $this->assertTrue(AircraftType::query()->where('name', $model)->exists(), "Missing model: {$model}");
+        }
     }
 }

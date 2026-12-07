@@ -12,6 +12,8 @@ use App\Models\Operator;
 use App\Models\User;
 use App\Services\Mailbox\MailboxClient;
 use Database\Seeders\RolePermissionSeeder;
+use Illuminate\Console\Scheduling\Event;
+use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Queue;
@@ -189,6 +191,16 @@ class CommunicationModuleTest extends TestCase
             ->post(route('admin.communications.sync'))
             ->assertRedirect(route('admin.communications.inbox'))
             ->assertSessionHas('error', fn (string $message): bool => str_contains($message, 'IMAP_HOST'));
+    }
+
+    public function test_scheduler_runs_a_queue_worker_so_queued_emails_are_sent_without_a_daemon(): void
+    {
+        $workerEvents = collect(app(Schedule::class)->events())
+            ->filter(fn (Event $event): bool => str_contains((string) $event->command, 'queue:work --stop-when-empty'));
+
+        $this->assertCount(1, $workerEvents);
+        $this->assertSame('* * * * *', $workerEvents->first()->expression);
+        $this->assertTrue($workerEvents->first()->withoutOverlapping);
     }
 
     public function test_only_users_with_communication_permission_can_use_the_module(): void

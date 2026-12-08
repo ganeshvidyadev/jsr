@@ -4,7 +4,7 @@
 
 <div style="margin-bottom: 20px; padding: 16px; border: 1px solid var(--border-light); border-radius: 10px; background: var(--bg-subtle);">
     <label class="form-label" for="thumbnail_image" style="font-weight: 700;">Package Thumbnail Image</label>
-    <p class="muted" style="font-size: 12px; margin: 0 0 12px;">Upload a JPG, PNG, or WEBP thumbnail (max 5 MB) or enter an image URL.</p>
+    <p class="muted" style="font-size: 12px; margin: 0 0 12px;">Upload a JPG, PNG, or WEBP thumbnail (max {{ min(5, (int) ini_get('upload_max_filesize') ?: 5) }} MB) or enter an image URL.</p>
 
     <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; align-items: start;">
         <div>
@@ -36,10 +36,17 @@
         const urlInput = document.getElementById('featured_image');
         const wrap = document.getElementById('thumbnail-preview-wrap');
         const img = document.getElementById('thumbnail-preview-img');
+        const maxMb = {{ min(5, (int) ini_get('upload_max_filesize') ?: 5) }};
+        const maxBytes = maxMb * 1024 * 1024;
 
         fileInput?.addEventListener('change', () => {
             const file = fileInput.files?.[0];
             if (!file) return;
+            if (file.size > maxBytes) {
+                alert('This image is larger than ' + maxMb + ' MB. Please choose a smaller image.');
+                fileInput.value = '';
+                return;
+            }
             const reader = new FileReader();
             reader.onload = (e) => {
                 img.src = e.target.result;

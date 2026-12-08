@@ -148,6 +148,9 @@ class HelicopterPackageController extends Controller
             'featured_image' => ['nullable', 'string', 'max:500'],
             'remove_thumbnail' => ['nullable', 'boolean'],
             'is_active' => ['nullable', 'boolean'],
+        ], [
+            'thumbnail_image.uploaded' => 'The thumbnail could not be uploaded. Please use an image smaller than '
+                .min(5, (int) ini_get('upload_max_filesize') ?: 5).' MB.',
         ]);
 
         if ($request->hasFile('thumbnail_image')) {

@@ -28,8 +28,9 @@ header{
     border-bottom:1px solid var(--border-subtle);
     padding:18px 5%;
     display:flex;
+    flex-wrap:wrap;
     justify-content:space-between;
-    gap:20px;
+    gap:14px 20px;
     align-items:center;
     background:#ffffff;
     box-shadow:0 1px 3px rgba(0,0,0,0.02);
@@ -54,7 +55,7 @@ header{
     border-radius:4px;
     letter-spacing:normal;
 }
-header nav{display:flex;gap:18px;align-items:center;font-size:13.5px;font-weight:500;color:var(--text-muted)}
+header nav{display:flex;flex-wrap:wrap;gap:12px 18px;align-items:center;font-size:13.5px;font-weight:500;color:var(--text-muted)}
 header nav a{color:var(--text-sub)}
 header nav a:hover{color:var(--brand-primary)}
 .wrap{max-width:1120px;margin:auto;padding:36px 24px 64px}
@@ -172,7 +173,8 @@ button:disabled{opacity:.5;cursor:not-allowed}
     .card{padding:20px}
     .aircraft-preview{display:block}
     .aircraft-preview img{width:100%;height:180px;margin-bottom:12px}
-    header{font-size:13px;padding:14px 4%}
+    header{font-size:13px;padding:14px 4%;justify-content:center;text-align:center}
+    header nav{justify-content:center}
     .money{font-size:13px}
 }
 </style>

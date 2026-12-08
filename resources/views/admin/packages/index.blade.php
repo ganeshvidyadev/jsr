@@ -42,8 +42,15 @@
                     @endphp
                     <tr>
                         <td>
-                            <strong style="color: var(--brand-primary); font-size: 14px;">{{ $pkg->name }}</strong>
-                            <div class="muted" style="font-size: 11.5px;">Slug: {{ $pkg->slug }}</div>
+                            <div style="display: flex; align-items: center; gap: 10px;">
+                                @if($pkg->featured_image)
+                                    <img src="{{ $pkg->featured_image }}" alt="{{ $pkg->name }}" style="width: 44px; height: 36px; object-fit: cover; border-radius: 6px; border: 1px solid var(--border-light); flex-shrink: 0;">
+                                @endif
+                                <div>
+                                    <strong style="color: var(--brand-primary); font-size: 14px;">{{ $pkg->name }}</strong>
+                                    <div class="muted" style="font-size: 11.5px;">Slug: {{ $pkg->slug }}</div>
+                                </div>
+                            </div>
                         </td>
                         <td>
                             <span class="badge badge-info">{{ str($pkg->package_type)->replace('_', ' ')->title() }}</span>

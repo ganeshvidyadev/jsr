@@ -62,11 +62,13 @@ class PackageController extends Controller
             ->where('status', 'active')
             ->whereNotNull('hourly_price')
             ->get()
+            ->filter(fn (Aircraft $ac): bool => filled($ac->type?->name ?? $ac->type?->model))
             ->map(function (Aircraft $ac) {
                 $ac->display_hourly_rate = $this->marginService->applyMargin($ac->hourly_price);
 
                 return $ac;
-            });
+            })
+            ->values();
 
         return view('packages.show', [
             'package' => $package,

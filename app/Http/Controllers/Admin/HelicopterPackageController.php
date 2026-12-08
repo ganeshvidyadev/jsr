@@ -12,6 +12,7 @@ use App\Services\MarginService;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
 
@@ -49,31 +50,14 @@ class HelicopterPackageController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
-        $data = $request->validate([
-            'name' => ['required', 'string', 'max:150'],
-            'package_type' => ['required', 'string', 'in:chardham_yatra,wedding_entry,travel,election_campaign,bespoke'],
-            'description' => ['required', 'string'],
-            'hourly_price' => ['required', 'numeric', 'min:0'],
-            'total_flight_hours' => ['required', 'numeric', 'min:0'],
-            'pricing_model' => ['required', 'string', 'in:fixed,variable_flight_hours,per_hour'],
-            'location_permission_note' => ['nullable', 'string'],
-            'inclusions' => ['nullable', 'string'],
-            'exclusions' => ['nullable', 'string'],
-            'operator_id' => ['nullable', 'exists:operators,id'],
-            'aircraft_id' => ['nullable', 'exists:aircraft,id'],
-            'is_active' => ['nullable', 'boolean'],
-        ]);
+        $data = $this->validatePackage($request);
 
         $user = $request->user();
         if ($user->isVendor() && $user->effectiveOperatorId()) {
             $data['operator_id'] = $user->effectiveOperatorId();
         }
 
-        $hourly = (float) $data['hourly_price'];
-        $hours = (float) $data['total_flight_hours'];
-        $data['total_price'] = round($hourly * $hours, 2);
         $data['slug'] = Str::slug($data['name']).'-'.Str::random(4);
-        $data['is_active'] = $request->boolean('is_active', true);
 
         // Pre-fill default standard itinerary legs based on type if not custom
         if ($data['package_type'] === 'chardham_yatra') {
@@ -133,6 +117,21 @@ class HelicopterPackageController extends Controller
 
     public function update(Request $request, HelicopterPackage $package): RedirectResponse
     {
+        $data = $this->validatePackage($request, $package);
+
+        $package->update($data);
+
+        return redirect()->route('admin.packages.index')
+            ->with('status', 'Package updated successfully.');
+    }
+
+    /**
+     * Validate package fields and handle uploaded or linked thumbnail images.
+     *
+     * @return array<string, mixed>
+     */
+    private function validatePackage(Request $request, ?HelicopterPackage $existing = null): array
+    {
         $data = $request->validate([
             'name' => ['required', 'string', 'max:150'],
             'package_type' => ['required', 'string', 'in:chardham_yatra,wedding_entry,travel,election_campaign,bespoke'],
@@ -145,18 +144,42 @@ class HelicopterPackageController extends Controller
             'exclusions' => ['nullable', 'string'],
             'operator_id' => ['nullable', 'exists:operators,id'],
             'aircraft_id' => ['nullable', 'exists:aircraft,id'],
+            'thumbnail_image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
+            'featured_image' => ['nullable', 'string', 'max:500'],
+            'remove_thumbnail' => ['nullable', 'boolean'],
             'is_active' => ['nullable', 'boolean'],
         ]);
+
+        if ($request->hasFile('thumbnail_image')) {
+            $this->deleteLocalThumbnail($existing?->featured_image);
+            $path = $request->file('thumbnail_image')->store('package-thumbnails', 'public');
+            $data['featured_image'] = '/storage/'.$path;
+        } elseif ($request->boolean('remove_thumbnail')) {
+            $this->deleteLocalThumbnail($existing?->featured_image);
+            $data['featured_image'] = null;
+        } else {
+            $url = trim((string) ($data['featured_image'] ?? ''));
+            $data['featured_image'] = $url !== '' ? $url : null;
+        }
+
+        unset($data['thumbnail_image'], $data['remove_thumbnail']);
 
         $hourly = (float) $data['hourly_price'];
         $hours = (float) $data['total_flight_hours'];
         $data['total_price'] = round($hourly * $hours, 2);
-        $data['is_active'] = $request->boolean('is_active', true);
+        $data['is_active'] = $request->boolean('is_active', false);
 
-        $package->update($data);
+        return $data;
+    }
 
-        return redirect()->route('admin.packages.index')
-            ->with('status', 'Package updated successfully.');
+    private function deleteLocalThumbnail(?string $url): void
+    {
+        if (! $url || ! str_starts_with($url, '/storage/package-thumbnails/')) {
+            return;
+        }
+
+        $relativePath = substr($url, strlen('/storage/'));
+        Storage::disk('public')->delete($relativePath);
     }
 
     public function destroy(HelicopterPackage $package): RedirectResponse

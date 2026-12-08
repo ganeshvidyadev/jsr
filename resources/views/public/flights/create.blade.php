@@ -27,7 +27,7 @@
 .suggestion small{display:block;color:var(--text-muted);font-weight:400}
 .suggestion-empty{padding:12px 14px;font-size:13px;color:var(--text-muted)}
 .permission-note{padding:12px 16px;border-radius:10px;background:#fffbeb;border:1px solid #fcd34d;color:#92400e;font-weight:600;font-size:14px;margin:14px 0 0}
-.type-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px;margin-top:16px}
+.type-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:14px;margin-top:16px}
 .type-card{position:relative;display:block;padding:18px;border:2px solid var(--border-subtle);border-radius:12px;background:#fff;cursor:pointer;transition:border-color .15s,box-shadow .15s}
 .type-card:hover{border-color:#93c5fd}
 .type-card input{position:absolute;opacity:0;pointer-events:none}
@@ -41,7 +41,7 @@
 .summary-list dt{color:var(--text-muted);font-size:12px;text-transform:uppercase;letter-spacing:.05em;font-weight:600;margin-top:8px}
 .summary-list dd{margin:0;font-weight:600}
 .field-error{color:#b91c1c;font-size:13px;margin-top:6px}
-@media(max-width:680px){.wizard-steps li{font-size:0;justify-content:center}.wizard-steps li span{font-size:13px}.stop-row{grid-template-columns:1fr}.stop-index,.stop-tools{margin-top:0}}
+@media(max-width:680px){.wizard-steps li{font-size:0;justify-content:center}.wizard-steps li span{font-size:13px}.stop-row{grid-template-columns:1fr}.stop-index,.stop-tools{margin-top:0}.wizard-nav{flex-direction:column}.wizard-nav button{width:100%}}
 </style>
 
 <p class="eyebrow">Helicopter quotation</p>
@@ -103,6 +103,9 @@
     <p class="small muted" id="types-intro" style="margin-top:18px">We picked the smallest helicopter type that seats your group and can fly every leg. You can choose a larger type.</p>
     <div id="types-status" class="notice" role="status" hidden></div>
     <div class="type-grid" id="type-grid" role="radiogroup" aria-label="Helicopter type"></div>
+    <div id="indicative-price-alert" role="alert" style="margin-top: 14px; padding: 12px 16px; border-radius: 10px; background: #fef2f2; border: 1px solid #fecaca; color: #b91c1c; font-weight: 600; font-size: 13.5px;">
+        Indicative price only. Final quote after operator confirmation.
+    </div>
     <p class="field-error" id="step2-error" role="alert" hidden></p>
     <div class="wizard-nav"><button type="button" class="secondary" data-back="1">← Back</button><button type="button" data-next="3">Continue: your details →</button></div>
 </section>
@@ -411,8 +414,8 @@
                     ${type.suggested ? '<span class="suggested">Best fit</span>' : ''}
                     <h3>${escapeHtml(type.name)}</h3>
                     <div class="type-specs"><span>👥 ${type.seat_capacity} seats</span>${type.max_range_km ? `<span>🛫 ${type.max_range_km} km range</span>` : ''}</div>
-                    <div class="price">From ${escapeHtml(type.currency)} ${money(type.estimate)}</div>
-                    <div class="small muted">${type.aircraft_count} helicopter${type.aircraft_count === 1 ? '' : 's'} available · estimate</div>
+                    <div class="price">Starting ₹${money(type.hourly_price ?? type.estimate)} / hr</div>
+                    <div class="small muted">${type.aircraft_count} helicopter${type.aircraft_count === 1 ? '' : 's'} available</div>
                 </label>`).join('');
             typeGrid.querySelectorAll('input').forEach((radio) => radio.addEventListener('change', () => {
                 typeGrid.querySelectorAll('.type-card').forEach((card) => card.classList.toggle('is-selected', card.contains(radio) && radio.checked));

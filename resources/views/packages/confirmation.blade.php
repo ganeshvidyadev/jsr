@@ -87,6 +87,13 @@
         .btn-invoice { background: var(--navy); color: #ffffff; border: none; }
         .btn-invoice:hover { background: var(--blue); }
         .btn-outline { background: #ffffff; border: 1px solid var(--line); color: var(--navy); }
+        @media (max-width: 680px) {
+            body { padding: 16px 12px; }
+            .card { padding: 20px; border-radius: 14px; }
+            .header { flex-wrap: wrap; gap: 10px; padding-bottom: 16px; margin-bottom: 20px; }
+            .lifecycle-steps { grid-template-columns: repeat(2, 1fr) !important; gap: 12px !important; }
+            .table td { padding: 10px 6px; font-size: 13px; }
+        }
     </style>
 </head>
 <body>
@@ -116,7 +123,7 @@
         </p>
 
         <!-- Lifecycle Progress Bar -->
-        <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 28px 0 20px; text-align: center;">
+        <div class="lifecycle-steps" style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 28px 0 20px; text-align: center;">
             <div style="border-top: 4px solid var(--blue); padding-top: 8px;">
                 <div style="font-size: 11px; font-weight: 700; color: var(--blue);">STEP 1</div>
                 <div style="font-size: 12px; font-weight: 600;">Request Sent</div>

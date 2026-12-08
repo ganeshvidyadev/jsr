@@ -17,7 +17,7 @@
     @endif
 
     <div class="card" style="max-width: 840px;">
-        <form method="POST" action="{{ route('admin.packages.update', $package) }}">
+        <form method="POST" action="{{ route('admin.packages.update', $package) }}" enctype="multipart/form-data">
             @csrf
             @method('PUT')
 
@@ -102,12 +102,14 @@
                         <option value="">-- Standard Fleet Matching --</option>
                         @foreach($aircraft as $ac)
                             <option value="{{ $ac->id }}" {{ old('aircraft_id', $package->aircraft_id) == $ac->id ? 'selected' : '' }}>
-                                {{ $ac->model }} ({{ $ac->tail_number }}) - ₹{{ number_format((float) $ac->hourly_price, 0) }}/hr
+                                {{ $ac->type?->name ?? 'Helicopter' }} ({{ $ac->registration_number }}) - ₹{{ number_format((float) $ac->hourly_price, 0) }}/hr
                             </option>
                         @endforeach
                     </select>
                 </div>
             </div>
+
+            @include('admin.packages.partials.thumbnail-field', ['package' => $package])
 
             <div style="margin-bottom: 24px;">
                 <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;">

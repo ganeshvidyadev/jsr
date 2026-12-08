@@ -39,6 +39,7 @@
             background: var(--white);
             line-height: 1.6;
             -webkit-font-smoothing: antialiased;
+            overflow-x: hidden;
         }
         a { color: inherit; text-decoration: none; }
         button, input, select { font: inherit; }
@@ -423,7 +424,7 @@
         /* Verified Fleet Showcase Grid */
         .fleet-grid {
             display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+            grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
             gap: 28px;
         }
         .fleet-card {
@@ -506,7 +507,7 @@
         /* Services Grid */
         .service-grid {
             display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+            grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
             gap: 24px;
         }
         .service-card {
@@ -797,12 +798,21 @@
         }
         @media (max-width: 680px) {
             .container { width: calc(100% - 32px); }
-            .header-inner { height: auto; padding: 16px 0; flex-direction: column; gap: 14px; }
-            .navigation { flex-wrap: wrap; justify-content: center; gap: 16px; font-size: 13px; }
-            .trust-grid { grid-template-columns: 1fr; }
+            .header-inner { height: auto; padding: 14px 0; flex-direction: column; gap: 12px; }
+            .navigation { flex-wrap: wrap; justify-content: center; gap: 14px; font-size: 13px; }
+            .nav-actions { flex-wrap: wrap; justify-content: center; }
+            .hero-section { padding: 32px 0 48px; }
+            .section-block, .process-section { padding: 52px 0; }
+            .section-heading { margin-bottom: 32px; }
+            .trust-grid { grid-template-columns: 1fr; gap: 20px; }
             .steps-grid { grid-template-columns: 1fr; }
-            .quote-card { padding: 24px; }
-            .footer-grid { grid-template-columns: 1fr; }
+            .fleet-grid, .service-grid, .corridors-grid { grid-template-columns: 1fr; }
+            .quote-card { padding: 24px 18px; }
+            .quote-row-2 { grid-template-columns: 1fr !important; }
+            .service-card, .fleet-card { padding: 22px; }
+            .closing-banner { padding: 36px 20px; border-radius: 16px; margin-bottom: 48px; }
+            .footer-grid { grid-template-columns: 1fr; gap: 28px; }
+            .footer-bottom > div { text-align: left !important; }
         }
     </style>
 </head>
@@ -822,7 +832,6 @@
             <nav class="navigation" aria-label="Main navigation">
                 <a href="{{ route('packages.index') }}" style="font-weight: 700; color: var(--blue);">Packages</a>
                 <a href="#services">Services</a>
-                <a href="#fleet">Verified Fleet</a>
                 <a href="#how-it-works">How It Works</a>
                 <a href="#service-areas">Service Areas</a>
                 <a href="#safety">Safety & DGCA</a>
@@ -836,7 +845,7 @@
                     </a>
                 @else
                     <a class="btn btn-outline btn-sm" href="{{ route('login.otp') }}">
-                        Sign In (OTP)
+                        Sign In
                     </a>
                 @endauth
                 <a class="btn btn-primary btn-sm" href="{{ route('flights.create') }}">
@@ -878,8 +887,8 @@
                         <a class="btn btn-primary" href="{{ route('flights.create') }}">
                             Calculate Instant Estimate →
                         </a>
-                        <a class="btn btn-outline" href="#fleet">
-                            Explore Aircraft Fleet
+                        <a class="btn btn-outline" href="{{ route('packages.index') }}">
+                            Explore Helicopter Packages
                         </a>
                     </div>
                 </div>
@@ -903,7 +912,7 @@
                             <input type="hidden" id="destination_location_id" name="stops[1][location_id]" value="{{ request('destination_location_id') }}">
                         </div>
 
-                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+                        <div class="quote-row-2" style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
                             <div class="quote-field">
                                 <label for="departure_date">Travel Date</label>
                                 <input id="departure_date" name="departure_date" type="date" min="{{ now()->toDateString() }}" required value="{{ request('departure_date', now()->addDays(2)->toDateString()) }}">
@@ -964,101 +973,9 @@
                 <div class="trust-item">
                     <div class="trust-icon">🔒</div>
                     <div>
-                        <strong>Safe Escrow Booking</strong>
-                        <span>Payment held in escrow until final operator operational clearance is issued.</span>
+                        <strong>Safe &amp; Secure Booking</strong>
+                        <span>Payment is confirmed only after operator clearance. Full refund on cancellation due to weather or technical reasons.</span>
                     </div>
-                </div>
-            </div>
-        </section>
-
-        <!-- Verified Fleet Showcase Section -->
-        <section class="section-block bg-light" id="fleet">
-            <div class="container">
-                <div class="section-heading">
-                    <div class="eyebrow">Verified Supplier Fleet</div>
-                    <h2 class="section-title">A helicopter for every mission</h2>
-                    <p class="section-subtitle">
-                        From agile single-engine utility helicopters for mountain pilgrimage shrines to executive twin-engine aircraft with air conditioning and dual pilots.
-                    </p>
-                </div>
-
-                <div class="fleet-grid">
-                    @forelse($featuredAircraft as $aircraft)
-                    <article class="fleet-card">
-                        <div class="fleet-card-header">
-                            <div>
-                                <h3 class="fleet-model">{{ $aircraft->type->name ?? 'Charter Helicopter' }}</h3>
-                                <div class="muted" style="font-size: 12.5px;">Operator: {{ $aircraft->operator->company_name ?? 'Verified Partner' }}</div>
-                            </div>
-                            <span class="fleet-type-badge">{{ $aircraft->passenger_capacity }} Seats</span>
-                        </div>
-
-                        <div class="fleet-specs">
-                            <div class="fleet-spec-item">
-                                <span>Max Passengers</span>
-                                <strong>{{ $aircraft->passenger_capacity }} Pax</strong>
-                            </div>
-                            <div class="fleet-spec-item">
-                                <span>Cruise Speed</span>
-                                <strong>{{ $aircraft->cruise_speed_kmh ? $aircraft->cruise_speed_kmh.' km/h' : '220 km/h' }}</strong>
-                            </div>
-                            <div class="fleet-spec-item">
-                                <span>Max Range</span>
-                                <strong>{{ $aircraft->range_km ? $aircraft->range_km.' km' : '650 km' }}</strong>
-                            </div>
-                            <div class="fleet-spec-item">
-                                <span>Base Station</span>
-                                <strong>{{ $aircraft->base->city ?? $aircraft->base_location ?? 'Delhi NCR' }}</strong>
-                            </div>
-                        </div>
-
-                        <p style="font-size: 13px; color: var(--muted); margin: 0 0 16px; line-height: 1.6;">
-                            {{ $aircraft->description ?: 'Verified twin or turbine helicopter configured for passenger comfort, mountain operations, and VIP transfer.' }}
-                        </p>
-
-                        <div class="fleet-rate">
-                            <div class="fleet-price">
-                                @if($aircraft->hourly_price)
-                                    INR {{ number_format((float) $aircraft->hourly_price) }} <span>/ flight hr</span>
-                                @else
-                                    Custom Charter Rate
-                                @endif
-                            </div>
-                            <a class="btn btn-outline btn-sm" href="{{ route('flights.create', ['aircraft_id' => $aircraft->id]) }}">
-                                Estimate Flight →
-                            </a>
-                        </div>
-                    </article>
-                    @empty
-                    <!-- Fallback default aircraft cards if database seed not populated -->
-                    @foreach([
-                        ['Airbus H125 (AS350 B3)', 'Single Engine Turbine', '5-6', '240 km/h', '630 km', 'High-altitude mountain specialist, ideal for Kedarnath and Chardham.'],
-                        ['Bell 407', 'Single Engine Turbine', '6', '245 km/h', '600 km', 'Spacious executive club seating, smooth flight profile for business and weddings.'],
-                        ['Agusta A109 / AW109', 'Twin Engine VIP', '6', '285 km/h', '950 km', 'Twin-engine speed and safety, air-conditioned executive cabin with dual pilots.'],
-                        ['Sikorsky S-76', 'Heavy Twin Engine', '12', '285 km/h', '760 km', 'Full VIP airliner comfort for corporate delegations and luxury family transfers.']
-                    ] as [$model, $category, $seats, $speed, $range, $desc])
-                    <article class="fleet-card">
-                        <div class="fleet-card-header">
-                            <div>
-                                <h3 class="fleet-model">{{ $model }}</h3>
-                                <div class="muted" style="font-size: 12.5px;">{{ $category }}</div>
-                            </div>
-                            <span class="fleet-type-badge">{{ $seats }} Seats</span>
-                        </div>
-                        <div class="fleet-specs">
-                            <div class="fleet-spec-item"><span>Passenger Capacity</span><strong>{{ $seats }} Pax</strong></div>
-                            <div class="fleet-spec-item"><span>Cruise Speed</span><strong>{{ $speed }}</strong></div>
-                            <div class="fleet-spec-item"><span>Range</span><strong>{{ $range }}</strong></div>
-                            <div class="fleet-spec-item"><span>Base Network</span><strong>Pan-India</strong></div>
-                        </div>
-                        <p style="font-size: 13px; color: var(--muted); margin: 0 0 16px;">{{ $desc }}</p>
-                        <div class="fleet-rate">
-                            <div class="fleet-price">Verified Operator Rates</div>
-                            <a class="btn btn-outline btn-sm" href="{{ route('flights.create') }}">Get Quote →</a>
-                        </div>
-                    </article>
-                    @endforeach
-                    @endforelse
                 </div>
             </div>
         </section>
@@ -1096,15 +1013,9 @@
                                 @endif
                                 <div class="fleet-rate" style="margin-top: auto; padding-top: 14px; border-top: 1px solid var(--line); display: flex; justify-content: space-between; align-items: center;">
                                     <div>
-                                        <div style="font-size: 11px; color: var(--muted); text-transform: uppercase; font-weight: 600;">Package Price</div>
-                                        <div style="font-size: 18px; font-weight: 800; color: var(--navy);">
-                                            @if($pkg->package_type === 'wedding_entry')
-                                                ₹{{ number_format((float) $pkg->display_hourly_price, 0) }}<span style="font-size: 12px; font-weight: 500; color: var(--muted);">/hr</span>
-                                            @elseif($pkg->pricing_model === 'per_hour')
-                                                ₹{{ number_format((float) $pkg->display_hourly_price, 0) }}<span style="font-size: 12px; font-weight: 500; color: var(--muted);">/hr</span>
-                                            @else
-                                                ₹{{ number_format((float) $pkg->display_total_price, 0) }}
-                                            @endif
+                                        <div style="font-size: 11px; color: var(--muted); text-transform: uppercase; font-weight: 600;">Pricing</div>
+                                        <div style="font-size: 15px; font-weight: 800; color: var(--navy);">
+                                            Get Custom Quote
                                         </div>
                                     </div>
                                     <a class="btn btn-primary btn-sm" href="{{ route('packages.show', $pkg->slug) }}">Book Package →</a>
@@ -1349,7 +1260,7 @@
                 <div class="footer-col">
                     <h4>Platform & Fleet</h4>
                     <ul>
-                        <li><a href="#fleet">Verified Helicopter Fleet</a></li>
+                        <li><a href="{{ route('packages.index') }}">Helicopter Packages</a></li>
                         <li><a href="#how-it-works">How It Works</a></li>
                         <li><a href="#safety">Safety & DGCA Standards</a></li>
                         <li><a href="{{ route('flights.create') }}">Instant Online Estimate</a></li>

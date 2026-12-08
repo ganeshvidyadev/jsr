@@ -259,8 +259,18 @@
         .price-summary-note { font-size: 11.5px; color: #15803d; }
 
         @media (max-width: 900px) {
-            .layout-grid { grid-template-columns: 1fr; }
+            .layout-grid { grid-template-columns: 1fr; gap: 28px; padding: 32px 0 56px; }
             .form-card { position: static; }
+        }
+        @media (max-width: 680px) {
+            .container { width: calc(100% - 32px); }
+            .header-inner { height: auto; padding: 14px 0; flex-direction: column; gap: 12px; }
+            .navigation { flex-wrap: wrap; justify-content: center; gap: 14px; font-size: 13px; }
+            .hero-banner { padding: 28px 0; }
+            .metrics-grid { grid-template-columns: 1fr; gap: 10px; }
+            .card, .form-card { padding: 20px; }
+            .form-row-2 { grid-template-columns: 1fr !important; }
+            .heli-option { flex-wrap: wrap; gap: 10px; }
         }
     </style>
 </head>
@@ -278,7 +288,6 @@
             <nav class="navigation">
                 <a href="{{ url('/') }}">Home</a>
                 <a href="{{ route('packages.index') }}" style="font-weight: 700; color: var(--blue);">Packages</a>
-                <a href="{{ url('/#fleet') }}">Fleet</a>
                 <a href="{{ route('flights.create') }}">Get a Quote</a>
             </nav>
 
@@ -286,7 +295,7 @@
                 @auth
                     <a class="btn btn-outline btn-sm" href="{{ route('customer.orders.index') }}">My Orders</a>
                 @else
-                    <a class="btn btn-outline btn-sm" href="{{ route('login.otp') }}">Sign In (OTP)</a>
+                    <a class="btn btn-outline btn-sm" href="{{ route('login.otp') }}">Sign In</a>
                 @endauth
                 <a class="btn btn-primary btn-sm" style="width: auto; padding: 8px 16px;" href="{{ route('flights.create') }}">Instant Quote →</a>
             </div>
@@ -301,6 +310,11 @@
                 <p style="color: var(--text-secondary); max-width: 720px; margin: 0; font-size: 16px;">
                     {{ $package->description }}
                 </p>
+                @if($package->featured_image)
+                    <div style="margin-top: 22px;">
+                        <img src="{{ $package->featured_image }}" alt="{{ $package->name }}" style="width: 100%; max-height: 320px; object-fit: cover; border-radius: 16px; border: 1px solid var(--line);">
+                    </div>
+                @endif
             </div>
         </section>
 
@@ -311,16 +325,16 @@
                     <!-- Package Rates Overview -->
                     <div class="metrics-grid">
                         <div class="metric-cell">
-                            <div class="metric-label">Per Hour Rate</div>
-                            <div class="metric-val" id="display-hourly">₹{{ number_format((float) $package->display_hourly_price, 0) }}</div>
+                            <div class="metric-label">Pricing</div>
+                            <div class="metric-val" style="font-size: 16px;">Get Custom Quote</div>
                         </div>
                         <div class="metric-cell">
                             <div class="metric-label">Flying Hours</div>
                             <div class="metric-val" id="display-hours">{{ number_format((float) $package->total_flight_hours, 1) }} hrs</div>
                         </div>
                         <div class="metric-cell">
-                            <div class="metric-label">Total Package</div>
-                            <div class="metric-val" id="display-total">₹{{ number_format((float) $package->display_total_price, 0) }}</div>
+                            <div class="metric-label">Package Estimate</div>
+                            <div class="metric-val" style="font-size: 16px;">Get Custom Quote</div>
                         </div>
                     </div>
 
@@ -435,26 +449,31 @@
                         </p>
 
                         <div style="display: grid; gap: 12px;">
-                            <label style="border: 2px solid #bfdbfe; border-radius: 10px; padding: 14px; display: flex; justify-content: space-between; align-items: center; cursor: pointer; background: #f0f7ff;">
+                            <label class="heli-option" style="border: 2px solid #bfdbfe; border-radius: 10px; padding: 14px; display: flex; justify-content: space-between; align-items: center; cursor: pointer; background: #f0f7ff;">
                                 <div>
                                     <div style="font-weight: 700; color: var(--navy);">Standard Package Assigned Helicopter</div>
                                     <div style="font-size: 12.5px; color: var(--muted);">Airbus H125 / Bell 407 (5–6 Pax Capacity)</div>
                                 </div>
                                 <div style="text-align: right;">
-                                    <div style="font-weight: 800; color: var(--blue);">₹{{ number_format((float) $package->display_hourly_price, 0) }}/hr</div>
-                                    <input type="radio" name="aircraft_option" value="" checked onchange="updateHelicopterRate({{ (float) $package->display_hourly_price }}, '')">
+                                    <div style="font-weight: 700; font-size: 13px; color: var(--blue);">Get Custom Quote</div>
+                                    <input type="radio" name="aircraft_option" value="" checked onchange="selectHelicopter('')">
                                 </div>
                             </label>
 
                             @foreach($availableHelicopters as $heli)
-                                <label style="border: 1px solid var(--line); border-radius: 10px; padding: 14px; display: flex; justify-content: space-between; align-items: center; cursor: pointer;">
+                                @php
+                                    $heliName = trim((string) ($heli->type?->name ?? $heli->type?->model ?? ''));
+                                    $heliReg = trim((string) ($heli->registration_number ?? ''));
+                                @endphp
+                                @continue($heliName === '')
+                                <label class="heli-option" style="border: 1px solid var(--line); border-radius: 10px; padding: 14px; display: flex; justify-content: space-between; align-items: center; cursor: pointer;">
                                     <div>
-                                        <div style="font-weight: 700; color: var(--navy);">{{ $heli->model }} ({{ $heli->tail_number }})</div>
-                                        <div style="font-size: 12.5px; color: var(--muted);">Base: {{ $heli->base?->name ?? 'Regional Base' }} · {{ $heli->max_passengers ?? 5 }} Pax</div>
+                                        <div style="font-weight: 700; color: var(--navy);">{{ $heliName }}@if($heliReg !== '') ({{ $heliReg }})@endif</div>
+                                        <div style="font-size: 12.5px; color: var(--muted);">Base: {{ $heli->base?->name ?? $heli->base_location ?? 'Regional Base' }} · {{ $heli->passenger_capacity ?? 5 }} Pax</div>
                                     </div>
                                     <div style="text-align: right;">
-                                        <div style="font-weight: 800; color: var(--navy);">₹{{ number_format((float) $heli->display_hourly_rate, 0) }}/hr</div>
-                                        <input type="radio" name="aircraft_option" value="{{ $heli->id }}" onchange="updateHelicopterRate({{ (float) $heli->display_hourly_rate }}, '{{ $heli->id }}')">
+                                        <div style="font-weight: 700; font-size: 13px; color: var(--navy);">Get Custom Quote</div>
+                                        <input type="radio" name="aircraft_option" value="{{ $heli->id }}" onchange="selectHelicopter('{{ $heli->id }}')">
                                     </div>
                                 </label>
                             @endforeach
@@ -562,7 +581,7 @@
                                 @endif
                             </div>
 
-                            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+                            <div class="form-row-2" style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
                                 <div class="form-group">
                                     <label class="form-label" for="departure_date">Flying Date *</label>
                                     <input type="date" name="departure_date" id="departure_date" class="form-control" min="{{ date('Y-m-d') }}" value="{{ old('departure_date', date('Y-m-d', strtotime('+3 days'))) }}" required>
@@ -596,17 +615,17 @@
                                 <textarea name="special_notes" id="special_notes" rows="2" class="form-control" placeholder="VIP passenger requests, flower shower timing, or ground helipad coordinates..."></textarea>
                             </div>
 
-                            <!-- Live Calculation Box -->
+                            <!-- Quote Summary Box -->
                             <div class="price-summary-box">
-                                <div class="price-summary-title">Total Estimated Booking Amount</div>
-                                <div class="price-summary-value" id="calc-total-display">₹{{ number_format((float) $package->display_total_price, 0) }}</div>
-                                <div class="price-summary-note" id="calc-note">
-                                    Calculated: <span id="calc-hours-label">{{ (float) $package->total_flight_hours }}</span> hrs × ₹<span id="calc-rate-label">{{ number_format((float) $package->display_hourly_price, 0) }}</span>/hr
+                                <div class="price-summary-title">Custom Package Quote</div>
+                                <div class="price-summary-value" style="font-size: 22px;">Get Custom Quote</div>
+                                <div class="price-summary-note">
+                                    Estimated flying time: <span id="calc-hours-label">{{ (float) $package->total_flight_hours }}</span> hrs · Operator confirms final quote
                                 </div>
                             </div>
 
                             <button type="submit" class="btn btn-primary">
-                                Request Booking with Vendor →
+                                Get Custom Quote →
                             </button>
                         </form>
 
@@ -620,30 +639,19 @@
     </main>
 
     <script>
-        let currentHourlyRate = {{ (float) $package->display_hourly_price }};
-        let currentFlightHours = {{ (float) $package->total_flight_hours }};
-
-        function updateHelicopterRate(hourlyRate, aircraftId) {
-            currentHourlyRate = hourlyRate;
+        function selectHelicopter(aircraftId) {
             document.getElementById('input_aircraft_id').value = aircraftId;
-            document.getElementById('display-hourly').innerText = '₹' + Math.round(hourlyRate).toLocaleString('en-IN');
-            recalculatePrice();
         }
 
         function updateCustomHours(hours) {
-            currentFlightHours = parseFloat(hours);
-            document.getElementById('input_flight_hours').value = currentFlightHours;
-            document.getElementById('display-hours').innerText = currentFlightHours.toFixed(1) + ' hrs';
-            recalculatePrice();
+            const parsed = parseFloat(hours);
+            document.getElementById('input_flight_hours').value = parsed;
+            document.getElementById('display-hours').innerText = parsed.toFixed(1) + ' hrs';
+            const hoursLabel = document.getElementById('calc-hours-label');
+            if (hoursLabel) hoursLabel.innerText = parsed.toFixed(1);
         }
 
-        function recalculatePrice() {
-            const total = currentHourlyRate * currentFlightHours;
-            document.getElementById('calc-total-display').innerText = '₹' + Math.round(total).toLocaleString('en-IN');
-            document.getElementById('display-total').innerText = '₹' + Math.round(total).toLocaleString('en-IN');
-            document.getElementById('calc-hours-label').innerText = currentFlightHours.toFixed(1);
-            document.getElementById('calc-rate-label').innerText = Math.round(currentHourlyRate).toLocaleString('en-IN');
-        }
+        function recalculatePrice() {}
     </script>
 </body>
 </html>

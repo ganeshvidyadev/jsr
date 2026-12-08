@@ -8,6 +8,8 @@ use App\Enums\UserRole;
 use App\Mail\CustomerPackageBookingApprovedMail;
 use App\Mail\VendorPackageBookingConfirmedMail;
 use App\Mail\VendorPackageBookingRequestedMail;
+use App\Models\Aircraft;
+use App\Models\AircraftType;
 use App\Models\HelicopterPackage;
 use App\Models\JsrBooking;
 use App\Models\Operator;
@@ -15,7 +17,9 @@ use App\Models\User;
 use Database\Seeders\HelicopterPackageSeeder;
 use Database\Seeders\RolePermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class HelicopterPackageBookingTest extends TestCase
@@ -210,5 +214,114 @@ class HelicopterPackageBookingTest extends TestCase
             ->assertOk()
             ->assertSee($verifiedOperator->company_name)
             ->assertDontSee($inactiveOperator->company_name);
+    }
+
+    public function test_public_pages_show_updated_labels_get_custom_quote_and_hide_verified_fleet(): void
+    {
+        $this->assertFileDoesNotExist(base_path('index.html'));
+        $this->assertFileDoesNotExist(public_path('index.html'));
+
+        $this->get('/')
+            ->assertOk()
+            ->assertSee('Safe &amp; Secure Booking', false)
+            ->assertSee('Payment is confirmed only after operator clearance. Full refund on cancellation due to weather or technical reasons.')
+            ->assertSee('Get Custom Quote')
+            ->assertSee('Sign In')
+            ->assertDontSee('Sign In (OTP)')
+            ->assertDontSee('Safe Escrow Booking')
+            ->assertDontSee('id="fleet"', false)
+            ->assertDontSee('href="#fleet"', false)
+            ->assertDontSee('A helicopter for every mission');
+
+        $this->get(route('packages.index'))
+            ->assertOk()
+            ->assertSee('Get Custom Quote')
+            ->assertDontSee('₹')
+            ->assertSee('Sign In')
+            ->assertDontSee('Sign In (OTP)');
+
+        $namedType = AircraftType::query()->create(['name' => 'Airbus H125', 'seat_capacity' => 5, 'max_range_km' => 630, 'is_active' => true]);
+        $blankType = AircraftType::query()->create(['name' => '', 'seat_capacity' => 4, 'max_range_km' => 500, 'is_active' => true]);
+
+        Aircraft::factory()->create([
+            'aircraft_type_id' => $namedType->id,
+            'registration_number' => 'VT-H125',
+            'hourly_price' => 75000,
+            'status' => 'active',
+        ]);
+        Aircraft::factory()->create([
+            'aircraft_type_id' => $blankType->id,
+            'registration_number' => 'VT-BLANK',
+            'hourly_price' => 65000,
+            'status' => 'active',
+        ]);
+
+        $chardham = HelicopterPackage::where('package_type', 'chardham_yatra')->firstOrFail();
+
+        $this->get(route('packages.show', $chardham->slug))
+            ->assertOk()
+            ->assertSee('Airbus H125 (VT-H125)')
+            ->assertDontSee('VT-BLANK')
+            ->assertDontSee('<div style="font-weight: 700; color: var(--navy);"> ()</div>', false)
+            ->assertSee('Get Custom Quote')
+            ->assertDontSee('₹')
+            ->assertSee('Sign In')
+            ->assertDontSee('Sign In (OTP)');
+    }
+
+    public function test_admin_can_upload_replace_and_remove_package_thumbnail_image(): void
+    {
+        Storage::fake('public');
+        $admin = $this->createUser(UserRole::Admin);
+        $package = HelicopterPackage::firstOrFail();
+
+        $this->actingAs($admin)
+            ->get(route('admin.packages.edit', $package))
+            ->assertOk()
+            ->assertSee('name="thumbnail_image"', false)
+            ->assertSee('enctype="multipart/form-data"', false);
+
+        $file = UploadedFile::fake()->image('chardham-thumb.png', 800, 500);
+
+        $this->actingAs($admin)
+            ->put(route('admin.packages.update', $package), [
+                'name' => $package->name,
+                'package_type' => $package->package_type,
+                'description' => $package->description,
+                'hourly_price' => $package->hourly_price,
+                'total_flight_hours' => $package->total_flight_hours,
+                'pricing_model' => $package->pricing_model,
+                'thumbnail_image' => $file,
+                'is_active' => '1',
+            ])
+            ->assertRedirect(route('admin.packages.index'));
+
+        $package->refresh();
+        $this->assertNotNull($package->featured_image);
+        $this->assertStringStartsWith('/storage/package-thumbnails/', $package->featured_image);
+
+        $storedPath = substr($package->featured_image, strlen('/storage/'));
+        Storage::disk('public')->assertExists($storedPath);
+
+        $this->get(route('packages.show', $package->slug))
+            ->assertOk()
+            ->assertSee($package->featured_image, false);
+
+        // Removing the thumbnail clears featured_image and deletes the stored file
+        $this->actingAs($admin)
+            ->put(route('admin.packages.update', $package), [
+                'name' => $package->name,
+                'package_type' => $package->package_type,
+                'description' => $package->description,
+                'hourly_price' => $package->hourly_price,
+                'total_flight_hours' => $package->total_flight_hours,
+                'pricing_model' => $package->pricing_model,
+                'remove_thumbnail' => '1',
+                'is_active' => '1',
+            ])
+            ->assertRedirect(route('admin.packages.index'));
+
+        $this->assertNull($package->fresh()->featured_image);
+        Storage::disk('public')->assertMissing($storedPath);
     }
 }

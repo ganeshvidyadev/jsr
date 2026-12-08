@@ -6,7 +6,7 @@
     Options -Indexes
 </IfModule>
 
-DirectoryIndex index.html index.php
+DirectoryIndex index.php
 
 <IfModule mod_rewrite.c>
     RewriteEngine On
@@ -20,10 +20,7 @@ DirectoryIndex index.html index.php
         Require all denied
     </FilesMatch>
 
-    # Serve static landing page on root URL
-    RewriteRule ^$ public/index.html [L]
-
-    # Route all other requests into Laravel's public/ directory
+    # Route all requests into Laravel's public/ directory
     RewriteCond %{REQUEST_URI} !^/public/
     RewriteRule ^(.*)$ public/$1 [L]
 </IfModule>

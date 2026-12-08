@@ -131,7 +131,7 @@
 
         .packages-grid {
             display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
+            grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
             gap: 32px;
             padding: 60px 0 100px;
         }
@@ -238,6 +238,18 @@
             font-size: 13px;
             color: var(--muted);
         }
+
+        @media (max-width: 768px) {
+            .container { width: calc(100% - 32px); }
+            .header-inner { height: auto; padding: 14px 0; flex-direction: column; gap: 12px; }
+            .navigation { flex-wrap: wrap; justify-content: center; gap: 14px; font-size: 13px; }
+            .page-hero { padding: 36px 0 28px; }
+            .packages-grid { grid-template-columns: 1fr; gap: 20px; padding: 32px 0 64px; }
+            .package-body { padding: 20px; }
+            .price-section { flex-wrap: wrap; gap: 12px; }
+            .highlight-row { flex-wrap: wrap; gap: 4px 12px; }
+            .highlight-value { text-align: left; }
+        }
     </style>
 </head>
 <body>
@@ -254,7 +266,6 @@
             <nav class="navigation">
                 <a href="{{ url('/') }}">Home</a>
                 <a href="{{ route('packages.index') }}" style="font-weight: 700; color: var(--blue);">Packages</a>
-                <a href="{{ url('/#fleet') }}">Fleet</a>
                 <a href="{{ route('flights.create') }}">Get a Quote</a>
             </nav>
 
@@ -262,7 +273,7 @@
                 @auth
                     <a class="btn btn-outline btn-sm" href="{{ route('customer.orders.index') }}">My Orders</a>
                 @else
-                    <a class="btn btn-outline btn-sm" href="{{ route('login.otp') }}">Sign In (OTP)</a>
+                    <a class="btn btn-outline btn-sm" href="{{ route('login.otp') }}">Sign In</a>
                 @endauth
                 <a class="btn btn-primary btn-sm" href="{{ route('flights.create') }}">Instant Quote →</a>
             </div>
@@ -349,28 +360,22 @@
 
                             <div class="price-section">
                                 <div>
-                                    <div class="price-amount">
-                                        @if($pkg->package_type === 'wedding_entry')
-                                            ₹{{ number_format((float) $pkg->display_hourly_price, 0) }} <span style="font-size: 14px; font-weight: 500; color: var(--muted);">/ hr</span>
-                                        @elseif($pkg->pricing_model === 'per_hour')
-                                            ₹{{ number_format((float) $pkg->display_hourly_price, 0) }} <span style="font-size: 14px; font-weight: 500; color: var(--muted);">/ hr</span>
-                                        @else
-                                            ₹{{ number_format((float) $pkg->display_total_price, 0) }}
-                                        @endif
+                                    <div class="price-amount" style="font-size: 16px;">
+                                        Get Custom Quote
                                     </div>
                                     <span class="price-note">
                                         @if($pkg->package_type === 'wedding_entry')
-                                            Total depends on flying hours (Base → Venue → Base)
+                                            Quote tailored to flying hours (Base → Venue → Base)
                                         @elseif($pkg->package_type === 'chardham_yatra')
-                                            Fixed ~{{ number_format((float) $pkg->total_flight_hours, 1) }} Total Flight Hours
+                                            Approx. {{ number_format((float) $pkg->total_flight_hours, 1) }} Total Flight Hours
                                         @else
-                                            Includes all applicable statutory taxes & fees
+                                            Custom quote based on aircraft &amp; route
                                         @endif
                                     </span>
                                 </div>
 
                                 <a href="{{ route('packages.show', $pkg->slug) }}" class="btn btn-primary btn-sm">
-                                    View & Book →
+                                    Get Custom Quote →
                                 </a>
                             </div>
                         </div>

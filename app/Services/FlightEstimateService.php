@@ -253,7 +253,7 @@ class FlightEstimateService
      * The suggested type has the fewest seats that still carry every passenger.
      *
      * @param  array<string, mixed>  $journey  aviation_service_id, stops, trip_type, departure_at, return_at, passengers, passenger_weight_kg, baggage_kg
-     * @return list<array{id:int,name:string,seat_capacity:int,max_range_km:?int,estimate:string,currency:string,aircraft_count:int,suggested:bool}>
+     * @return list<array{id:int,name:string,seat_capacity:int,max_range_km:?int,hourly_price:string,estimate:string,currency:string,aircraft_count:int,suggested:bool}>
      */
     public function availableTypes(array $journey): array
     {
@@ -267,8 +267,12 @@ class FlightEstimateService
             }
             $type = $aircraft->type;
             $total = $price['attributes']['total'];
-            $entry = $types[$type->id] ?? ['id' => $type->id, 'name' => $type->name, 'seat_capacity' => (int) ($type->seat_capacity ?? $aircraft->passenger_capacity), 'max_range_km' => $this->rangeKm($aircraft), 'estimate' => $total, 'currency' => $booking->currency, 'aircraft_count' => 0, 'suggested' => false];
+            $hourly = (string) $aircraft->hourly_price;
+            $entry = $types[$type->id] ?? ['id' => $type->id, 'name' => $type->name, 'seat_capacity' => (int) ($type->seat_capacity ?? $aircraft->passenger_capacity), 'max_range_km' => $this->rangeKm($aircraft), 'hourly_price' => $hourly, 'estimate' => $total, 'currency' => $booking->currency, 'aircraft_count' => 0, 'suggested' => false];
             $entry['aircraft_count']++;
+            if (FlightMoney::minor($hourly) < FlightMoney::minor($entry['hourly_price'])) {
+                $entry['hourly_price'] = $hourly;
+            }
             if (FlightMoney::minor($total) < FlightMoney::minor($entry['estimate'])) {
                 $entry['estimate'] = $total;
             }

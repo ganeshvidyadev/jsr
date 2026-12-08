@@ -112,8 +112,15 @@ class JsrBookingJourneyTest extends TestCase
 
         $two = $this->getJson(route('flights.available-types', $query(2)))->assertOk()->json('types');
         $this->assertSame(['Small Heli', 'Large Heli'], array_column($two, 'name'));
+        $this->assertSame('100000.00', $two[0]['hourly_price']);
         $this->assertTrue($two[0]['suggested']);
         $this->assertFalse($two[1]['suggested']);
+
+        $this->get(route('flights.create'))
+            ->assertOk()
+            ->assertSee('Starting ₹')
+            ->assertSee('/ hr')
+            ->assertSee('Indicative price only. Final quote after operator confirmation.');
 
         $six = $this->getJson(route('flights.available-types', $query(6)))->assertOk()->json('types');
         $this->assertSame(['Large Heli'], array_column($six, 'name'));

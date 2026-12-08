@@ -1,7 +1,7 @@
 @extends('public.flights.layout')
 @section('title', 'Your flight requests · JSR Aviation')
 @section('content')
-<div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px;">
+<div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 24px;">
     <div>
         <p class="eyebrow">Customer Portal</p>
         <h1 style="margin: 4px 0 0;">Your flight requests</h1>

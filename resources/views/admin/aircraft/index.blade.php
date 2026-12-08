@@ -15,6 +15,15 @@
         <div class="alert alert-success">{{ session('status') }}</div>
     @endif
 
+    @can('aircraft.manage')
+        @include('admin.partials.csv-import-card', [
+            'title' => 'Bulk Add / Update Aircraft Fleet via CSV',
+            'description' => 'Upload a CSV file to bulk create or update aircraft by registration_number (operator matched by operator_number, email, or company_name).',
+            'importRoute' => route('admin.aircraft.import'),
+            'sampleRoute' => route('admin.aircraft.import-sample'),
+        ])
+    @endcan
+
     <section class="card card-flush">
         <div class="table-scroll">
             <table>

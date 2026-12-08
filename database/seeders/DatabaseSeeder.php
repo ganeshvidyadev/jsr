@@ -25,5 +25,6 @@ class DatabaseSeeder extends Seeder
         $this->call(AviationServiceSeeder::class);
         $this->call(DelhiNcrOperatorSeeder::class);
         $this->call(DemoFleetSeeder::class);
+        $this->call(CommunicationTemplateSeeder::class);
     }
 }

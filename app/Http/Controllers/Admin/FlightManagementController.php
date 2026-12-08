@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Enums\BookingType;
 use App\Enums\FlightStatus;
+use App\Enums\OperatorUserRole;
 use App\Enums\UserRole;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\ConfigureFlightRequest;
@@ -42,7 +43,7 @@ class FlightManagementController extends Controller
         $bookings = JsrBooking::query()
             ->with('stops', 'service', 'package', 'aircraftType', 'aircraft.type', 'payment')
             ->when(! $canManageQuotations, fn ($query) => $query->where('booking_type', BookingType::Package))
-            ->when($user->isVendor() && ! $canManageQuotations, fn ($query) => $query->where('operator_id', $user->operator?->id ?? 0))
+            ->when($user->isVendor() && ! $canManageQuotations, fn ($query) => $query->where('operator_id', $user->effectiveOperatorId() ?? 0))
             ->when($filters['type'] ?? null, fn ($query, string $type) => $query->where('booking_type', $type))
             ->when($filters['status'] ?? null, fn ($query, string $status) => $query->where('status', $status))
             ->when($filters['search'] ?? null, fn ($query, string $search) => $query->where(fn ($inner) => $inner
@@ -71,9 +72,18 @@ class FlightManagementController extends Controller
         $quotation->load('service', 'stops', 'aircraftType', 'revisions.assignment.operator', 'assignments.operator', 'approvedRevision', 'payment');
         $events = DB::table('flight_events')->where('jsr_booking_id', $quotation->id)->orderBy('id')->get();
         $deliveries = DB::table('flight_deliveries')->where('jsr_booking_id', $quotation->id)->orderBy('id')->get();
-        $operators = Operator::query()->where('status', 'verified')->whereNotNull('user_id')->get();
+        $operators = Operator::query()
+            ->where('status', 'verified')
+            ->where(fn ($query) => $query->whereNotNull('user_id')->orWhereHas('users'))
+            ->get();
 
-        return view('admin.flights.show', compact('quotation', 'events', 'deliveries', 'operators'));
+        $quoteOperators = Operator::query()
+            ->where('status', 'verified')
+            ->with(['aircraft' => fn ($query) => $query->where('status', 'active')->with('type')])
+            ->orderBy('company_name')
+            ->get();
+
+        return view('admin.flights.show', compact('quotation', 'events', 'deliveries', 'operators', 'quoteOperators'));
     }
 
     public function previewEmail(Request $request, JsrBooking $quotation, int $delivery, FlightDeliveryService $emails): Response
@@ -175,13 +185,22 @@ class FlightManagementController extends Controller
             $user = User::query()->where('email', $data['email'])->first();
             if ($user) {
                 abort_unless($user->hasRole(UserRole::Operator->value), 422, 'Existing account must already have the operator role.');
-                abort_if(Operator::query()->where('user_id', $user->id)->where('id', '!=', $operator->id)->exists(), 422, 'This account belongs to another operator.');
+                abort_if($user->effectiveOperatorId() && $user->effectiveOperatorId() !== $operator->id, 422, 'This account belongs to another operator.');
+                $user->forceFill(['operator_id' => $operator->id, 'operator_role' => $user->operator_role ?? OperatorUserRole::Admin->value])->save();
             } else {
                 abort_if(empty($data['password']), 422, 'A password of at least 12 characters is required for a new operator account.');
-                $user = User::query()->create(['name' => $operator->contact_person, 'email' => $data['email'], 'password' => $data['password']]);
+                $user = User::query()->create([
+                    'name' => $operator->contact_person,
+                    'email' => $data['email'],
+                    'password' => $data['password'],
+                    'operator_id' => $operator->id,
+                    'operator_role' => OperatorUserRole::Admin->value,
+                ]);
                 $user->assignRole(UserRole::Operator->value);
             }
-            $operator->forceFill(['user_id' => $user->id])->save();
+            if (! $operator->user_id) {
+                $operator->forceFill(['user_id' => $user->id])->save();
+            }
             $workflow->audit(null, 'operator-account-linked', 'admin', 'Operator '.$operator->id.' to user '.$user->id);
         });
 
@@ -195,6 +214,35 @@ class FlightManagementController extends Controller
         $workflow->assign($quotation, Operator::query()->findOrFail($data['operator_id']));
 
         return back()->with('status', 'Operator assigned and review email queued.');
+    }
+
+    public function acceptOnBehalfOfOperator(Request $request, JsrBooking $quotation, FlightWorkflowService $workflow): RedirectResponse
+    {
+        $user = $request->user();
+        abort_unless(
+            $user && ($user->isSuperAdmin() || $user->isAdmin() || $user->isSales()) && $user->can('charter-requests.manage'),
+            403
+        );
+
+        $data = $request->validate([
+            'operator_id' => ['required', 'integer', 'exists:operators,id'],
+            'aircraft_id' => ['required', 'integer', 'exists:aircraft,id'],
+            'hourly_price' => ['required', 'decimal:0,2', 'gt:0', 'max:99999999'],
+            'flight_hours' => ['required', 'numeric', 'gt:0', 'max:1000'],
+            'ferry_hours' => ['required', 'numeric', 'between:0,1000'],
+            'availability_confirmed' => ['accepted'],
+            'valid_until' => ['required', 'date', 'after:now', 'before:'.$quotation->departure_at->toDateTimeString()],
+            'charges' => ['required', 'array:positioning,landing,airport_handling,ground_handling,crew,waiting,permission,brokerage,other,tax'],
+            'charges.*' => ['required', 'decimal:0,2', 'min:0', 'max:99999999'],
+            'notes' => ['nullable', 'string', 'max:5000'],
+        ]);
+
+        $operator = Operator::query()->findOrFail($data['operator_id']);
+        $actorRole = $user->isSuperAdmin() ? 'super-admin' : ($user->isAdmin() ? 'admin' : 'sales');
+
+        $workflow->reviewOnBehalf($quotation, $operator, $data, $actorRole);
+
+        return back()->with('status', 'Quotation accepted and updated on behalf of '.$operator->company_name.'. Customer approval email queued.');
     }
 
     public function cancel(Request $request, JsrBooking $quotation, FlightWorkflowService $workflow): RedirectResponse

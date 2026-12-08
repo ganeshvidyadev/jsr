@@ -3,18 +3,20 @@
 namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
+use App\Enums\OperatorUserRole;
 use App\Enums\UserRole;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Spatie\Permission\Traits\HasRoles;
 
-#[Fillable(['name', 'email', 'password'])]
+#[Fillable(['name', 'email', 'password', 'operator_id', 'operator_role'])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable
 {
@@ -31,6 +33,7 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'operator_role' => OperatorUserRole::class,
         ];
     }
 
@@ -42,6 +45,37 @@ class User extends Authenticatable
     public function operator(): HasOne
     {
         return $this->hasOne(Operator::class);
+    }
+
+    public function assignedOperator(): BelongsTo
+    {
+        return $this->belongsTo(Operator::class, 'operator_id');
+    }
+
+    public function effectiveOperator(): ?Operator
+    {
+        return $this->assignedOperator ?? $this->operator;
+    }
+
+    public function effectiveOperatorId(): ?int
+    {
+        return $this->operator_id ?? $this->operator?->id;
+    }
+
+    public function belongsToOperator(Operator|int $operator): bool
+    {
+        $operatorId = $operator instanceof Operator ? $operator->id : $operator;
+
+        if ($this->operator_id !== null && (int) $this->operator_id === (int) $operatorId) {
+            return true;
+        }
+
+        return (int) ($this->operator?->id ?? 0) === (int) $operatorId;
+    }
+
+    public function operatorRoleLabel(): ?string
+    {
+        return $this->operator_role?->label();
     }
 
     public function bookings(): HasMany

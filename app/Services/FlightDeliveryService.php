@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Enums\BookingMailEvent;
 use App\Enums\UserRole;
 use App\Models\FlightAssignment;
 use App\Models\JsrBooking;
@@ -13,14 +14,21 @@ use Throwable;
 
 class FlightDeliveryService
 {
-    public function customer(JsrBooking $quotation, string $subject, string $message, string $key): void
+    public function __construct(
+        private readonly ?CommunicationTemplateService $templates = null
+    ) {}
+
+    public function customer(JsrBooking $quotation, string $subject, string $message, string $key, ?BookingMailEvent $event = null): void
     {
-        $this->enqueue($quotation, $quotation->email, 'customer', $subject, $message, $key);
+        $this->enqueue($quotation, $quotation->email, 'customer', $subject, $message, $key, event: $event);
     }
 
-    public function operator(JsrBooking $quotation, FlightAssignment $assignment, string $subject, string $message, string $key): void
+    public function operator(JsrBooking $quotation, FlightAssignment $assignment, string $subject, string $message, string $key, ?BookingMailEvent $event = null): void
     {
-        $this->enqueue($quotation, $assignment->operator->email, 'operator', $subject, $message, $key, $assignment->id);
+        $this->enqueue($quotation, $assignment->operator->email, 'operator', $subject, $message, $key, $assignment->id, $event, [
+            'operator_name' => $assignment->operator->company_name,
+            'action_url' => $assignment->reviewUrl(),
+        ]);
     }
 
     public function administrators(JsrBooking $quotation, string $subject, string $message, string $key): void
@@ -34,12 +42,53 @@ class FlightDeliveryService
         }
     }
 
-    private function enqueue(JsrBooking $quotation, string $recipient, string $audience, string $subject, string $message, string $key, ?int $assignmentId = null): void
-    {
-        DB::table('flight_deliveries')->insertOrIgnore(['jsr_booking_id' => $quotation->id, 'flight_assignment_id' => $assignmentId, 'recipient' => $recipient, 'audience' => $audience, 'subject' => $subject, 'message' => $message, 'deduplication_key' => hash('sha256', $quotation->id.'|'.$recipient.'|'.$key), 'available_at' => now(), 'created_at' => now(), 'updated_at' => now()]);
+    /**
+     * @param  array<string, string|int|float|null>  $templateOverrides
+     */
+    private function enqueue(
+        JsrBooking $quotation,
+        string $recipient,
+        string $audience,
+        string $subject,
+        string $message,
+        string $key,
+        ?int $assignmentId = null,
+        ?BookingMailEvent $event = null,
+        array $templateOverrides = [],
+    ): void {
+        $templateKey = null;
+        $bodyHtml = null;
+
+        if ($event !== null) {
+            $templateService = $this->templates ?? app(CommunicationTemplateService::class);
+            $rendered = $templateService->renderSystemEvent($event, $quotation, [
+                'notes' => $message,
+                ...$templateOverrides,
+            ]);
+            if ($rendered !== null) {
+                $subject = $rendered['subject'];
+                $bodyHtml = $rendered['body_html'];
+                $templateKey = $event->value;
+            }
+        }
+
+        DB::table('flight_deliveries')->insertOrIgnore([
+            'jsr_booking_id' => $quotation->id,
+            'flight_assignment_id' => $assignmentId,
+            'recipient' => $recipient,
+            'audience' => $audience,
+            'template_key' => $templateKey,
+            'subject' => $subject,
+            'message' => $message,
+            'body_html' => $bodyHtml,
+            'deduplication_key' => hash('sha256', $quotation->id.'|'.$recipient.'|'.$key),
+            'available_at' => now(),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
     }
 
-    /** @return array{quotation:JsrBooking,delivery:stdClass,link:string} */
+    /** @return array{quotation:JsrBooking,delivery:stdClass,link:string,templateBodyHtml:?string} */
     public function viewData(stdClass $delivery): array
     {
         $quotation = JsrBooking::query()->with('service', 'stops', 'revisions.aircraft.type', 'approvedRevision.assignment.operator', 'payment')->findOrFail($delivery->jsr_booking_id);
@@ -49,8 +98,9 @@ class FlightDeliveryService
             'admin' => route('admin.flights.show', $quotation),
             default => $quotation->customerUrl(),
         };
+        $templateBodyHtml = $delivery->body_html ?? null;
 
-        return compact('quotation', 'delivery', 'link');
+        return compact('quotation', 'delivery', 'link', 'templateBodyHtml');
     }
 
     public function deliverPending(int $limit = 50): int

@@ -17,7 +17,7 @@
 <p class="small muted">Continue sends your request for operator approval. It does not collect payment.</p>
 @endif
 @if($quotation->status->value === 'CUSTOMER_APPROVAL_PENDING' && $revision->valid_until->isFuture())
-<section class="card"><h2>Ready to proceed?</h2><p>Your booking is not confirmed until payment succeeds and the operator receives and confirms the final booking request.</p>
+<section class="card" id="accept-booking"><h2>Ready to proceed?</h2><p>Your booking is not confirmed until payment succeeds and the operator receives and confirms the final booking request.</p>
 <form method="POST" action="{{ URL::temporarySignedRoute('flights.accept', $revision->valid_until, ['quotation' => $quotation]) }}">@csrf<input type="hidden" name="revision_id" value="{{ $revision->id }}"><button>Accept and Continue to Payment</button></form>
 <details><summary>Reject Quotation</summary><form method="POST" action="{{ URL::temporarySignedRoute('flights.reject', $revision->valid_until, ['quotation' => $quotation]) }}">@csrf<input type="hidden" name="revision_id" value="{{ $revision->id }}"><label for="reason">Reason</label><textarea name="reason" id="reason" required></textarea><div class="actions"><button class="secondary">Reject Quotation</button></div></form></details></section>
 @elseif($quotation->status->value === 'CUSTOMER_APPROVAL_PENDING')<p class="notice">This quotation has expired. Contact the booking team for a revised offer.</p>@endif

@@ -15,6 +15,15 @@
         <div class="alert alert-success">{{ session('status') }}</div>
     @endif
 
+    @can('operators.manage')
+        @include('admin.partials.csv-import-card', [
+            'title' => 'Bulk Add / Update Operators via CSV',
+            'description' => 'Upload a CSV file to bulk create or update operators (matches existing operators by operator_number or email).',
+            'importRoute' => route('admin.operators.import'),
+            'sampleRoute' => route('admin.operators.import-sample'),
+        ])
+    @endcan
+
     <section class="card card-flush">
         <form method="GET" class="filters filters-inline">
             <div style="flex: 1; min-width: 220px;">

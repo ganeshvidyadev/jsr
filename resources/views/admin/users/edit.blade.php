@@ -55,11 +55,21 @@
                         <select id="operator_id" name="operator_id">
                             <option value="">— Select Registered Vendor / Operator —</option>
                             @foreach($operators as $operator)
-                                <option value="{{ $operator->id }}" @selected(old('operator_id', $user->operator?->id) == $operator->id)>
+                                <option value="{{ $operator->id }}" @selected(old('operator_id', $user->effectiveOperatorId()) == $operator->id)>
                                     {{ $operator->company_name }} ({{ $operator->base_location ?: 'India' }})
                                 </option>
                             @endforeach
                         </select>
+                        <div style="margin-top: 12px;">
+                            <label for="operator_role">Operator User Type</label>
+                            <select id="operator_role" name="operator_role">
+                                @foreach(\App\Enums\OperatorUserRole::cases() as $opRole)
+                                    <option value="{{ $opRole->value }}" @selected(old('operator_role', $user->operator_role?->value ?? 'admin') === $opRole->value)>
+                                        {{ $opRole->label() }}
+                                    </option>
+                                @endforeach
+                            </select>
+                        </div>
                     </div>
 
                     <div style="margin-top: 10px;">
@@ -81,9 +91,8 @@
                 </div>
             @else
                 <p class="muted" style="font-size: 13px; margin: 4px 0 16px;">Set a new secure password for this user account (minimum 8 characters).</p>
-                <form method="POST" action="{{ route('admin.users.update-password', $user) }}">
+                <form method="POST" action="{{ route('admin.users.password', $user) }}">
                     @csrf
-                    @method('PATCH')
 
                     <div style="display: grid; gap: 16px;">
                         <div>

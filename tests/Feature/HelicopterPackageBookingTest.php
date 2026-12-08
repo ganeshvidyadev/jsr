@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Enums\FlightStatus;
+use App\Enums\OperatorStatus;
 use App\Enums\UserRole;
 use App\Mail\CustomerPackageBookingApprovedMail;
 use App\Mail\VendorPackageBookingConfirmedMail;
@@ -183,5 +184,31 @@ class HelicopterPackageBookingTest extends TestCase
         $ordersResponse->assertOk()
             ->assertSee($booking->booking_number)
             ->assertSee('Download Invoice (PDF)');
+    }
+
+    public function test_admin_package_create_and_edit_pages_load_active_operators(): void
+    {
+        $admin = $this->createUser(UserRole::Admin);
+        $verifiedOperator = Operator::factory()->create([
+            'company_name' => 'Skyline Verified Aviation',
+            'status' => OperatorStatus::Verified,
+        ]);
+        $inactiveOperator = Operator::factory()->create([
+            'company_name' => 'Grounded Inactive Aviation',
+            'status' => OperatorStatus::Inactive,
+        ]);
+        $package = HelicopterPackage::firstOrFail();
+
+        $this->actingAs($admin)
+            ->get(route('admin.packages.create'))
+            ->assertOk()
+            ->assertSee($verifiedOperator->company_name)
+            ->assertDontSee($inactiveOperator->company_name);
+
+        $this->actingAs($admin)
+            ->get(route('admin.packages.edit', $package))
+            ->assertOk()
+            ->assertSee($verifiedOperator->company_name)
+            ->assertDontSee($inactiveOperator->company_name);
     }
 }

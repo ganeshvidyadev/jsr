@@ -55,10 +55,14 @@
                                 <span class="badge {{ $badge }}">{{ $display }}</span>
                             </td>
                             <td>
-                                @if($user->operator)
-                                    <a href="{{ route('admin.operators.show', $user->operator) }}" style="font-weight: 600; color: var(--brand-primary);">
-                                        {{ $user->operator->company_name }}
+                                @php $linkedOperator = $user->effectiveOperator(); @endphp
+                                @if($linkedOperator)
+                                    <a href="{{ route('admin.operators.show', $linkedOperator) }}" style="font-weight: 600; color: var(--brand-primary);">
+                                        {{ $linkedOperator->company_name }}
                                     </a>
+                                    @if($user->operatorRoleLabel())
+                                        <div class="muted" style="font-size: 11px;">Type: {{ $user->operatorRoleLabel() }}</div>
+                                    @endif
                                 @else
                                     <span class="muted">—</span>
                                 @endif

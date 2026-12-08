@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Enums\OperatorUserRole;
 use App\Enums\UserRole;
 use App\Http\Controllers\Controller;
 use App\Models\Operator;
@@ -18,7 +19,7 @@ class UserController extends Controller
     public function index(Request $request): View
     {
         $users = User::query()
-            ->with(['roles', 'operator'])
+            ->with(['roles', 'operator', 'assignedOperator'])
             ->latest()
             ->paginate(25)->withQueryString();
 
@@ -45,6 +46,7 @@ class UserController extends Controller
                 UserRole::Operator->value,
             ])],
             'operator_id' => ['nullable', 'integer', 'exists:operators,id'],
+            'operator_role' => ['nullable', Rule::enum(OperatorUserRole::class)],
         ]);
 
         // Security check: Only Super Admin can create another Super Admin
@@ -52,16 +54,21 @@ class UserController extends Controller
             abort(403, 'Only Super Admin can create Super Admin accounts.');
         }
 
+        $isOperator = $validated['role'] === UserRole::Operator->value;
+        $operatorId = $isOperator && ! empty($validated['operator_id']) ? (int) $validated['operator_id'] : null;
+
         $user = User::query()->create([
             'name' => $validated['name'],
             'email' => $validated['email'],
             'password' => Hash::make($validated['password']),
+            'operator_id' => $operatorId,
+            'operator_role' => $isOperator ? ($validated['operator_role'] ?? OperatorUserRole::Admin->value) : null,
         ]);
 
         $user->assignRole($validated['role']);
 
-        if ($validated['role'] === UserRole::Operator->value && ! empty($validated['operator_id'])) {
-            Operator::query()->whereKey($validated['operator_id'])->update(['user_id' => $user->id]);
+        if ($operatorId) {
+            Operator::query()->whereKey($operatorId)->whereNull('user_id')->update(['user_id' => $user->id]);
         }
 
         return redirect()->route('admin.users.index')
@@ -87,6 +94,7 @@ class UserController extends Controller
                 UserRole::Operator->value,
             ])],
             'operator_id' => ['nullable', 'integer', 'exists:operators,id'],
+            'operator_role' => ['nullable', Rule::enum(OperatorUserRole::class)],
         ]);
 
         // Security check: Only Super Admin can assign or demote Super Admin
@@ -94,16 +102,23 @@ class UserController extends Controller
             abort(403, 'Only Super Admin can modify Super Admin accounts.');
         }
 
+        $isOperator = $validated['role'] === UserRole::Operator->value;
+        $operatorId = $isOperator && ! empty($validated['operator_id']) ? (int) $validated['operator_id'] : null;
+
         $user->update([
             'name' => $validated['name'],
             'email' => $validated['email'],
+            'operator_id' => $operatorId,
+            'operator_role' => $isOperator ? ($validated['operator_role'] ?? OperatorUserRole::Admin->value) : null,
         ]);
 
         $user->syncRoles([$validated['role']]);
 
-        if ($validated['role'] === UserRole::Operator->value && ! empty($validated['operator_id'])) {
+        if (! $isOperator || ($operatorId && Operator::query()->where('user_id', $user->id)->where('id', '!=', $operatorId)->exists())) {
             Operator::query()->where('user_id', $user->id)->update(['user_id' => null]);
-            Operator::query()->whereKey($validated['operator_id'])->update(['user_id' => $user->id]);
+        }
+        if ($operatorId) {
+            Operator::query()->whereKey($operatorId)->whereNull('user_id')->update(['user_id' => $user->id]);
         }
 
         return redirect()->route('admin.users.index')

@@ -127,4 +127,25 @@ class UserRoleManagementTest extends TestCase
         $aircraftResponse->assertRedirect();
         $this->assertDatabaseHas('aircraft', ['registration_number' => 'VT-JSR']);
     }
+
+    public function test_admin_user_edit_page_renders_and_updates_password_via_form_fields(): void
+    {
+        $superAdmin = $this->createUser(UserRole::SuperAdmin);
+        $sales = $this->createUser(UserRole::Sales);
+
+        $this->actingAs($superAdmin)
+            ->get(route('admin.users.edit', $sales))
+            ->assertOk()
+            ->assertSee(route('admin.users.password', $sales));
+
+        $response = $this->actingAs($superAdmin)->post(route('admin.users.password', $sales), [
+            'new_password' => 'UpdatedSecret123!',
+            'new_password_confirmation' => 'UpdatedSecret123!',
+        ]);
+
+        $response->assertRedirect(route('admin.users.index'))
+            ->assertSessionHas('status');
+
+        $this->assertTrue(\Hash::check('UpdatedSecret123!', $sales->fresh()->password));
+    }
 }

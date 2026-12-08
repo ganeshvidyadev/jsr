@@ -143,6 +143,95 @@
                     </table>
                 </div>
             </section>
+
+            <!-- Operator Portal Team Users Card -->
+            <section class="card" style="margin-top: 24px;">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+                    <div>
+                        <h2 style="margin: 0;">Operator Portal Users ({{ $operator->portalUsers()->count() }})</h2>
+                        <p class="muted" style="margin: 4px 0 0; font-size: 13px;">Add multiple portal users for this operator with Admin, Manager, or Sales Person roles.</p>
+                    </div>
+                </div>
+
+                @php $portalUsers = $operator->portalUsers(); @endphp
+                <div class="table-scroll" style="margin-top: 0;">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Name</th>
+                                <th>Email</th>
+                                <th>Operator User Type</th>
+                                <th style="text-align: right;">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @forelse($portalUsers as $opUser)
+                                <tr>
+                                    <td style="font-weight: 600;">{{ $opUser->name }}</td>
+                                    <td>{{ $opUser->email }}</td>
+                                    <td>
+                                        <form method="POST" action="{{ route('admin.operators.users.update', [$operator, $opUser]) }}" style="display: inline-flex; gap: 6px; align-items: center;">
+                                            @csrf
+                                            @method('PATCH')
+                                            <select name="operator_role" style="width: auto; padding: 4px 8px; font-size: 12.5px;">
+                                                @foreach(\App\Enums\OperatorUserRole::cases() as $opRole)
+                                                    <option value="{{ $opRole->value }}" @selected(($opUser->operator_role?->value ?? 'admin') === $opRole->value)>
+                                                        {{ $opRole->label() }}
+                                                    </option>
+                                                @endforeach
+                                            </select>
+                                            <button type="submit" class="button button-secondary button-sm">Save</button>
+                                        </form>
+                                    </td>
+                                    <td style="text-align: right;">
+                                        <form method="POST" action="{{ route('admin.operators.users.destroy', [$operator, $opUser]) }}" style="display: inline;" onsubmit="return confirm('Remove this user from {{ $operator->company_name }}?');">
+                                            @csrf
+                                            @method('DELETE')
+                                            <button type="submit" class="button button-danger button-sm">Remove</button>
+                                        </form>
+                                    </td>
+                                </tr>
+                            @empty
+                                <tr>
+                                    <td colspan="4" class="muted" style="text-align: center; padding: 20px;">No portal users linked yet.</td>
+                                </tr>
+                            @endforelse
+                        </tbody>
+                    </table>
+                </div>
+
+                @if(auth()->user()?->can('users.manage') || auth()->user()?->can('operators.manage'))
+                    <form method="POST" action="{{ route('admin.operators.users.store', $operator) }}" style="margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--border-light);">
+                        @csrf
+                        <h3 style="font-size: 14px; margin: 0 0 12px;">+ Add Operator Team User</h3>
+                        <div class="form-grid">
+                            <div>
+                                <label for="op_user_name">Full Name *</label>
+                                <input id="op_user_name" name="name" required placeholder="e.g. Vikram Singh">
+                            </div>
+                            <div>
+                                <label for="op_user_email">Email Address *</label>
+                                <input id="op_user_email" name="email" type="email" required placeholder="vikram@operator.com">
+                            </div>
+                            <div>
+                                <label for="op_user_password">Password *</label>
+                                <input id="op_user_password" name="password" type="password" required minlength="8" placeholder="Minimum 8 characters">
+                            </div>
+                            <div>
+                                <label for="op_user_role">Operator User Type *</label>
+                                <select id="op_user_role" name="operator_role" required>
+                                    @foreach(\App\Enums\OperatorUserRole::cases() as $opRole)
+                                        <option value="{{ $opRole->value }}">{{ $opRole->label() }}</option>
+                                    @endforeach
+                                </select>
+                            </div>
+                        </div>
+                        <div style="margin-top: 12px; display: flex; justify-content: flex-end;">
+                            <button type="submit" class="button button-sm">Add Operator User</button>
+                        </div>
+                    </form>
+                @endif
+            </section>
         </div>
 
         <!-- Right Column: Verification & History -->

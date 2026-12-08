@@ -53,7 +53,17 @@
                                 </option>
                             @endforeach
                         </select>
-                        <p class="muted" style="font-size: 12px; margin: 4px 0 0;">This vendor will only see flight requests assigned to their fleet.</p>
+                        <div style="margin-top: 12px;">
+                            <label for="operator_role">Operator User Type</label>
+                            <select id="operator_role" name="operator_role">
+                                @foreach(\App\Enums\OperatorUserRole::cases() as $opRole)
+                                    <option value="{{ $opRole->value }}" @selected(old('operator_role', 'admin') === $opRole->value)>
+                                        {{ $opRole->label() }}
+                                    </option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <p class="muted" style="font-size: 12px; margin: 4px 0 0;">Multiple users can belong to one operator with Admin, Manager, or Sales Person role.</p>
                     </div>
 
                     <div style="margin-top: 10px; display: flex; gap: 12px; align-items: center;">

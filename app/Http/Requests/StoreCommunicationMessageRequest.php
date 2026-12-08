@@ -5,10 +5,15 @@ namespace App\Http\Requests;
 use App\Enums\Permission;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class StoreCommunicationMessageRequest extends FormRequest
 {
     public const RecipientOperators = 'operators';
+
+    public const RecipientCustomers = 'customers';
+
+    public const RecipientUsers = 'users';
 
     public const RecipientCustom = 'custom';
 
@@ -39,15 +44,29 @@ class StoreCommunicationMessageRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'recipient_type' => ['required', 'in:'.self::RecipientOperators.','.self::RecipientCustom],
+            'recipient_type' => [
+                'required',
+                Rule::in([
+                    self::RecipientCustom,
+                    self::RecipientOperators,
+                    self::RecipientCustomers,
+                    self::RecipientUsers,
+                ]),
+            ],
             'recipients' => ['nullable', 'string', 'max:10000'],
             'recipient_emails' => ['exclude_unless:recipient_type,'.self::RecipientCustom, 'required', 'array', 'min:1', 'max:200'],
             'recipient_emails.*' => ['email:rfc', 'max:255'],
+            'user_roles' => ['nullable', 'array'],
+            'user_roles.*' => ['string', Rule::in(['super-admin', 'admin', 'sales', 'operations', 'accounts'])],
             'cc' => ['nullable', 'string', 'max:2000'],
             'cc_emails' => ['array', 'max:20'],
             'cc_emails.*' => ['email:rfc', 'max:255'],
+            'template_id' => ['nullable', 'integer', 'exists:communication_templates,id'],
+            'variables' => ['nullable', 'array'],
+            'variables.*' => ['nullable', 'string', 'max:2000'],
             'subject' => ['required', 'string', 'max:255'],
-            'body' => ['required', 'string', 'max:20000'],
+            'body' => ['required_without:body_html', 'nullable', 'string', 'max:20000'],
+            'body_html' => ['required_without:body', 'nullable', 'string', 'max:100000'],
             'reply_to_id' => ['nullable', 'integer', 'exists:communication_messages,id'],
         ];
     }
@@ -61,6 +80,8 @@ class StoreCommunicationMessageRequest extends FormRequest
             'recipient_emails.required' => 'Enter at least one email address.',
             'recipient_emails.*.email' => '":input" is not a valid email address.',
             'cc_emails.*.email' => 'Cc ":input" is not a valid email address.',
+            'body.required_without' => 'Enter an email message.',
+            'body_html.required_without' => 'Enter an email message.',
         ];
     }
 

@@ -1,5 +1,9 @@
 <!DOCTYPE html><html lang="en"><body style="font-family:Arial,sans-serif;color:#14243a;line-height:1.6">
-<h1>{{ $delivery->subject }}</h1><p>{{ $delivery->message }}</p><p><strong>Reference: {{ $quotation->reference }}</strong></p>
+<h1>{{ $delivery->subject }}</h1>
+@if(! empty($templateBodyHtml))
+<div style="margin-bottom:16px;padding:16px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;">{!! $templateBodyHtml !!}</div>
+@endif
+<p>{{ $delivery->message }}</p><p><strong>Reference: {{ $quotation->reference }}</strong></p>
 <p>{{ $quotation->service->name }} · {{ $quotation->routeLabel() }}</p>
 <p>Departure: {{ $quotation->departure_at->format('d M Y H:i') }} {{ config('app.timezone') }} · {{ $quotation->passengers }} passengers · {{ $quotation->baggage_kg }} kg baggage</p>
 @php($revision = $quotation->approvedRevision ?? $quotation->revisions->first())

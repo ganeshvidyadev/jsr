@@ -2,11 +2,14 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Enums\AircraftStatus;
+use App\Enums\OperatorStatus;
 use App\Http\Controllers\Controller;
 use App\Models\Aircraft;
 use App\Models\HelicopterPackage;
 use App\Models\Operator;
 use App\Services\MarginService;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -26,8 +29,8 @@ class HelicopterPackageController extends Controller
             ->with(['operator', 'aircraft.type'])
             ->latest();
 
-        if ($user->isVendor() && $user->operator_id) {
-            $query->where('operator_id', $user->operator_id);
+        if ($user->isVendor() && $user->effectiveOperatorId()) {
+            $query->where('operator_id', $user->effectiveOperatorId());
         }
 
         $packages = $query->paginate(15)->withQueryString();
@@ -41,10 +44,7 @@ class HelicopterPackageController extends Controller
 
     public function create(): View
     {
-        $operators = Operator::query()->where('is_active', true)->get();
-        $aircraft = Aircraft::query()->where('status', 'active')->with(['type', 'operator'])->get();
-
-        return view('admin.packages.create', compact('operators', 'aircraft'));
+        return view('admin.packages.create', $this->formOptions());
     }
 
     public function store(Request $request): RedirectResponse
@@ -65,8 +65,8 @@ class HelicopterPackageController extends Controller
         ]);
 
         $user = $request->user();
-        if ($user->isVendor() && $user->operator_id) {
-            $data['operator_id'] = $user->operator_id;
+        if ($user->isVendor() && $user->effectiveOperatorId()) {
+            $data['operator_id'] = $user->effectiveOperatorId();
         }
 
         $hourly = (float) $data['hourly_price'];
@@ -104,10 +104,31 @@ class HelicopterPackageController extends Controller
 
     public function edit(HelicopterPackage $package): View
     {
-        $operators = Operator::query()->where('is_active', true)->get();
-        $aircraft = Aircraft::query()->where('status', 'active')->with(['type', 'operator'])->get();
+        return view('admin.packages.edit', [
+            'package' => $package,
+            ...$this->formOptions(),
+        ]);
+    }
 
-        return view('admin.packages.edit', compact('package', 'operators', 'aircraft'));
+    /**
+     * @return array{operators: Collection<int, Operator>, aircraft: Collection<int, Aircraft>}
+     */
+    private function formOptions(): array
+    {
+        $operators = Operator::query()
+            ->whereNotIn('status', [OperatorStatus::Inactive->value, OperatorStatus::Suspended->value])
+            ->orderBy('company_name')
+            ->get();
+
+        $aircraft = Aircraft::query()
+            ->where('status', AircraftStatus::Active->value)
+            ->with(['type', 'operator'])
+            ->get();
+
+        return [
+            'operators' => $operators,
+            'aircraft' => $aircraft,
+        ];
     }
 
     public function update(Request $request, HelicopterPackage $package): RedirectResponse

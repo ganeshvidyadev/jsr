@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Enums\BookingMailEvent;
 use App\Enums\FlightStatus;
 use App\Models\FlightPayment;
 use App\Models\JsrBooking;
@@ -182,7 +183,7 @@ class FlightPaymentService
         $assignment->update(['expires_at' => $quotation->departure_at->copy()->addDays(2)]);
         $this->deliveries->operator($quotation, $assignment, 'Paid booking request '.$quotation->booking_number, 'Payment is verified. Review site permissions and provide final operational confirmation and reporting instructions.', 'paid');
         $this->deliveries->administrators($quotation, 'Payment verified; operational confirmation pending', $quotation->booking_number, 'paid');
-        $this->deliveries->customer($quotation, 'Payment received for '.$quotation->booking_number, 'Your payment receipt is available. Booking is awaiting final operational confirmation; it is not yet confirmed.', 'paid');
+        $this->deliveries->customer($quotation, 'Payment received for '.$quotation->booking_number, 'Your payment receipt is available. Booking confirmation number: '.$quotation->booking_number.'.', 'paid', BookingMailEvent::PaymentConfirmedFinal);
     }
 
     public function refund(JsrBooking $quotation, string $reason): void

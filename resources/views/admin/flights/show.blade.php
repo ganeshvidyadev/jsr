@@ -142,6 +142,112 @@
         @endif
     </section>
 
+    @if((auth()->user()->isSuperAdmin() || auth()->user()->isAdmin() || auth()->user()->isSales()) && in_array($quotation->status->value, ['OPERATOR_APPROVAL_PENDING', 'OPERATOR_REJECTED', 'CUSTOMER_APPROVAL_PENDING']))
+        @php
+            $baseRevision = $quotation->approvedRevision ?? $quotation->revisions->last();
+            $defaultOperatorId = old('operator_id', $quotation->operator_id ?? $quotation->assignments->first()?->operator_id ?? $quoteOperators->first()?->id);
+            $defaultValidUntil = old('valid_until', now()->addDay()->min($quotation->departure_at->copy()->subHour())->format('Y-m-d\TH:i'));
+            $operatorAircraftMap = $quoteOperators->mapWithKeys(fn ($op) => [
+                $op->id => $op->aircraft->map(fn ($ac) => [
+                    'id' => $ac->id,
+                    'label' => ($ac->type?->name ?? 'Helicopter').' · '.$ac->registration_number,
+                ])->values(),
+            ]);
+        @endphp
+        <section class="card" style="border-left: 4px solid var(--brand-primary);">
+            <h2>Accept &amp; Update Quotation on Behalf of Operator</h2>
+            <p class="muted">When an operator confirms availability or sends updated charges by email instead of the portal, Admin, Super Admin, or Sales Person can submit and approve the final quotation here.</p>
+
+            <form method="POST" action="{{ route('admin.flights.operator-quote', $quotation) }}" style="margin-top: 16px;">
+                @csrf
+                <div class="form-grid">
+                    <div>
+                        <label for="behalf_operator_id">Operator *</label>
+                        <select id="behalf_operator_id" name="operator_id" required>
+                            @foreach($quoteOperators as $op)
+                                <option value="{{ $op->id }}" @selected((int) $defaultOperatorId === $op->id)>{{ $op->company_name }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+
+                    <div>
+                        <label for="behalf_aircraft_id">Helicopter *</label>
+                        <select id="behalf_aircraft_id" name="aircraft_id" required>
+                            @foreach(($operatorAircraftMap[$defaultOperatorId] ?? collect()) as $ac)
+                                <option value="{{ $ac['id'] }}" @selected((int) old('aircraft_id', $baseRevision?->aircraft_id) === $ac['id'])>{{ $ac['label'] }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+
+                    <div>
+                        <label for="behalf_hourly_price">Hourly Price ({{ $quotation->currency }}) *</label>
+                        <input id="behalf_hourly_price" name="hourly_price" type="number" step="0.01" min="1" required value="{{ old('hourly_price', $baseRevision?->hourly_price) }}">
+                    </div>
+
+                    <div>
+                        <label for="behalf_flight_hours">Journey Flying Hours *</label>
+                        <input id="behalf_flight_hours" name="flight_hours" type="number" step="0.0001" min="0.1" required value="{{ old('flight_hours', $baseRevision?->flight_hours) }}">
+                    </div>
+
+                    <div>
+                        <label for="behalf_ferry_hours">Ferry / Positioning Hours *</label>
+                        <input id="behalf_ferry_hours" name="ferry_hours" type="number" step="0.0001" min="0" required value="{{ old('ferry_hours', $baseRevision?->ferry_hours ?? 0) }}">
+                    </div>
+
+                    <div>
+                        <label for="behalf_valid_until">Quotation Valid Until *</label>
+                        <input id="behalf_valid_until" name="valid_until" type="datetime-local" required value="{{ $defaultValidUntil }}">
+                    </div>
+
+                    @if($baseRevision)
+                        @foreach($baseRevision->charges() as $charge)
+                            @continue($charge->code === 'flying')
+                            <div>
+                                <label for="behalf_charge_{{ $charge->code }}">{{ $charge->label }} ({{ $quotation->currency }})</label>
+                                <input id="behalf_charge_{{ $charge->code }}" name="charges[{{ $charge->code }}]" type="number" step="0.01" min="0" required value="{{ old('charges.'.$charge->code, $charge->amount) }}">
+                            </div>
+                        @endforeach
+                    @endif
+
+                    <div class="full-width">
+                        <label for="behalf_notes">Notes / Operator Email Confirmation Reference</label>
+                        <textarea id="behalf_notes" name="notes" rows="2" placeholder="e.g. Operator confirmed availability &amp; pricing via email reply.">{{ old('notes') }}</textarea>
+                    </div>
+
+                    <div class="full-width">
+                        <label style="display: inline-flex; align-items: center; gap: 8px; cursor: pointer;">
+                            <input type="checkbox" name="availability_confirmed" value="1" required @checked(old('availability_confirmed', true)) style="width: auto;">
+                            <span>Confirm helicopter availability &amp; send updated quotation to customer</span>
+                        </label>
+                    </div>
+                </div>
+
+                <div style="margin-top: 14px; display: flex; justify-content: flex-end;">
+                    <button class="button" type="submit">Approve &amp; Send Updated Quotation to Customer</button>
+                </div>
+            </form>
+        </section>
+
+        <script>
+            (() => {
+                const opSelect = document.getElementById('behalf_operator_id');
+                const acSelect = document.getElementById('behalf_aircraft_id');
+                if (!opSelect || !acSelect) return;
+                const map = @json($operatorAircraftMap);
+                opSelect.addEventListener('change', () => {
+                    const list = map[opSelect.value] || [];
+                    acSelect.innerHTML = '';
+                    list.forEach((item) => {
+                        const opt = document.createElement('option');
+                        opt.value = item.id;
+                        opt.textContent = item.label;
+                        acSelect.appendChild(opt);
+                    });
+                });
+            })();
+        </script>
+    @endif
+
     <!-- Preserved Quotation Revisions -->
     <section class="card">
         <h2>Preserved quotation revisions</h2>

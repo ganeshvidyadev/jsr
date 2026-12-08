@@ -2,10 +2,12 @@
 
 namespace App\Http\Controllers\Public;
 
+use App\Enums\BookingMailEvent;
 use App\Enums\BookingType;
 use App\Enums\CustomerType;
 use App\Enums\FlightStatus;
 use App\Http\Controllers\Controller;
+use App\Mail\TemplatedBookingMail;
 use App\Mail\VendorPackageBookingConfirmedMail;
 use App\Mail\VendorPackageBookingRequestedMail;
 use App\Models\Aircraft;
@@ -14,6 +16,7 @@ use App\Models\HelicopterPackage;
 use App\Models\JsrBooking;
 use App\Models\Operator;
 use App\Models\User;
+use App\Services\CommunicationTemplateService;
 use App\Services\MarginService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -191,6 +194,9 @@ class PackageController extends Controller
             // Mail delivery fallback in dev/test
         }
 
+        // Send confirmation mail to Customer
+        $this->sendCustomerTemplateMail($booking, BookingMailEvent::CustomerConfirmation);
+
         // If user wasn't logged in, log them in so they can see their portal immediately
         if (! auth()->check()) {
             auth()->login($user);
@@ -229,7 +235,26 @@ class PackageController extends Controller
             // Mail fallback
         }
 
+        // Send final confirmed booking email with confirmation number to customer
+        $this->sendCustomerTemplateMail($booking, BookingMailEvent::PaymentConfirmedFinal);
+
         return redirect()->route('customer.orders.index')
             ->with('status', 'Payment successful! Booking confirmed and slot locked. You can now download your official Tax Invoice.');
+    }
+
+    private function sendCustomerTemplateMail(JsrBooking $booking, BookingMailEvent $event): void
+    {
+        try {
+            $rendered = app(CommunicationTemplateService::class)->renderSystemEvent($event, $booking);
+            if ($rendered !== null && $booking->email) {
+                Mail::to($booking->email)->send(new TemplatedBookingMail(
+                    $booking,
+                    $rendered['subject'],
+                    $rendered['body_html']
+                ));
+            }
+        } catch (\Throwable) {
+            // Mail delivery fallback in dev/test
+        }
     }
 }

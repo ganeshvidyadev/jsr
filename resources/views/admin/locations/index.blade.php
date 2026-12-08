@@ -15,6 +15,15 @@
         <div class="alert alert-success" role="status">{{ session('status') }}</div>
     @endif
 
+    @can('locations.manage')
+        @include('admin.partials.csv-import-card', [
+            'title' => 'Bulk Add / Update Helipads & Airports via CSV',
+            'description' => 'Upload a CSV file to bulk create or update airports, helipads, and private landing sites (matched by code or name + city).',
+            'importRoute' => route('admin.locations.import'),
+            'sampleRoute' => route('admin.locations.import-sample'),
+        ])
+    @endcan
+
     <section class="card card-flush">
         <form method="GET" class="filters filters-inline">
             <div style="flex: 1; min-width: 240px;">

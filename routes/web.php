@@ -3,6 +3,7 @@
 use App\Enums\Permission;
 use App\Http\Controllers\Admin\AircraftController;
 use App\Http\Controllers\Admin\CommunicationController;
+use App\Http\Controllers\Admin\CommunicationTemplateController;
 use App\Http\Controllers\Admin\CustomerController;
 use App\Http\Controllers\Admin\FlightManagementController;
 use App\Http\Controllers\Admin\HelicopterPackageController as AdminPackageController;
@@ -64,6 +65,7 @@ Route::middleware('auth')->group(function (): void {
     foreach (['assign', 'cancel', 'refund', 'reconcile', 'resend'] as $action) {
         Route::post('/admin/flight-requests/{quotation}/'.$action, [FlightManagementController::class, $action])->name('admin.flights.'.$action);
     }
+    Route::post('/admin/flight-requests/{quotation}/operator-quote', [FlightManagementController::class, 'acceptOnBehalfOfOperator'])->name('admin.flights.operator-quote');
 });
 
 $websiteHome = function () {
@@ -165,21 +167,43 @@ Route::middleware('auth')->group(function (): void {
     Route::post('/admin/users/{user}/password', [UserController::class, 'changePassword'])->name('admin.users.password');
     Route::delete('/admin/users/{user}', [UserController::class, 'destroy'])->name('admin.users.destroy');
 
+    Route::post('/admin/operators/import', [OperatorController::class, 'import'])->name('admin.operators.import');
+    Route::get('/admin/operators/import/sample', [OperatorController::class, 'importSample'])->name('admin.operators.import-sample');
     Route::resource('/admin/operators', OperatorController::class)->names('admin.operators');
     Route::resource('/admin/customers', CustomerController::class)->names('admin.customers');
+    Route::post('/admin/locations/import', [LocationController::class, 'import'])->name('admin.locations.import');
+    Route::get('/admin/locations/import/sample', [LocationController::class, 'importSample'])->name('admin.locations.import-sample');
     Route::resource('/admin/locations', LocationController::class)->names('admin.locations');
+    Route::post('/admin/operators/{operator}/users', [OperatorController::class, 'storeUser'])->name('admin.operators.users.store');
+    Route::patch('/admin/operators/{operator}/users/{user}', [OperatorController::class, 'updateUserRole'])->name('admin.operators.users.update');
+    Route::delete('/admin/operators/{operator}/users/{user}', [OperatorController::class, 'destroyUser'])->name('admin.operators.users.destroy');
     Route::patch('/admin/operators/{operator}/verify', [OperatorController::class, 'verify'])->name('admin.operators.verify');
+    Route::post('/admin/aircraft/import', [AircraftController::class, 'import'])->name('admin.aircraft.import');
+    Route::get('/admin/aircraft/import/sample', [AircraftController::class, 'importSample'])->name('admin.aircraft.import-sample');
     Route::resource('/admin/aircraft', AircraftController::class)->names('admin.aircraft');
 
-    // Admin Communication (email inbox, sent mail, bulk mail to operators)
-    Route::prefix('admin/communications')->name('admin.communications.')->controller(CommunicationController::class)->group(function (): void {
-        Route::get('/', 'inbox')->name('inbox');
-        Route::get('/sent', 'sent')->name('sent');
-        Route::get('/compose', 'create')->name('create');
-        Route::post('/', 'store')->middleware('throttle:20,1')->name('store');
-        Route::post('/sync', 'sync')->middleware('throttle:6,1')->name('sync');
-        Route::get('/{message}', 'show')->whereNumber('message')->name('show');
-        Route::post('/{message}/read', 'toggleRead')->whereNumber('message')->name('toggle-read');
-        Route::post('/{message}/retry', 'retry')->whereNumber('message')->name('retry');
+    // Admin Communication (email inbox, sent mail, templates, workflows, bulk mail)
+    Route::prefix('admin/communications')->name('admin.communications.')->group(function (): void {
+        Route::controller(CommunicationController::class)->group(function (): void {
+            Route::get('/', 'inbox')->name('inbox');
+            Route::get('/sent', 'sent')->name('sent');
+            Route::get('/compose', 'create')->name('create');
+            Route::post('/', 'store')->middleware('throttle:20,1')->name('store');
+            Route::post('/sync', 'sync')->middleware('throttle:6,1')->name('sync');
+            Route::post('/run-reminders', 'runReminders')->name('run-reminders');
+            Route::get('/{message}', 'show')->whereNumber('message')->name('show');
+            Route::post('/{message}/read', 'toggleRead')->whereNumber('message')->name('toggle-read');
+            Route::post('/{message}/retry', 'retry')->whereNumber('message')->name('retry');
+        });
+
+        Route::controller(CommunicationTemplateController::class)->group(function (): void {
+            Route::get('/workflows', 'workflows')->name('workflows');
+            Route::get('/templates', 'index')->name('templates.index');
+            Route::get('/templates/create', 'create')->name('templates.create');
+            Route::post('/templates', 'store')->name('templates.store');
+            Route::get('/templates/{template}/edit', 'edit')->name('templates.edit');
+            Route::put('/templates/{template}', 'update')->name('templates.update');
+            Route::delete('/templates/{template}', 'destroy')->name('templates.destroy');
+        });
     });
 });

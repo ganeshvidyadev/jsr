@@ -20,7 +20,7 @@ class FlightReviewController extends Controller
 {
     private function authorizeAssignment(FlightAssignment $assignment): void
     {
-        abort_unless(auth()->user()?->hasRole(UserRole::Operator->value) && $assignment->operator->user_id === auth()->id(), 403);
+        abort_unless(auth()->user()?->hasRole(UserRole::Operator->value) && auth()->user()->belongsToOperator($assignment->operator_id), 403);
         abort_if($assignment->expires_at->isPast(), 410, 'This operator assignment link has expired.');
     }
 
@@ -28,7 +28,15 @@ class FlightReviewController extends Controller
     {
         abort_unless($request->user()->hasRole(UserRole::Operator->value), 403);
 
-        return view('public.flights.operator-index', ['assignments' => FlightAssignment::query()->whereHas('operator', fn ($query) => $query->where('user_id', $request->user()->id))->with('quotation.stops')->latest()->paginate(20)]);
+        $operatorId = $request->user()->effectiveOperatorId();
+
+        return view('public.flights.operator-index', [
+            'assignments' => FlightAssignment::query()
+                ->where('operator_id', $operatorId ?? 0)
+                ->with('quotation.stops')
+                ->latest()
+                ->paginate(20),
+        ]);
     }
 
     public function show(FlightAssignment $assignment, FlightEstimateService $estimates): View

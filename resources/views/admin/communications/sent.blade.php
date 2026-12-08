@@ -48,8 +48,12 @@
                         @foreach($messages as $message)
                             <tr>
                                 <td>
-                                    <a href="{{ route('admin.communications.show', $message) }}" class="mail-link">{{ $message->operator?->company_name ?? $message->recipientList() }}</a>
-                                    @if($message->operator)<div class="muted small">{{ $message->recipientList() }}</div>@endif
+                                    <a href="{{ route('admin.communications.show', $message) }}" class="mail-link">
+                                        {{ $message->operator?->company_name ?? ($message->customer ? trim($message->customer->first_name.' '.$message->customer->last_name) : null) ?? $message->recipientList() }}
+                                    </a>
+                                    @if($message->operator || $message->customer)
+                                        <div class="muted small">{{ $message->recipientList() }}</div>
+                                    @endif
                                 </td>
                                 <td>
                                     <a href="{{ route('admin.communications.show', $message) }}" class="mail-link">{{ $message->subject }}</a>

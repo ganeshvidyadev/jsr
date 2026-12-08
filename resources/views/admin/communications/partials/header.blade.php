@@ -23,6 +23,8 @@
     </a>
     <a href="{{ route('admin.communications.sent') }}" class="tab {{ request()->routeIs('admin.communications.sent') ? 'active' : '' }}">Sent</a>
     <a href="{{ route('admin.communications.create') }}" class="tab {{ request()->routeIs('admin.communications.create') ? 'active' : '' }}">Compose</a>
+    <a href="{{ route('admin.communications.templates.index') }}" class="tab {{ request()->routeIs('admin.communications.templates.*') ? 'active' : '' }}">Templates</a>
+    <a href="{{ route('admin.communications.workflows') }}" class="tab {{ request()->routeIs('admin.communications.workflows') ? 'active' : '' }}">Booking Workflows</a>
 </nav>
 
 @if(session('status'))

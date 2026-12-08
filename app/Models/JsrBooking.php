@@ -29,6 +29,7 @@ use Illuminate\Support\Facades\URL;
     'flight_hours', 'hourly_rate', 'base_amount', 'margin_amount', 'tax_amount', 'total_amount', 'currency',
     'status', 'payment_status', 'payment_reference', 'paid_at', 'approved_revision_id', 'permission_required',
     'booking_number', 'invoice_number', 'instructions', 'company_snapshot', 'confirmed_at',
+    'reminder_24h_sent_at', 'reminder_2h_sent_at',
     'customer_notes', 'vendor_notes', 'submitted_at', 'pickup', 'dropoff',
 ])]
 class JsrBooking extends Model
@@ -62,6 +63,8 @@ class JsrBooking extends Model
             'submitted_at' => 'datetime',
             'paid_at' => 'datetime',
             'confirmed_at' => 'datetime',
+            'reminder_24h_sent_at' => 'datetime',
+            'reminder_2h_sent_at' => 'datetime',
             'instructions' => 'array',
             'company_snapshot' => 'array',
             'permission_required' => 'boolean',

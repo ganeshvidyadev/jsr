@@ -76,7 +76,7 @@ class PackageBookingManagementController extends Controller
     {
         abort_unless($booking->isPackage(), 404);
         abort_unless($user->isVendor() || $user->isAdmin() || $user->isSuperAdmin() || $user->isSales(), 403);
-        if ($user->isVendor() && $booking->operator_id !== $user->operator?->id) {
+        if ($user->isVendor() && $booking->operator_id !== $user->effectiveOperatorId()) {
             abort(403, 'Unauthorized to manage this operator booking.');
         }
     }

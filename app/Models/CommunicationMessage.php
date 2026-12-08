@@ -15,9 +15,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * An email received into the shared mailbox or sent from the admin communication module.
  */
 #[Fillable([
-    'direction', 'message_uid', 'message_id', 'from_email', 'from_name', 'to', 'cc', 'subject',
+    'direction', 'recipient_type', 'message_uid', 'message_id', 'from_email', 'from_name', 'to', 'cc', 'subject',
     'body_html', 'body_text', 'is_read', 'status', 'error', 'batch_id', 'sent_by_user_id',
-    'operator_id', 'reply_to_id', 'sent_at', 'received_at',
+    'operator_id', 'customer_id', 'reply_to_id', 'communication_template_id', 'sent_at', 'received_at',
 ])]
 class CommunicationMessage extends Model
 {
@@ -62,6 +62,16 @@ class CommunicationMessage extends Model
     public function operator(): BelongsTo
     {
         return $this->belongsTo(Operator::class);
+    }
+
+    public function customer(): BelongsTo
+    {
+        return $this->belongsTo(Customer::class);
+    }
+
+    public function template(): BelongsTo
+    {
+        return $this->belongsTo(CommunicationTemplate::class, 'communication_template_id');
     }
 
     public function replyTo(): BelongsTo

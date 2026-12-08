@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Enums\BookingMailEvent;
 use App\Enums\BookingType;
 use App\Enums\CustomerType;
 use App\Enums\FlightStatus;
@@ -110,12 +111,12 @@ class FlightWorkflowService
                 } catch (ValidationException) {
                     continue;
                 }
-                if ($candidate->operator->user_id !== null) {
+                if ($candidate->operator->hasPortalAccount()) {
                     $this->assign($quotation, $candidate->operator);
                 }
             }
             $this->deliveries->administrators($quotation, 'Operator approval requested', $quotation->assignments()->exists() ? 'Eligible operators have been assigned.' : 'No eligible operator with a portal account matched. Assign an operator from administration.', 'submitted');
-            $this->deliveries->customer($quotation, 'Operator approval pending', 'Your estimate has been submitted. No payment is due until an operator approves a final quotation.', 'submitted');
+            $this->deliveries->customer($quotation, 'Operator approval pending', 'Your estimate has been submitted. No payment is due until an operator approves a final quotation.', 'submitted', BookingMailEvent::CustomerConfirmation);
         }, 3);
     }
 
@@ -124,7 +125,7 @@ class FlightWorkflowService
         return DB::transaction(function () use ($quotation, $operator): FlightAssignment {
             $quotation = JsrBooking::query()->lockForUpdate()->findOrFail($quotation->id);
             $this->requireStatus($quotation, [FlightStatus::OperatorApprovalPending, FlightStatus::OperatorRejected]);
-            if ($operator->status->value !== 'verified' || ! $operator->user_id) {
+            if ($operator->status->value !== 'verified' || ! $operator->hasPortalAccount()) {
                 throw ValidationException::withMessages(['operator_id' => 'Choose a verified operator with an assigned portal account.']);
             }
             $eligible = false;
@@ -143,7 +144,7 @@ class FlightWorkflowService
             $assignment = $quotation->assignments()->firstOrCreate(['operator_id' => $operator->id], ['expires_at' => $quotation->departure_at->copy()->min(now()->addDays(7)), 'status' => 'pending']);
             if ($assignment->wasRecentlyCreated || $assignment->status === 'rejected' || $assignment->expires_at->isPast()) {
                 $assignment->update(['status' => 'pending', 'expires_at' => $quotation->departure_at->copy()->min(now()->addDays(7))]);
-                $this->deliveries->operator($quotation, $assignment, 'Review helicopter request '.$quotation->reference, 'Review availability, prices and landing permissions before approving.', 'assignment-'.$assignment->id.'-'.now()->format('Uu'));
+                $this->deliveries->operator($quotation, $assignment, 'Review helicopter request '.$quotation->reference, 'Review availability, prices and landing permissions before approving.', 'assignment-'.$assignment->id.'-'.now()->format('Uu'), BookingMailEvent::BookingRequestOperator);
                 $this->audit($quotation, 'operator-assigned', 'admin', 'Operator '.$operator->id);
             }
             if ($quotation->status === FlightStatus::OperatorRejected) {
@@ -154,10 +155,47 @@ class FlightWorkflowService
         }, 3);
     }
 
-    /** @param array<string,mixed> $data */
-    public function review(FlightAssignment $assignment, array $data): ?FlightRevision
+    /**
+     * Allow Admin, Super Admin, or Sales to accept/update a quotation on behalf of an operator
+     * (e.g., when the operator replies via email instead of updating the portal).
+     *
+     * @param  array<string,mixed>  $data
+     */
+    public function reviewOnBehalf(JsrBooking $quotation, Operator $operator, array $data, string $actorRole): FlightRevision
     {
-        return DB::transaction(function () use ($assignment, $data): ?FlightRevision {
+        $assignment = DB::transaction(function () use ($quotation, $operator): FlightAssignment {
+            $quotation = JsrBooking::query()->lockForUpdate()->findOrFail($quotation->id);
+            $this->requireStatus($quotation, [FlightStatus::OperatorApprovalPending, FlightStatus::OperatorRejected, FlightStatus::CustomerApprovalPending]);
+
+            $assignment = $quotation->assignments()->firstOrCreate(
+                ['operator_id' => $operator->id],
+                ['expires_at' => $quotation->departure_at->copy()->min(now()->addDays(7)), 'status' => 'pending']
+            );
+
+            if ($assignment->expires_at->isPast() || $assignment->status === 'rejected') {
+                $assignment->update([
+                    'status' => 'pending',
+                    'expires_at' => $quotation->departure_at->copy()->min(now()->addDays(7)),
+                ]);
+            }
+
+            if ($quotation->status === FlightStatus::OperatorRejected) {
+                $this->transition($quotation, FlightStatus::OperatorApprovalPending, 'admin', 'Reopened for on-behalf operator quotation');
+            }
+
+            return $assignment;
+        }, 3);
+
+        $revision = $this->review($assignment, [...$data, 'decision' => 'approve'], $actorRole);
+        abort_unless($revision instanceof FlightRevision, 422, 'Unable to record operator quotation.');
+
+        return $revision;
+    }
+
+    /** @param array<string,mixed> $data */
+    public function review(FlightAssignment $assignment, array $data, string $actorRole = 'operator'): ?FlightRevision
+    {
+        return DB::transaction(function () use ($assignment, $data, $actorRole): ?FlightRevision {
             $quotation = JsrBooking::query()->lockForUpdate()->findOrFail($assignment->jsr_booking_id);
             $assignment = FlightAssignment::query()->lockForUpdate()->findOrFail($assignment->id);
             $this->requireStatus($quotation, [FlightStatus::OperatorApprovalPending, FlightStatus::CustomerApprovalPending]);
@@ -169,15 +207,19 @@ class FlightWorkflowService
                     throw ValidationException::withMessages(['decision' => 'An approved offer must be cancelled by administration.']);
                 }
                 $assignment->update(['status' => 'rejected', 'rejection_reason' => $data['notes']]);
-                $this->audit($quotation, 'operator-rejected', 'operator', $data['notes']);
+                $this->audit($quotation, 'operator-rejected', $actorRole, $data['notes']);
                 if (! $quotation->assignments()->where('status', 'pending')->exists()) {
-                    $this->transition($quotation, FlightStatus::OperatorRejected, 'operator', $data['notes']);
+                    $this->transition($quotation, FlightStatus::OperatorRejected, $actorRole, $data['notes']);
                 }
                 $this->deliveries->administrators($quotation, 'Operator rejected '.$quotation->reference, $data['notes'], 'rejection-'.$assignment->id);
 
                 return null;
             }
-            $aircraft = Aircraft::query()->where('operator_id', $assignment->operator_id)->where('aircraft_type_id', $quotation->aircraft_type_id)->findOrFail($data['aircraft_id']);
+            $aircraftQuery = Aircraft::query()->where('operator_id', $assignment->operator_id);
+            if ($actorRole === 'operator') {
+                $aircraftQuery->where('aircraft_type_id', $quotation->aircraft_type_id);
+            }
+            $aircraft = $aircraftQuery->findOrFail($data['aircraft_id']);
             $price = $this->estimates->calculate($quotation, $aircraft);
             $hours = (float) $data['flight_hours'];
             $billable = max($hours, (float) $aircraft->minimum_hours);
@@ -194,9 +236,12 @@ class FlightWorkflowService
             $quotation->update(['approved_revision_id' => $revision->id, 'aircraft_id' => $aircraft->id, 'operator_id' => $assignment->operator_id, 'total_amount' => $revision->total, 'hourly_rate' => $revision->hourly_price, 'flight_hours' => round($billable, 2)]);
             $assignment->update(['status' => 'approved']);
             $quotation->assignments()->where('id', '!=', $assignment->id)->where('status', 'pending')->update(['status' => 'closed']);
-            $this->transition($quotation, FlightStatus::OperatorApproved, 'operator', 'Final quotation revision '.$revision->number.' approved; availability confirmed');
+            $reason = $actorRole === 'operator'
+                ? 'Final quotation revision '.$revision->number.' approved; availability confirmed'
+                : 'Final quotation revision '.$revision->number.' approved by '.$actorRole.' on behalf of operator';
+            $this->transition($quotation, FlightStatus::OperatorApproved, $actorRole, $reason);
             $this->transition($quotation, FlightStatus::CustomerApprovalPending, 'system', 'Approved quotation awaiting customer decision');
-            $this->deliveries->customer($quotation, 'Your approved helicopter quotation', 'Review the price changes and validity deadline. Your booking is not confirmed until payment succeeds and the operator receives and confirms the final booking request.', 'revision-'.$revision->id);
+            $this->deliveries->customer($quotation, 'Your approved helicopter quotation', 'Review the price changes and validity deadline. Your booking is not confirmed until payment succeeds and the operator receives and confirms the final booking request.', 'revision-'.$revision->id, BookingMailEvent::QuotationApprovedContinue);
 
             return $revision;
         }, 3);
@@ -242,7 +287,7 @@ class FlightWorkflowService
             }
             $quotation->update(['instructions' => [...$instructions, 'reserved_from' => $start->toIso8601String(), 'reserved_until' => $end->toIso8601String()], 'confirmed_at' => now()]);
             $this->transition($quotation, FlightStatus::BookingConfirmed, 'operator', 'Operator confirmed operational feasibility and final instructions');
-            $this->deliveries->customer($quotation, 'Helicopter booking confirmed', 'Your invoice, booking details, policies and reporting instructions are available in your secure booking package.', 'confirmed');
+            $this->deliveries->customer($quotation, 'Helicopter booking confirmed', 'Your invoice, booking details, policies and reporting instructions are available in your secure booking package.', 'confirmed', BookingMailEvent::PaymentConfirmedFinal);
             $this->deliveries->administrators($quotation, 'Booking confirmed', $quotation->booking_number, 'confirmed');
         }, 3);
     }

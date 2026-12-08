@@ -44,6 +44,10 @@
             min-height: 100vh;
             display: grid;
             grid-template-columns: 270px minmax(0, 1fr);
+            transition: grid-template-columns 0.2s ease;
+        }
+        .shell.sidebar-collapsed {
+            grid-template-columns: 0px minmax(0, 1fr);
         }
 
         /* Sidebar */
@@ -57,6 +61,42 @@
             top: 0;
             height: 100vh;
             overflow-y: auto;
+            overflow-x: hidden;
+            transition: opacity 0.2s ease, transform 0.2s ease;
+        }
+        .shell.sidebar-collapsed .sidebar {
+            opacity: 0;
+            pointer-events: none;
+            border-right: none;
+        }
+        .sidebar-toggle-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            background: var(--bg-surface);
+            border: 1px solid var(--border-strong);
+            color: var(--text-secondary);
+            border-radius: 8px;
+            padding: 6px 10px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            line-height: 1;
+            flex-shrink: 0;
+        }
+        .sidebar-toggle-btn:hover {
+            background: var(--bg-muted);
+            color: var(--text-primary);
+        }
+        .sidebar-open-bar {
+            display: none;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 16px;
+        }
+        .shell.sidebar-collapsed .sidebar-open-bar {
+            display: flex;
         }
         .sidebar-header {
             padding: 24px 20px 20px;
@@ -580,13 +620,18 @@
         .choice small { display: block; color: var(--text-muted); margin-top: 2px; line-height: 1.45; }
 
         @media (max-width: 900px) {
-            .shell { grid-template-columns: 1fr; }
+            .shell,
+            .shell.sidebar-collapsed { grid-template-columns: 1fr; }
             .sidebar {
                 height: auto;
                 position: static;
                 border-right: none;
                 border-bottom: 1px solid var(--border-light);
             }
+            .shell.sidebar-collapsed .sidebar {
+                display: none;
+            }
+            .sidebar-open-bar { display: flex; }
             .content { padding: 24px 20px; }
             .form-grid, .detail-grid { grid-template-columns: 1fr; }
             .stats-grid { grid-template-columns: 1fr; }
@@ -595,17 +640,20 @@
     </style>
 </head>
 <body>
-<div class="shell">
-    <aside class="sidebar">
+<div class="shell" id="app-shell">
+    <aside class="sidebar" id="app-sidebar">
         <div>
-            <div class="sidebar-header">
-                <a href="{{ route('dashboard') }}" class="brand-link" style="display: flex; align-items: center; gap: 10px;">
+            <div class="sidebar-header" style="display: flex; align-items: center; justify-content: space-between; gap: 10px;">
+                <a href="{{ route('dashboard') }}" class="brand-link" style="display: flex; align-items: center; gap: 10px; min-width: 0;">
                     <img src="{{ asset('images/logo-transparent.png') }}" alt="JSR Aviation" style="height: 38px; width: auto; max-width: 100px; object-fit: contain;">
                     <div>
                         <div class="brand-title" style="font-weight: 800; font-size: 15px; color: var(--text-primary);">JSR AVIATION</div>
                         <div class="brand-subtitle" style="font-size: 11px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em;">Operations Portal</div>
                     </div>
                 </a>
+                <button type="button" class="sidebar-toggle-btn" id="sidebar-collapse-btn" aria-label="Collapse sidebar" aria-expanded="true" title="Hide sidebar">
+                    <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M11 19l-7-7 7-7m8 14l-7-7 7-7"/></svg>
+                </button>
             </div>
 
             <nav class="nav-section" aria-label="Main navigation">
@@ -694,6 +742,14 @@
                         <svg class="nav-icon" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
                         Compose
                     </a>
+                    <a href="{{ route('admin.communications.templates.index') }}" class="nav-link {{ request()->routeIs('admin.communications.templates.*') ? 'active' : '' }}">
+                        <svg class="nav-icon" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 5a1 1 0 011-1h14a1 1 0 011 1v2a1 1 0 01-1 1H5a1 1 0 01-1-1V5zM4 13a1 1 0 011-1h6a1 1 0 011 1v6a1 1 0 01-1 1H5a1 1 0 01-1-1v-6zM16 13a1 1 0 011-1h2a1 1 0 011 1v6a1 1 0 01-1 1h-2a1 1 0 01-1-1v-6z"/></svg>
+                        Templates
+                    </a>
+                    <a href="{{ route('admin.communications.workflows') }}" class="nav-link {{ request()->routeIs('admin.communications.workflows') ? 'active' : '' }}">
+                        <svg class="nav-icon" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                        Booking Workflows
+                    </a>
                 </div>
                 @endcan
 
@@ -742,8 +798,47 @@
     </aside>
 
     <main class="content">
+        <div class="sidebar-open-bar">
+            <button type="button" class="sidebar-toggle-btn" id="sidebar-expand-btn" aria-label="Toggle sidebar" aria-expanded="false">
+                <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+                <span>Menu</span>
+            </button>
+        </div>
         {{ $slot }}
     </main>
 </div>
+
+<script>
+    (() => {
+        const shell = document.getElementById('app-shell');
+        const collapseBtn = document.getElementById('sidebar-collapse-btn');
+        const expandBtn = document.getElementById('sidebar-expand-btn');
+        const storageKey = 'jsr_sidebar_collapsed';
+
+        const applyState = (collapsed) => {
+            shell.classList.toggle('sidebar-collapsed', collapsed);
+            if (collapseBtn) collapseBtn.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+            if (expandBtn) expandBtn.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+        };
+
+        try {
+            if (localStorage.getItem(storageKey) === '1') {
+                applyState(true);
+            }
+        } catch (e) {}
+
+        const toggle = () => {
+            const next = !shell.classList.contains('sidebar-collapsed');
+            applyState(next);
+            try {
+                localStorage.setItem(storageKey, next ? '1' : '0');
+            } catch (e) {}
+        };
+
+        collapseBtn?.addEventListener('click', toggle);
+        expandBtn?.addEventListener('click', toggle);
+    })();
+</script>
+@stack('scripts')
 </body>
 </html>

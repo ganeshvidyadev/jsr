@@ -102,6 +102,7 @@ class SitemapAndSeoTest extends TestCase
         $homeResponse = $this->get('/');
         $homeResponse->assertSee('application/ld+json', false);
         $homeResponse->assertSee(route('sitemap'), false);
+        $homeResponse->assertDontSee('>XML Sitemap<', false);
 
         $loginResponse = $this->get(route('login'));
         $loginResponse->assertOk();

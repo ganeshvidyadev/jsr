@@ -1295,7 +1295,6 @@
                         <li><a href="#how-it-works">How It Works</a></li>
                         <li><a href="#safety">Safety &amp; DGCA Standards</a></li>
                         <li><a href="{{ route('flights.create') }}">Instant Online Estimate</a></li>
-                        <li><a href="{{ route('sitemap') }}">XML Sitemap</a></li>
                     </ul>
                 </div>
 

@@ -405,7 +405,7 @@
 
     <footer>
         <div class="container">
-            <p>© {{ date('Y') }} JSR AVIATION Private Charter Network. All rights reserved. · <a href="{{ route('sitemap') }}" style="text-decoration: underline;">Sitemap</a></p>
+            <p>© {{ date('Y') }} JSR AVIATION Private Charter Network. All rights reserved.</p>
             <p style="font-size: 12px; margin-top: 6px;">All flights operated by DGCA-approved independent Non-Scheduled Air Transport Operators.</p>
         </div>
     </footer>

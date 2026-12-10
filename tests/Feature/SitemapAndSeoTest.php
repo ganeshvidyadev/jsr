@@ -96,7 +96,7 @@ class SitemapAndSeoTest extends TestCase
             $response->assertSee('name="twitter:card"', false);
             $response->assertSee('name="keywords"', false);
             $response->assertSee('index, follow', false);
-            $response->assertSee('DGCA-Approved NSOP Helicopter &amp; Private Charter Network in India', false);
+            $response->assertDontSee('DGCA-Approved NSOP Helicopter &amp; Private Charter Network in India', false);
         }
 
         $homeResponse = $this->get('/');

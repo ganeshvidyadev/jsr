@@ -851,7 +851,6 @@
     <a class="skip-link" href="#main">Skip to main content</a>
 
     <header class="site-header">
-        @include('partials.site-seo-bar')
         <div class="container header-inner">
             <a class="brand" href="{{ url('/') }}" aria-label="JSR Aviation homepage">
                 <img src="{{ asset('images/logo-transparent.png') }}" alt="JSR Aviation Logo" style="height: 48px; width: auto; max-width: 140px; object-fit: contain; display: block;">

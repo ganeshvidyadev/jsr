@@ -187,7 +187,6 @@ button:disabled{opacity:.5;cursor:not-allowed}
 </style>
 </head>
 <body>
-@include('partials.site-seo-bar')
 <header>
     <a class="brand" href="{{ url('/') }}" style="display: flex; align-items: center; gap: 10px;">
         <img src="{{ asset('images/logo-transparent.png') }}" alt="JSR Aviation Logo" style="height: 38px; width: auto; max-width: 110px; object-fit: contain;">

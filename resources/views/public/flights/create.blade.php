@@ -1,5 +1,9 @@
 @extends('public.flights.layout')
 @section('title', 'Plan your helicopter journey')
+@section('meta_description', 'Calculate an instant air-distance helicopter charter quotation in India. Select airports, helipads, or custom coordinates with DGCA-approved NSOP operators via JSR Aviation.')
+@section('meta_keywords', 'helicopter quotation calculator India, instant helicopter charter estimate, book helicopter online India, JSR Aviation')
+@section('canonical', route('flights.create'))
+@section('robots', 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1')
 @section('content')
 <style>
 .wizard-steps{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:24px 0 8px;padding:0;list-style:none;counter-reset:step}

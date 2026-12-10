@@ -99,6 +99,25 @@ class FlightQuotationController extends Controller
         return redirect($quotation->customerUrl());
     }
 
+    public function verifyPayment(Request $request, JsrBooking $quotation, FlightPaymentService $payments): RedirectResponse
+    {
+        $data = $request->validate([
+            'razorpay_order_id' => ['required', 'string', 'max:120'],
+            'razorpay_payment_id' => ['required', 'string', 'max:120'],
+            'razorpay_signature' => ['required', 'string', 'max:256'],
+        ]);
+
+        $payments->verifyCheckout(
+            $quotation,
+            $data['razorpay_order_id'],
+            $data['razorpay_payment_id'],
+            $data['razorpay_signature'],
+        );
+
+        return redirect($quotation->customerUrl())
+            ->with('status', 'Payment verified! Your booking has been forwarded to the operator for final dispatch confirmation.');
+    }
+
     public function reject(Request $request, JsrBooking $quotation, FlightWorkflowService $workflow): RedirectResponse
     {
         $data = $request->validate(['revision_id' => ['required', 'integer'], 'reason' => ['required', 'string', 'max:2000']]);

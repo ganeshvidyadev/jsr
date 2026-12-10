@@ -11,7 +11,7 @@ class CommunicationTemplateSeeder extends Seeder
     public function run(): void
     {
         foreach (BookingMailEvent::cases() as $event) {
-            CommunicationTemplate::query()->firstOrCreate(
+            CommunicationTemplate::query()->updateOrCreate(
                 ['key' => $event->value],
                 [
                     'name' => $event->label(),

@@ -22,6 +22,7 @@ use App\Http\Controllers\Public\AvailableAircraftTypeController;
 use App\Http\Controllers\Public\FlightQuotationController;
 use App\Http\Controllers\Public\LocationSearchController;
 use App\Http\Controllers\Public\PackageController;
+use App\Http\Controllers\Public\SitemapController;
 use App\Models\Aircraft;
 use App\Models\AviationService;
 use App\Models\HelicopterPackage;
@@ -38,6 +39,7 @@ Route::middleware('signed')->prefix('flight-quotation/{quotation}')->group(funct
     Route::get('/modify', [FlightQuotationController::class, 'modify'])->name('flights.modify');
     Route::post('/submit', [FlightQuotationController::class, 'submit'])->middleware('throttle:10,1')->name('flights.submit');
     Route::post('/accept', [FlightQuotationController::class, 'accept'])->middleware('throttle:10,1')->name('flights.accept');
+    Route::post('/verify-payment', [FlightQuotationController::class, 'verifyPayment'])->middleware('throttle:15,1')->name('flights.verify-payment');
     Route::post('/reject', [FlightQuotationController::class, 'reject'])->name('flights.reject');
     Route::get('/documents/{kind}', [FlightQuotationController::class, 'document'])->name('flights.document');
     Route::get('/supporting/{document}', [FlightQuotationController::class, 'supporting'])->name('flights.supporting');
@@ -109,6 +111,8 @@ $websiteHome = function () {
 
 Route::get('/', $websiteHome);
 Route::get('/website', $websiteHome)->name('website');
+Route::get('/sitemap.xml', [SitemapController::class, 'xml'])->name('sitemap');
+Route::get('/robots.txt', [SitemapController::class, 'robots'])->name('robots');
 
 Route::get('/locations/search', LocationSearchController::class)->name('locations.search');
 Route::get('/get-helicopter-quote', function (Request $request) {
@@ -126,6 +130,8 @@ Route::get('/packages', [PackageController::class, 'index'])->name('packages.ind
 Route::get('/packages/{package:slug}', [PackageController::class, 'show'])->name('packages.show');
 Route::post('/packages/{package:slug}/book', [PackageController::class, 'book'])->middleware('throttle:10,1')->name('packages.book');
 Route::get('/packages/booking/{booking}/confirmation', [PackageController::class, 'confirmation'])->name('packages.confirmation');
+Route::post('/packages/booking/{booking}/razorpay-order', [PackageController::class, 'createRazorpayOrder'])->middleware('throttle:15,1')->name('packages.razorpay-order');
+Route::post('/packages/booking/{booking}/razorpay-verify', [PackageController::class, 'verifyRazorpayPayment'])->middleware('throttle:15,1')->name('packages.razorpay-verify');
 Route::post('/packages/booking/{booking}/simulate-payment', [PackageController::class, 'simulatePayment'])->name('packages.simulate-payment');
 
 Route::middleware('guest')->group(function (): void {

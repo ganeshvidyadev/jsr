@@ -4,8 +4,39 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <link rel="icon" type="image/x-icon" href="{{ asset('favicon.ico') }}">
-    <meta name="description" content="JSR Aviation — India's premier helicopter charter brokerage marketplace. Verified DGCA operators, instant air-distance quotations, corporate mobility, wedding entries, and pilgrimage flights.">
-    <title>JSR Aviation | Your journey. Above everything.</title>
+    <title>JSR Aviation | Helicopter Charter &amp; Private Aviation Marketplace in India</title>
+    @include('partials.seo-head', [
+        'title' => 'JSR Aviation | Helicopter Charter & Private Aviation Marketplace in India',
+        'description' => "JSR Aviation — India's premier helicopter charter brokerage marketplace. Verified DGCA NSOP operators, instant air-distance quotations, corporate mobility, royal wedding entries, and Char Dham pilgrimage flights.",
+        'keywords' => 'JSR Aviation, helicopter charter India, private helicopter booking, Char Dham helicopter package, wedding helicopter rental, corporate helicopter charter, DGCA NSOP operators, instant helicopter quote',
+        'canonical' => url('/'),
+        'schema' => [
+            '@context' => 'https://schema.org',
+            '@graph' => [
+                [
+                    '@type' => 'Organization',
+                    'name' => 'JSR Aviation',
+                    'url' => url('/'),
+                    'logo' => asset('images/logo.png'),
+                    'email' => 'jsraviation85@gmail.com',
+                    'telephone' => '+91-8595941674',
+                    'address' => [
+                        '@type' => 'PostalAddress',
+                        'streetAddress' => 'Unit No. 309, 3rd Floor, Tower-A of Eleven Bay, Sector-38',
+                        'addressLocality' => 'Gurugram',
+                        'addressRegion' => 'Haryana',
+                        'postalCode' => '122001',
+                        'addressCountry' => 'IN',
+                    ],
+                ],
+                [
+                    '@type' => 'WebSite',
+                    'name' => 'JSR Aviation',
+                    'url' => url('/'),
+                ],
+            ],
+        ],
+    ])
     <style>
         :root {
             --navy: #0b2e4f;
@@ -820,6 +851,7 @@
     <a class="skip-link" href="#main">Skip to main content</a>
 
     <header class="site-header">
+        @include('partials.site-seo-bar')
         <div class="container header-inner">
             <a class="brand" href="{{ url('/') }}" aria-label="JSR Aviation homepage">
                 <img src="{{ asset('images/logo-transparent.png') }}" alt="JSR Aviation Logo" style="height: 48px; width: auto; max-width: 140px; object-fit: contain; display: block;">
@@ -1262,8 +1294,9 @@
                     <ul>
                         <li><a href="{{ route('packages.index') }}">Helicopter Packages</a></li>
                         <li><a href="#how-it-works">How It Works</a></li>
-                        <li><a href="#safety">Safety & DGCA Standards</a></li>
+                        <li><a href="#safety">Safety &amp; DGCA Standards</a></li>
                         <li><a href="{{ route('flights.create') }}">Instant Online Estimate</a></li>
+                        <li><a href="{{ route('sitemap') }}">XML Sitemap</a></li>
                     </ul>
                 </div>
 

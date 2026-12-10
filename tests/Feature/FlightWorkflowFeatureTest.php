@@ -354,4 +354,52 @@ class FlightWorkflowFeatureTest extends TestCase
         $other = $this->estimate();
         $this->actingAs($this->admin)->get(route('admin.flights.email-preview', ['quotation' => $other, 'delivery' => $deliveryId]))->assertNotFound();
     }
+
+    public function test_charter_razorpay_checkout_callback_verifies_signature_and_queues_vendor_and_customer_emails(): void
+    {
+        $quotation = $this->payable();
+        $orderId = $quotation->payment->gateway_order_id;
+        $paymentId = 'pay_cb_999';
+        $signature = hash_hmac('sha256', $orderId.'|'.$paymentId, 'secret');
+
+        Http::fake([
+            'https://api.razorpay.com/v1/payments/'.$paymentId => Http::response([
+                'id' => $paymentId,
+                'order_id' => $orderId,
+                'amount' => FlightMoney::minor($quotation->payment->amount),
+                'currency' => 'INR',
+                'status' => 'captured',
+                'captured' => true,
+            ]),
+        ]);
+
+        $this->post(URL::temporarySignedRoute('flights.verify-payment', now()->addHour(), ['quotation' => $quotation]), [
+            'razorpay_order_id' => $orderId,
+            'razorpay_payment_id' => $paymentId,
+            'razorpay_signature' => 'invalid_sig',
+        ])->assertSessionHasErrors('payment');
+        $this->assertNull($quotation->payment->fresh()->paid_at);
+
+        $this->post(URL::temporarySignedRoute('flights.verify-payment', now()->addHour(), ['quotation' => $quotation]), [
+            'razorpay_order_id' => $orderId,
+            'razorpay_payment_id' => $paymentId,
+            'razorpay_signature' => $signature,
+        ])->assertRedirect();
+
+        $quotation->refresh();
+        $this->assertSame(FlightStatus::OperationalConfirmationPending, $quotation->status);
+        $this->assertNotNull($quotation->booking_number);
+        $this->assertSame($paymentId, $quotation->payment->fresh()->gateway_payment_id);
+
+        $this->assertDatabaseHas('flight_deliveries', [
+            'jsr_booking_id' => $quotation->id,
+            'audience' => 'operator',
+            'template_key' => 'booking_payment_vendor',
+        ]);
+        $this->assertDatabaseHas('flight_deliveries', [
+            'jsr_booking_id' => $quotation->id,
+            'audience' => 'customer',
+            'template_key' => 'payment_confirmed_final',
+        ]);
+    }
 }

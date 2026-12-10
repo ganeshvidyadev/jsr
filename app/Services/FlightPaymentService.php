@@ -4,12 +4,16 @@ namespace App\Services;
 
 use App\Enums\BookingMailEvent;
 use App\Enums\FlightStatus;
+use App\Mail\TemplatedBookingMail;
+use App\Mail\VendorPackageBookingConfirmedMail;
 use App\Models\FlightPayment;
 use App\Models\JsrBooking;
+use App\Models\Operator;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Validation\ValidationException;
 use Throwable;
 
@@ -17,9 +21,14 @@ class FlightPaymentService
 {
     public function __construct(private readonly FlightWorkflowService $workflow, private readonly ReferenceNumberService $references, private readonly FlightDeliveryService $deliveries, private readonly FlightEstimateService $estimates) {}
 
+    public function razorpayConfigured(): bool
+    {
+        return filled(config('services.razorpay.key_id')) && filled(config('services.razorpay.key_secret'));
+    }
+
     private function gateway(): PendingRequest
     {
-        if (! config('services.razorpay.key_id') || ! config('services.razorpay.key_secret')) {
+        if (! $this->razorpayConfigured()) {
             throw ValidationException::withMessages(['payment' => 'Online payment is not configured. Please contact the booking team.']);
         }
 
@@ -160,9 +169,132 @@ class FlightPaymentService
         }, 3);
     }
 
+    /**
+     * Create or reuse a Razorpay order for an approved helicopter package booking.
+     */
+    public function createPackageOrder(JsrBooking $booking): FlightPayment
+    {
+        $gateway = $this->gateway();
+        $createOrder = false;
+
+        $payment = DB::transaction(function () use ($booking, &$createOrder): FlightPayment {
+            $booking = JsrBooking::query()->lockForUpdate()->findOrFail($booking->id);
+            if (! $booking->isPackage() || ! in_array($booking->status, [FlightStatus::PaymentPending, FlightStatus::PaymentFailed], true)) {
+                throw ValidationException::withMessages(['payment' => 'This package booking is not awaiting payment.']);
+            }
+            if ((float) $booking->total_amount <= 0) {
+                throw ValidationException::withMessages(['payment' => 'Booking amount must be positive before initiating payment.']);
+            }
+
+            $existing = $booking->payment;
+            if ($existing) {
+                if ($existing->paid_at) {
+                    throw ValidationException::withMessages(['payment' => 'This booking has already been paid.']);
+                }
+                if ($existing->gateway_order_id) {
+                    return $existing;
+                }
+                $createOrder = true;
+
+                return $existing;
+            }
+
+            $createOrder = true;
+
+            return $booking->payment()->create([
+                'flight_revision_id' => null,
+                'reference' => $this->references->next('FP'),
+                'status' => 'ORDER_CREATING',
+                'amount' => $booking->total_amount,
+                'currency' => $booking->currency ?: 'INR',
+            ]);
+        }, 3);
+
+        if (! $createOrder) {
+            return $payment;
+        }
+
+        try {
+            $order = $gateway->post('/orders', [
+                'amount' => FlightMoney::minor($payment->amount),
+                'currency' => $payment->currency,
+                'receipt' => $payment->reference,
+                'notes' => [
+                    'booking_number' => (string) $booking->booking_number,
+                    'booking_type' => 'package',
+                ],
+            ])->throw()->json();
+            $this->attachOrder($payment, $order);
+        } catch (Throwable $exception) {
+            $payment->update(['status' => 'ORDER_UNCERTAIN']);
+            $this->deliveries->administrators($booking, 'Package payment order requires reconciliation', 'Verify the gateway order by receipt '.$payment->reference.' before any retry.', 'order-uncertain');
+            report($exception);
+            throw ValidationException::withMessages(['payment' => 'The gateway order could not be initialized. Please try again or contact the booking team.']);
+        }
+
+        return $payment->refresh();
+    }
+
+    /**
+     * Verify Razorpay Checkout callback signature server-side and capture immediately.
+     */
+    public function verifyCheckout(JsrBooking $booking, string $orderId, string $paymentId, string $signature): FlightPayment
+    {
+        $gateway = $this->gateway();
+        $expected = hash_hmac('sha256', $orderId.'|'.$paymentId, (string) config('services.razorpay.key_secret'));
+        if (! hash_equals($expected, $signature)) {
+            throw ValidationException::withMessages(['payment' => 'Payment signature verification failed. Please contact the booking team.']);
+        }
+
+        $entity = $gateway->get('/payments/'.rawurlencode($paymentId))->throw()->json();
+        if (($entity['id'] ?? '') !== $paymentId || ($entity['order_id'] ?? '') !== $orderId) {
+            throw ValidationException::withMessages(['payment' => 'Gateway payment does not match this booking order.']);
+        }
+
+        if (($entity['status'] ?? '') === 'authorized' && ! ($entity['captured'] ?? false)) {
+            $entity = $gateway->post('/payments/'.rawurlencode($paymentId).'/capture', [
+                'amount' => $entity['amount'],
+                'currency' => $entity['currency'],
+            ])->throw()->json();
+        }
+
+        if (($entity['status'] ?? '') !== 'captured' || ($entity['captured'] ?? false) !== true) {
+            throw ValidationException::withMessages(['payment' => 'Payment has not been captured by Razorpay yet.']);
+        }
+
+        return DB::transaction(function () use ($booking, $orderId, $entity): FlightPayment {
+            $lockedBooking = JsrBooking::query()->lockForUpdate()->findOrFail($booking->id);
+            $payment = FlightPayment::query()->where('jsr_booking_id', $lockedBooking->id)->lockForUpdate()->firstOrFail();
+
+            if ($payment->gateway_order_id !== $orderId) {
+                throw ValidationException::withMessages(['payment' => 'Gateway order ID mismatch.']);
+            }
+            if (($entity['amount'] ?? null) !== FlightMoney::minor($payment->amount) || ($entity['currency'] ?? '') !== $payment->currency) {
+                throw ValidationException::withMessages(['payment' => 'Gateway amount or currency mismatch.']);
+            }
+
+            if (! $payment->paid_at) {
+                $this->capture($lockedBooking, $payment, $entity);
+            }
+
+            return $payment->refresh();
+        }, 3);
+    }
+
     /** @param array<string,mixed> $entity */
     private function capture(JsrBooking $quotation, FlightPayment $payment, array $entity): void
     {
+        if ($quotation->isPackage()) {
+            $payment->update([
+                'gateway_payment_id' => $entity['id'],
+                'status' => FlightStatus::PaymentSuccessful->value,
+                'paid_at' => now(),
+            ]);
+            $this->completePackageBooking($quotation, (string) ($payment->gateway_payment_id ?: $payment->reference));
+
+            return;
+        }
+
         $this->workflow->requireStatus($quotation, [FlightStatus::PaymentPending, FlightStatus::PaymentFailed]);
         $payment->update(['gateway_payment_id' => $entity['id'], 'status' => FlightStatus::PaymentSuccessful->value, 'paid_at' => now()]);
         $this->workflow->transition($quotation, FlightStatus::PaymentSuccessful, 'gateway', 'Captured payment verified server-side');
@@ -181,9 +313,44 @@ class FlightPaymentService
         }
         $assignment = $quotation->approvedRevision->assignment;
         $assignment->update(['expires_at' => $quotation->departure_at->copy()->addDays(2)]);
-        $this->deliveries->operator($quotation, $assignment, 'Paid booking request '.$quotation->booking_number, 'Payment is verified. Review site permissions and provide final operational confirmation and reporting instructions.', 'paid');
+        $this->deliveries->operator($quotation, $assignment, 'Paid booking request '.$quotation->booking_number, 'Payment is verified. Review site permissions and provide final operational confirmation and reporting instructions.', 'paid', BookingMailEvent::BookingPaymentVendor);
         $this->deliveries->administrators($quotation, 'Payment verified; operational confirmation pending', $quotation->booking_number, 'paid');
         $this->deliveries->customer($quotation, 'Payment received for '.$quotation->booking_number, 'Your payment receipt is available. Booking confirmation number: '.$quotation->booking_number.'.', 'paid', BookingMailEvent::PaymentConfirmedFinal);
+    }
+
+    /**
+     * Finalize a paid package booking and notify both vendor dispatch and customer.
+     */
+    public function completePackageBooking(JsrBooking $booking, string $paymentReference): void
+    {
+        $booking->update([
+            'payment_status' => 'paid',
+            'status' => FlightStatus::BookingConfirmed,
+            'paid_at' => $booking->paid_at ?? now(),
+            'payment_reference' => $paymentReference,
+            'invoice_number' => $booking->invoice_number ?: $this->references->next('INV'),
+        ]);
+
+        $operator = $booking->operator ?? Operator::first();
+        $vendorEmail = $operator?->email ?? config('mail.from.address', 'vendor@jsraviation.com');
+        try {
+            Mail::to($vendorEmail)->send(new VendorPackageBookingConfirmedMail($booking));
+        } catch (Throwable $exception) {
+            report($exception);
+        }
+
+        try {
+            $rendered = app(CommunicationTemplateService::class)->renderSystemEvent(BookingMailEvent::PaymentConfirmedFinal, $booking);
+            if ($rendered !== null && $booking->email) {
+                Mail::to($booking->email)->send(new TemplatedBookingMail(
+                    $booking,
+                    $rendered['subject'],
+                    $rendered['body_html']
+                ));
+            }
+        } catch (Throwable $exception) {
+            report($exception);
+        }
     }
 
     public function refund(JsrBooking $quotation, string $reason): void

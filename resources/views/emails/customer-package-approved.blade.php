@@ -17,56 +17,56 @@
         .footer { font-size: 12px; color: #64748b; margin-top: 32px; border-top: 1px solid #e2e8f0; padding-top: 16px; text-align: center; }
     </style>
 </head>
-<body>
-    <div class="card">
-        <div class="logo">JSR AVIATION</div>
-        <span class="badge">Charter Slot Approved</span>
-        <h2 style="margin: 12px 0 8px; font-size: 20px;">Your Helicopter Booking is Confirmed by Operator</h2>
-        <p style="color: #475569; font-size: 14.5px; line-height: 1.5; margin: 0;">
-            Dear {{ $booking->customer_name }},<br>
-            The helicopter operator has verified aircraft availability and approved your charter slot for <strong>{{ $booking->package->name ?? 'Helicopter Charter' }}</strong>.
-        </p>
+<body style="margin:0;padding:24px 12px;background-color:#f1f5f9;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#0f172a;">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:640px;margin:0 auto;background:#ffffff;border:1px solid #cbd5e1;border-radius:12px;overflow:hidden;">
+        @include('emails.partials.header')
+        <tr>
+            <td style="padding:28px;">
+                <span class="badge">Charter Slot Approved</span>
+                <h2 style="margin: 12px 0 8px; font-size: 20px;">Your Helicopter Booking is Confirmed by Operator</h2>
+                <p style="color: #475569; font-size: 14.5px; line-height: 1.5; margin: 0;">
+                    Dear {{ $booking->customer_name }},<br>
+                    The helicopter operator has verified aircraft availability and approved your charter slot for <strong>{{ $booking->package->name ?? 'Helicopter Charter' }}</strong>.
+                </p>
 
-        <table class="details-table">
-            <tr>
-                <td>Booking Reference</td>
-                <td>{{ $booking->booking_number }}</td>
-            </tr>
-            <tr>
-                <td>Departure Helipad</td>
-                <td>{{ $booking->pickup['name'] ?? '' }}</td>
-            </tr>
-            <tr>
-                <td>Destination / Venue</td>
-                <td>{{ $booking->dropoff['name'] ?? 'As per itinerary' }}</td>
-            </tr>
-            <tr>
-                <td>Date of Flying</td>
-                <td>{{ $booking->departure_at->format('d M Y') }} at {{ $booking->departure_at->format('h:i A') }}</td>
-            </tr>
-            <tr>
-                <td>Passengers</td>
-                <td>{{ $booking->passengers }} Pax</td>
-            </tr>
-        </table>
+                <table class="details-table">
+                    <tr>
+                        <td>Booking Reference</td>
+                        <td>{{ $booking->booking_number }}</td>
+                    </tr>
+                    <tr>
+                        <td>Departure Helipad</td>
+                        <td>{{ $booking->pickup['name'] ?? '' }}</td>
+                    </tr>
+                    <tr>
+                        <td>Destination / Venue</td>
+                        <td>{{ $booking->dropoff['name'] ?? 'As per itinerary' }}</td>
+                    </tr>
+                    <tr>
+                        <td>Date of Flying</td>
+                        <td>{{ $booking->departure_at->format('d M Y') }} at {{ $booking->departure_at->format('h:i A') }}</td>
+                    </tr>
+                    <tr>
+                        <td>Passengers</td>
+                        <td>{{ $booking->passengers }} Pax</td>
+                    </tr>
+                </table>
 
-        <div class="price-box">
-            <div style="font-size: 13px; color: #475569; margin-bottom: 4px;">Total Payable Amount (All Applicable Taxes Included)</div>
-            <div class="price-val">₹{{ number_format((float) $booking->total_amount, 2) }}</div>
-        </div>
+                <div class="price-box">
+                    <div style="font-size: 13px; color: #475569; margin-bottom: 4px;">Total Payable Amount (All Applicable Taxes Included)</div>
+                    <div class="price-val">₹{{ number_format((float) $booking->total_amount, 2) }}</div>
+                </div>
 
-        <div style="text-align: center; margin-top: 24px;">
-            <a href="{{ $paymentUrl }}" class="button" style="color: #ffffff;">Complete Payment & Secure Charter</a>
-        </div>
+                <div style="text-align: center; margin-top: 24px;">
+                    <a href="{{ $paymentUrl }}" class="button" style="background:#133b4d;color:#fbbf24;">Complete Payment &amp; Secure Charter &rarr;</a>
+                </div>
 
-        <p style="font-size: 13px; color: #64748b; text-align: center; margin-top: 16px;">
-            Once payment is received, your flight confirmation and official tax invoice will be immediately accessible in your customer dashboard.
-        </p>
-
-        <div class="footer">
-            © {{ date('Y') }} JSR Aviation Private Charter Network.<br>
-            24x7 Aviation Desk: support@jsraviation.com | +91 98765 43210
-        </div>
-    </div>
+                <p style="font-size: 13px; color: #64748b; text-align: center; margin-top: 16px;">
+                    Once payment is received, your flight confirmation and official tax invoice will be immediately accessible in your customer dashboard.
+                </p>
+            </td>
+        </tr>
+        @include('emails.partials.signature')
+    </table>
 </body>
 </html>

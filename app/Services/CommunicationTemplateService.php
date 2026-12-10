@@ -182,7 +182,7 @@ class CommunicationTemplateService
      */
     public function resolveBookingVariables(JsrBooking $booking, array $overrides = []): array
     {
-        $booking->loadMissing(['operator', 'aircraft.type', 'aircraftType', 'package', 'approvedRevision.assignment.operator']);
+        $booking->loadMissing(['operator', 'aircraft.type', 'aircraftType', 'package', 'service', 'payment', 'approvedRevision.assignment.operator']);
 
         $operatorName = $booking->approvedRevision?->assignment?->operator?->company_name
             ?? $booking->operator?->company_name
@@ -201,6 +201,12 @@ class CommunicationTemplateService
             ? route('customer.orders.package-invoice', $booking)
             : URL::temporarySignedRoute('flights.document', now()->addDays(7), ['quotation' => $booking, 'kind' => 'invoice']);
 
+        $pickupStop = $booking->pickup['name'] ?? null;
+        $dropoffStop = $booking->dropoff['name'] ?? null;
+
+        $siteUrl = rtrim(config('app.url') ?: url('/'), '/');
+        $siteHost = preg_replace('#^https?://#i', '', $siteUrl) ?: 'jsraviation.co.in';
+
         $defaults = [
             'customer_name' => (string) $booking->customer_name,
             'customer_email' => (string) $booking->email,
@@ -208,20 +214,33 @@ class CommunicationTemplateService
             'reference' => (string) ($booking->reference ?: $booking->booking_number),
             'booking_number' => (string) ($booking->booking_number ?: $booking->reference),
             'confirmation_number' => (string) ($booking->booking_number ?: $booking->reference),
+            'package_name' => (string) ($booking->package?->name ?? $booking->service?->name ?? 'Private Helicopter Charter'),
             'route' => $booking->routeLabel() ?: ($booking->package?->name ?? 'Charter Flight'),
+            'pickup_name' => (string) ($pickupStop ?: 'Origin Helipad'),
+            'dropoff_name' => (string) ($dropoffStop ?: 'Destination / As per itinerary'),
             'departure_at' => $booking->departure_at?->format('d M Y, H:i').' '.config('app.timezone'),
             'passengers' => (string) $booking->passengers,
+            'baggage_kg' => number_format((float) $booking->baggage_kg, 0).' kg',
             'aircraft_name' => $aircraftName,
             'operator_name' => $operatorName,
             'hourly_rate' => number_format((float) $booking->hourly_rate, 2),
             'flight_hours' => number_format((float) $booking->flight_hours, 2),
             'total_amount' => number_format((float) $booking->total_amount, 2),
             'currency' => (string) ($booking->currency ?: 'INR'),
-            'valid_until' => $booking->approvedRevision?->valid_until?->format('d M Y, H:i').' '.config('app.timezone'),
+            'valid_until' => $booking->approvedRevision?->valid_until
+                ? $booking->approvedRevision->valid_until->format('d M Y, H:i').' '.config('app.timezone')
+                : 'Subject to live aircraft & slot availability',
+            'payment_reference' => (string) ($booking->payment_reference ?: ($booking->payment?->gateway_payment_id ?? $booking->payment?->reference ?? 'Pending')),
+            'paid_at' => $booking->paid_at
+                ? $booking->paid_at->format('d M Y, H:i').' '.config('app.timezone')
+                : 'Pending',
+            'payment_url' => $continueBookingUrl,
             'action_url' => $customerUrl,
             'continue_booking_url' => $continueBookingUrl,
             'invoice_url' => $invoiceUrl,
-            'notes' => (string) ($booking->approvedRevision?->notes ?? $booking->vendor_notes ?? ''),
+            'website_url' => $siteUrl,
+            'website_host' => $siteHost,
+            'notes' => (string) ($booking->approvedRevision?->notes ?? $booking->vendor_notes ?? 'Please confirm aircraft availability, ferry positioning, and helipad/ATC permissions.'),
         ];
 
         foreach ($overrides as $key => $value) {

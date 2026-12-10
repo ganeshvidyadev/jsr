@@ -2,10 +2,12 @@
 
 namespace Tests\Feature;
 
+use App\Enums\BookingType;
 use App\Enums\FlightStatus;
 use App\Enums\OperatorStatus;
 use App\Enums\UserRole;
 use App\Mail\CustomerPackageBookingApprovedMail;
+use App\Mail\TemplatedBookingMail;
 use App\Mail\VendorPackageBookingConfirmedMail;
 use App\Mail\VendorPackageBookingRequestedMail;
 use App\Models\Aircraft;
@@ -18,6 +20,7 @@ use Database\Seeders\HelicopterPackageSeeder;
 use Database\Seeders\RolePermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
@@ -323,5 +326,81 @@ class HelicopterPackageBookingTest extends TestCase
 
         $this->assertNull($package->fresh()->featured_image);
         Storage::disk('public')->assertMissing($storedPath);
+    }
+
+    public function test_package_razorpay_order_and_signature_verification_confirms_booking_and_sends_emails(): void
+    {
+        Mail::fake();
+        config([
+            'services.razorpay.key_id' => 'rzp_test_pkg',
+            'services.razorpay.key_secret' => 'pkg_secret',
+        ]);
+
+        $customer = $this->createUser(UserRole::Customer, ['email' => 'pkg-pay@delhi.org']);
+        $operator = Operator::factory()->create(['email' => 'vendor-ops@heli.test', 'status' => OperatorStatus::Verified]);
+        $package = HelicopterPackage::firstOrFail();
+
+        $booking = JsrBooking::factory()->create([
+            'booking_type' => BookingType::Package,
+            'helicopter_package_id' => $package->id,
+            'operator_id' => $operator->id,
+            'user_id' => $customer->id,
+            'customer_name' => 'Aarav Mehta',
+            'email' => 'pkg-pay@delhi.org',
+            'status' => FlightStatus::PaymentPending,
+            'payment_status' => 'pending',
+            'total_amount' => 250000.00,
+            'flight_hours' => 2.5,
+            'hourly_rate' => 95000.00,
+            'base_amount' => 237500.00,
+            'margin_amount' => 12500.00,
+        ]);
+
+        $this->actingAs($customer)
+            ->get(route('packages.confirmation', $booking))
+            ->assertOk()
+            ->assertSee('Pay ₹250,000.00 Securely with Razorpay');
+
+        Http::fake([
+            'https://api.razorpay.com/v1/orders' => fn ($req) => Http::response([
+                'id' => 'order_pkg_123',
+                'amount' => $req['amount'],
+                'currency' => $req['currency'],
+                'receipt' => $req['receipt'],
+            ]),
+            'https://api.razorpay.com/v1/payments/pay_pkg_456' => Http::response([
+                'id' => 'pay_pkg_456',
+                'order_id' => 'order_pkg_123',
+                'amount' => 25000000,
+                'currency' => 'INR',
+                'status' => 'captured',
+                'captured' => true,
+            ]),
+        ]);
+
+        $this->actingAs($customer)
+            ->postJson(route('packages.razorpay-order', $booking))
+            ->assertOk()
+            ->assertJsonPath('order_id', 'order_pkg_123')
+            ->assertJsonPath('amount', 25000000);
+
+        $signature = hash_hmac('sha256', 'order_pkg_123|pay_pkg_456', 'pkg_secret');
+
+        $this->actingAs($customer)
+            ->post(route('packages.razorpay-verify', $booking), [
+                'razorpay_order_id' => 'order_pkg_123',
+                'razorpay_payment_id' => 'pay_pkg_456',
+                'razorpay_signature' => $signature,
+            ])
+            ->assertRedirect(route('customer.orders.index'));
+
+        $booking->refresh();
+        $this->assertTrue($booking->isPaid());
+        $this->assertSame(FlightStatus::BookingConfirmed, $booking->status);
+        $this->assertSame('pay_pkg_456', $booking->payment_reference);
+        $this->assertNotNull($booking->invoice_number);
+
+        Mail::assertSent(VendorPackageBookingConfirmedMail::class, fn ($m) => $m->hasTo('vendor-ops@heli.test'));
+        Mail::assertSent(TemplatedBookingMail::class, fn ($m) => $m->hasTo('pkg-pay@delhi.org'));
     }
 }

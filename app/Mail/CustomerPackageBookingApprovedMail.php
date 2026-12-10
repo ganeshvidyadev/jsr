@@ -65,6 +65,7 @@ class CustomerPackageBookingApprovedMail extends Mailable
             [
                 'action_url' => $this->paymentUrl,
                 'continue_booking_url' => $this->paymentUrl,
+                'payment_url' => $this->paymentUrl,
             ]
         );
 

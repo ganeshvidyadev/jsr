@@ -5,6 +5,26 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <link rel="icon" type="image/x-icon" href="{{ asset('favicon.ico') }}">
     <title>{{ $package->name }} | JSR AVIATION</title>
+    @include('partials.seo-head', [
+        'title' => $package->name . ' | JSR Aviation',
+        'description' => \Illuminate\Support\Str::limit(strip_tags((string) ($package->description ?: 'Book ' . $package->name . ' helicopter charter package with DGCA-approved NSOP operators via JSR Aviation.')), 160),
+        'keywords' => $package->name . ', helicopter charter package India, JSR Aviation, DGCA NSOP helicopter booking',
+        'canonical' => route('packages.show', $package->slug),
+        'ogImage' => $package->featured_image ?: asset('images/logo.png'),
+        'schema' => [
+            '@context' => 'https://schema.org',
+            '@type' => 'Service',
+            'name' => $package->name,
+            'description' => strip_tags((string) $package->description),
+            'url' => route('packages.show', $package->slug),
+            'provider' => [
+                '@type' => 'Organization',
+                'name' => 'JSR Aviation',
+                'url' => url('/'),
+            ],
+            'areaServed' => 'IN',
+        ],
+    ])
     <style>
         :root {
             --navy: #0b2e4f;
@@ -276,6 +296,7 @@
 </head>
 <body>
     <header class="site-header">
+        @include('partials.site-seo-bar')
         <div class="container header-inner">
             <a class="brand" href="{{ url('/') }}" aria-label="JSR Aviation homepage">
                 <img src="{{ asset('images/logo-transparent.png') }}" alt="JSR Aviation Logo" style="height: 48px; width: auto; max-width: 140px; object-fit: contain; display: block;">
@@ -285,9 +306,11 @@
                 </div>
             </a>
 
-            <nav class="navigation">
+            <nav class="navigation" aria-label="Main navigation">
                 <a href="{{ url('/') }}">Home</a>
                 <a href="{{ route('packages.index') }}" style="font-weight: 700; color: var(--blue);">Packages</a>
+                <a href="{{ url('/') }}#services">Services</a>
+                <a href="{{ url('/') }}#safety">Safety &amp; DGCA</a>
                 <a href="{{ route('flights.create') }}">Get a Quote</a>
             </nav>
 

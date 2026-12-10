@@ -3,6 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex, nofollow">
     <link rel="icon" type="image/x-icon" href="{{ asset('favicon.ico') }}">
     <title>Booking Status - {{ $booking->booking_number }} | JSR Aviation</title>
     <style>
@@ -115,6 +116,12 @@
             </div>
         @endif
 
+        @if($errors->any())
+            <div style="background: #fef2f2; border: 1px solid #fecaca; color: #991b1b; padding: 14px 18px; border-radius: 8px; font-size: 13.5px; margin-bottom: 24px;">
+                {{ $errors->first() }}
+            </div>
+        @endif
+
         <h1 style="font-size: 24px; font-weight: 800; color: var(--navy); margin: 0 0 8px;">
             Booking Status: {{ $booking->booking_number }}
         </h1>
@@ -194,16 +201,40 @@
                     Go to My Orders
                 </a>
             </div>
-        @elseif($booking->status === \App\Enums\FlightStatus::PaymentPending)
-            <form method="POST" action="{{ route('packages.simulate-payment', $booking) }}">
-                @csrf
-                <button type="submit" class="btn btn-pay">
-                    Pay ₹{{ number_format((float) $booking->total_amount, 2) }} & Confirm Flight →
-                </button>
-            </form>
-            <p style="font-size: 12px; color: var(--muted); text-align: center; margin-top: 10px;">
-                Secure 256-bit encrypted checkout. Once payment completes, the vendor is re-notified for final clearance and your PDF invoice is generated immediately.
-            </p>
+        @elseif(in_array($booking->status, [\App\Enums\FlightStatus::PaymentPending, \App\Enums\FlightStatus::PaymentFailed], true))
+            @if(auth()->check() && auth()->id() === $booking->user_id)
+                @if(! empty($razorpayConfigured))
+                    <button type="button" id="pkg-pay-button" class="btn btn-pay">
+                        Pay ₹{{ number_format((float) $booking->total_amount, 2) }} Securely with Razorpay →
+                    </button>
+                    <p id="pkg-payment-status" style="font-size: 12px; color: var(--muted); text-align: center; margin-top: 10px;">
+                        256-bit encrypted Razorpay checkout. Once payment completes, the vendor is notified immediately for dispatch and your PDF Tax Invoice is unlocked.
+                    </p>
+                    <form id="pkg-razorpay-verify-form" method="POST" action="{{ route('packages.razorpay-verify', $booking) }}" style="display: none;">
+                        @csrf
+                        <input type="hidden" name="razorpay_order_id" id="pkg-rzp-order-id">
+                        <input type="hidden" name="razorpay_payment_id" id="pkg-rzp-payment-id">
+                        <input type="hidden" name="razorpay_signature" id="pkg-rzp-signature">
+                    </form>
+                @else
+                    <form method="POST" action="{{ route('packages.simulate-payment', $booking) }}">
+                        @csrf
+                        <button type="submit" class="btn btn-pay">
+                            Pay ₹{{ number_format((float) $booking->total_amount, 2) }} & Confirm Flight →
+                        </button>
+                    </form>
+                    <p style="font-size: 12px; color: var(--muted); text-align: center; margin-top: 10px;">
+                        Secure 256-bit encrypted checkout. Once payment completes, the vendor is re-notified for final clearance and your PDF invoice is generated immediately.
+                    </p>
+                @endif
+            @else
+                <div style="background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 8px; padding: 14px 16px; color: #1e3a8a; font-size: 13.5px; margin-bottom: 14px;">
+                    Please sign in with your booking email (<strong>{{ $booking->email }}</strong>) to complete secure online payment.
+                </div>
+                <a href="{{ route('login') }}" class="btn btn-pay" style="text-decoration: none;">
+                    Sign In to Complete Payment →
+                </a>
+            @endif
         @else
             <!-- Pending vendor approval notice -->
             <div style="background: #fffbeb; border: 1px solid #fde68a; border-radius: 8px; padding: 16px; color: #92400e; font-size: 13.5px; line-height: 1.5;">
@@ -225,5 +256,63 @@
             </div>
         @endif
     </div>
+
+    @if(in_array($booking->status, [\App\Enums\FlightStatus::PaymentPending, \App\Enums\FlightStatus::PaymentFailed], true) && auth()->check() && auth()->id() === $booking->user_id && ! empty($razorpayConfigured))
+        <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+        <script>
+            document.getElementById('pkg-pay-button')?.addEventListener('click', async function () {
+                const button = this;
+                const statusEl = document.getElementById('pkg-payment-status');
+                button.disabled = true;
+                statusEl.textContent = 'Initializing secure Razorpay checkout...';
+
+                try {
+                    const response = await fetch(@json(route('packages.razorpay-order', $booking)), {
+                        method: 'POST',
+                        headers: {
+                            'X-CSRF-TOKEN': @json(csrf_token()),
+                            'Accept': 'application/json',
+                            'Content-Type': 'application/json',
+                        },
+                    });
+                    const data = await response.json();
+                    if (!response.ok || !data.order_id) {
+                        throw new Error(data.message || 'Unable to start Razorpay checkout.');
+                    }
+                    if (typeof Razorpay === 'undefined') {
+                        throw new Error('Razorpay script could not load. Please disable ad-blockers or try again.');
+                    }
+
+                    const checkout = new Razorpay({
+                        key: data.key,
+                        order_id: data.order_id,
+                        amount: data.amount,
+                        currency: data.currency,
+                        name: data.name,
+                        description: data.description,
+                        prefill: data.prefill,
+                        theme: { color: '#b79251' },
+                        handler: function (res) {
+                            statusEl.textContent = 'Verifying payment and unlocking your booking...';
+                            document.getElementById('pkg-rzp-order-id').value = res.razorpay_order_id || '';
+                            document.getElementById('pkg-rzp-payment-id').value = res.razorpay_payment_id || '';
+                            document.getElementById('pkg-rzp-signature').value = res.razorpay_signature || '';
+                            document.getElementById('pkg-razorpay-verify-form').submit();
+                        },
+                        modal: {
+                            ondismiss: function () {
+                                button.disabled = false;
+                                statusEl.textContent = 'Checkout closed. Click the button above whenever you are ready to complete payment.';
+                            },
+                        },
+                    });
+                    checkout.open();
+                } catch (err) {
+                    button.disabled = false;
+                    statusEl.textContent = err.message || 'Payment gateway unavailable. Please contact support.';
+                }
+            });
+        </script>
+    @endif
 </body>
 </html>

@@ -20,6 +20,7 @@ use App\Models\JsrBooking;
 use App\Models\Location;
 use App\Models\Operator;
 use App\Models\User;
+use App\Services\CommunicationTemplateService;
 use App\Services\FlightWorkflowService;
 use Database\Seeders\CommunicationTemplateSeeder;
 use Database\Seeders\RolePermissionSeeder;
@@ -463,5 +464,30 @@ class CommunicationTemplatesAndOperationsTest extends TestCase
             ->assertOk()
             ->assertSee('Op Admin')
             ->assertSee('Op Manager');
+    }
+
+    public function test_seeded_booking_workflow_templates_cover_all_brokerage_events(): void
+    {
+        $this->seed(CommunicationTemplateSeeder::class);
+
+        $this->assertCount(7, BookingMailEvent::cases());
+        foreach (BookingMailEvent::cases() as $event) {
+            $template = CommunicationTemplate::query()->where('key', $event->value)->first();
+            $this->assertNotNull($template, 'Missing seeded template for '.$event->value);
+            $this->assertTrue($template->is_active);
+            $this->assertStringContainsString('<table', $template->body_html);
+        }
+
+        $vendorPostPayment = CommunicationTemplate::query()->where('key', BookingMailEvent::BookingPaymentVendor->value)->firstOrFail();
+        $this->assertSame('operator', $vendorPostPayment->audience);
+        $this->assertStringContainsString('{{confirmation_number}}', $vendorPostPayment->body_html);
+
+        $booking = JsrBooking::factory()->create(['customer_name' => 'Signature Tester']);
+        $rendered = app(CommunicationTemplateService::class)->renderSystemEvent(BookingMailEvent::PaymentConfirmedFinal, $booking);
+        $mailable = new TemplatedBookingMail($booking, $rendered['subject'], $rendered['body_html']);
+        $mailable->assertSeeInHtml('images/logo-transparent.png');
+        $mailable->assertSeeInHtml('Thanks &amp; Regards,', false);
+        $mailable->assertSeeInHtml('JSR AVIATION Team');
+        $mailable->assertSeeInHtml('Customer Support');
     }
 }

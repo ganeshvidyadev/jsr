@@ -2,7 +2,9 @@
 
 namespace App\Mail;
 
+use App\Enums\BookingMailEvent;
 use App\Models\JsrBooking;
+use App\Services\CommunicationTemplateService;
 use Illuminate\Bus\Queueable;
 use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Content;
@@ -13,21 +15,59 @@ class VendorPackageBookingConfirmedMail extends Mailable
 {
     use Queueable, SerializesModels;
 
+    /** @var array{subject: string, body_html: string, body_text: string}|null */
+    private ?array $renderedTemplate = null;
+
     public function __construct(
         public readonly JsrBooking $booking
     ) {}
 
     public function envelope(): Envelope
     {
+        $template = $this->resolveTemplate();
+
         return new Envelope(
-            subject: 'Payment Received - Confirm Flight Slot: '.$this->booking->booking_number,
+            subject: $template['subject'] ?? ('Payment Received - Confirm Flight Slot: '.$this->booking->booking_number),
         );
     }
 
     public function content(): Content
     {
+        $template = $this->resolveTemplate();
+        if ($template !== null) {
+            return new Content(
+                view: 'emails.templated-booking',
+                with: [
+                    'booking' => $this->booking,
+                    'bodyHtml' => $template['body_html'],
+                ],
+            );
+        }
+
         return new Content(
             view: 'emails.vendor-package-confirmed',
         );
+    }
+
+    /**
+     * @return array{subject: string, body_html: string, body_text: string}|null
+     */
+    private function resolveTemplate(): ?array
+    {
+        if ($this->renderedTemplate !== null) {
+            return $this->renderedTemplate;
+        }
+
+        $rendered = app(CommunicationTemplateService::class)->renderSystemEvent(
+            BookingMailEvent::BookingPaymentVendor,
+            $this->booking,
+            ['action_url' => route('admin.package-bookings.show', $this->booking)]
+        );
+
+        return $this->renderedTemplate = $rendered ? [
+            'subject' => $rendered['subject'],
+            'body_html' => $rendered['body_html'],
+            'body_text' => $rendered['body_text'],
+        ] : null;
     }
 }

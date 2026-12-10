@@ -4,8 +4,20 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <link rel="icon" type="image/x-icon" href="{{ asset('favicon.ico') }}">
-    <meta name="description" content="Explore helicopter charter packages by JSR Aviation: Char Dham Yatra, Wedding Flower Varsha and Dulha/Dulhan Royal Entry, Executive Travel, and Election Campaign Flying.">
     <title>Helicopter Packages | JSR AVIATION</title>
+    @include('partials.seo-head', [
+        'title' => 'Helicopter Charter Packages | JSR Aviation India',
+        'description' => 'Explore curated helicopter charter packages by JSR Aviation: Char Dham Yatra, Wedding Flower Varsha and Dulha/Dulhan Royal Entry, Executive Travel, and Election Campaign Flying across India.',
+        'keywords' => 'Char Dham helicopter package, wedding helicopter package India, corporate helicopter charter, election campaign helicopter, JSR Aviation packages',
+        'canonical' => route('packages.index'),
+        'schema' => [
+            '@context' => 'https://schema.org',
+            '@type' => 'CollectionPage',
+            'name' => 'Helicopter Charter Packages | JSR Aviation',
+            'url' => route('packages.index'),
+            'description' => 'Curated helicopter charter packages across India operated by DGCA-approved NSOP carriers.',
+        ],
+    ])
     <style>
         :root {
             --navy: #0b2e4f;
@@ -254,6 +266,7 @@
 </head>
 <body>
     <header class="site-header">
+        @include('partials.site-seo-bar')
         <div class="container header-inner">
             <a class="brand" href="{{ url('/') }}" aria-label="JSR Aviation homepage">
                 <img src="{{ asset('images/logo-transparent.png') }}" alt="JSR Aviation Logo" style="height: 48px; width: auto; max-width: 140px; object-fit: contain; display: block;">
@@ -263,9 +276,11 @@
                 </div>
             </a>
 
-            <nav class="navigation">
+            <nav class="navigation" aria-label="Main navigation">
                 <a href="{{ url('/') }}">Home</a>
                 <a href="{{ route('packages.index') }}" style="font-weight: 700; color: var(--blue);">Packages</a>
+                <a href="{{ url('/') }}#services">Services</a>
+                <a href="{{ url('/') }}#safety">Safety &amp; DGCA</a>
                 <a href="{{ route('flights.create') }}">Get a Quote</a>
             </nav>
 
@@ -391,7 +406,7 @@
 
     <footer>
         <div class="container">
-            <p>© {{ date('Y') }} JSR AVIATION Private Charter Network. All rights reserved.</p>
+            <p>© {{ date('Y') }} JSR AVIATION Private Charter Network. All rights reserved. · <a href="{{ route('sitemap') }}" style="text-decoration: underline;">Sitemap</a></p>
             <p style="font-size: 12px; margin-top: 6px;">All flights operated by DGCA-approved independent Non-Scheduled Air Transport Operators.</p>
         </div>
     </footer>

@@ -22,7 +22,14 @@
 <details><summary>Reject Quotation</summary><form method="POST" action="{{ URL::temporarySignedRoute('flights.reject', $revision->valid_until, ['quotation' => $quotation]) }}">@csrf<input type="hidden" name="revision_id" value="{{ $revision->id }}"><label for="reason">Reason</label><textarea name="reason" id="reason" required></textarea><div class="actions"><button class="secondary">Reject Quotation</button></div></form></details></section>
 @elseif($quotation->status->value === 'CUSTOMER_APPROVAL_PENDING')<p class="notice">This quotation has expired. Contact the booking team for a revised offer.</p>@endif
 @if($quotation->payment && !$quotation->payment->paid_at && $quotation->payment->gateway_order_id && $revision->valid_until->isFuture() && in_array($quotation->status->value, ['PAYMENT_PENDING','PAYMENT_FAILED']))
-<section class="card"><h2>Secure payment</h2><p class="total">{{ $quotation->payment->currency }} {{ number_format($quotation->payment->amount, 2) }}</p><button type="button" id="pay-button">Pay securely with Razorpay</button><p id="payment-message" role="status" class="muted">Your card details are handled by the payment gateway.</p></section>
+<section class="card"><h2>Secure payment</h2><p class="total">{{ $quotation->payment->currency }} {{ number_format($quotation->payment->amount, 2) }}</p><button type="button" id="pay-button">Pay securely with Razorpay</button><p id="payment-message" role="status" class="muted">Your card details are handled by the payment gateway.</p>
+<form id="razorpay-verify-form" method="POST" action="{{ URL::temporarySignedRoute('flights.verify-payment', $revision->valid_until, ['quotation' => $quotation]) }}" style="display:none;">
+    @csrf
+    <input type="hidden" name="razorpay_order_id" id="rzp-order-id">
+    <input type="hidden" name="razorpay_payment_id" id="rzp-payment-id">
+    <input type="hidden" name="razorpay_signature" id="rzp-signature">
+</form>
+</section>
 @elseif($quotation->payment && !$quotation->payment->paid_at)<p class="notice">Payment is awaiting verification or order reconciliation. Contact the booking team if you need assistance. Do not send a second payment.</p>@endif
 @if($quotation->booking_number)
 <section class="card"><h2>Booking {{ $quotation->booking_number }}</h2><p>Status: {{ $quotation->status->label() }}</p><div class="actions">
@@ -45,7 +52,14 @@ document.getElementById('pay-button').addEventListener('click', () => {
         name: 'JSR Aviation',
         description: @json($quotation->reference),
         prefill: {name: @json($quotation->customer_name),email: @json($quotation->email),contact: @json($quotation->mobile)},
-        handler: function () { document.getElementById('payment-message').textContent = 'Payment submitted. Waiting for secure server verification. Refresh this page shortly to check your booking status.'; document.getElementById('pay-button').disabled = true; },
+        handler: function (response) {
+            document.getElementById('payment-message').textContent = 'Verifying payment with JSR Aviation...';
+            document.getElementById('pay-button').disabled = true;
+            document.getElementById('rzp-order-id').value = response.razorpay_order_id || '';
+            document.getElementById('rzp-payment-id').value = response.razorpay_payment_id || '';
+            document.getElementById('rzp-signature').value = response.razorpay_signature || '';
+            document.getElementById('razorpay-verify-form').submit();
+        },
         theme: {color: '#b79251'}
     });
     checkout.open();

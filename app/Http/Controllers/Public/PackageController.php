@@ -8,7 +8,6 @@ use App\Enums\CustomerType;
 use App\Enums\FlightStatus;
 use App\Http\Controllers\Controller;
 use App\Mail\TemplatedBookingMail;
-use App\Mail\VendorPackageBookingConfirmedMail;
 use App\Mail\VendorPackageBookingRequestedMail;
 use App\Models\Aircraft;
 use App\Models\Customer;
@@ -17,7 +16,10 @@ use App\Models\JsrBooking;
 use App\Models\Operator;
 use App\Models\User;
 use App\Services\CommunicationTemplateService;
+use App\Services\FlightMoney;
+use App\Services\FlightPaymentService;
 use App\Services\MarginService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -208,37 +210,67 @@ class PackageController extends Controller
             ->with('status', 'Booking request submitted successfully! Your request has been forwarded to the helicopter vendor for slot clearance.');
     }
 
-    public function confirmation(JsrBooking $booking): View
+    public function confirmation(JsrBooking $booking, FlightPaymentService $payments): View
     {
         abort_unless($booking->isPackage(), 404);
-        $booking->load(['package', 'stops', 'aircraft.type', 'operator']);
+        $booking->load(['package', 'stops', 'aircraft.type', 'operator', 'payment']);
 
-        return view('packages.confirmation', compact('booking'));
+        return view('packages.confirmation', [
+            'booking' => $booking,
+            'razorpayConfigured' => $payments->razorpayConfigured(),
+        ]);
     }
 
-    public function simulatePayment(Request $request, JsrBooking $booking): RedirectResponse
+    public function createRazorpayOrder(Request $request, JsrBooking $booking, FlightPaymentService $payments): JsonResponse
+    {
+        abort_unless($request->user()?->id === $booking->user_id, 403, 'Sign in as the booking customer to pay.');
+        abort_unless($booking->isPackage() && in_array($booking->status, [FlightStatus::PaymentPending, FlightStatus::PaymentFailed], true), 409, 'This booking is not awaiting payment.');
+
+        $payment = $payments->createPackageOrder($booking);
+
+        return response()->json([
+            'key' => config('services.razorpay.key_id'),
+            'order_id' => $payment->gateway_order_id,
+            'amount' => FlightMoney::minor($payment->amount),
+            'currency' => $payment->currency,
+            'name' => 'JSR Aviation',
+            'description' => $booking->booking_number,
+            'prefill' => [
+                'name' => $booking->customer_name,
+                'email' => $booking->email,
+                'contact' => $booking->mobile,
+            ],
+        ]);
+    }
+
+    public function verifyRazorpayPayment(Request $request, JsrBooking $booking, FlightPaymentService $payments): RedirectResponse
+    {
+        abort_unless($request->user()?->id === $booking->user_id, 403, 'Sign in as the booking customer to pay.');
+        abort_unless($booking->isPackage(), 404);
+
+        $data = $request->validate([
+            'razorpay_order_id' => ['required', 'string', 'max:120'],
+            'razorpay_payment_id' => ['required', 'string', 'max:120'],
+            'razorpay_signature' => ['required', 'string', 'max:256'],
+        ]);
+
+        $payments->verifyCheckout(
+            $booking,
+            $data['razorpay_order_id'],
+            $data['razorpay_payment_id'],
+            $data['razorpay_signature'],
+        );
+
+        return redirect()->route('customer.orders.index')
+            ->with('status', 'Payment successful! Booking confirmed and slot locked. You can now download your official Tax Invoice.');
+    }
+
+    public function simulatePayment(Request $request, JsrBooking $booking, FlightPaymentService $payments): RedirectResponse
     {
         abort_unless($request->user()?->id === $booking->user_id, 403, 'Sign in as the booking customer to pay.');
         abort_unless($booking->isPackage() && $booking->status === FlightStatus::PaymentPending, 409, 'This booking is not awaiting payment.');
 
-        $booking->update([
-            'payment_status' => 'paid',
-            'status' => FlightStatus::BookingConfirmed,
-            'paid_at' => now(),
-            'payment_reference' => 'JSR-PAY-'.strtoupper(Str::random(10)),
-        ]);
-
-        // Resend to vendor for confirmation / flight dispatch
-        $operator = $booking->operator ?? Operator::first();
-        $vendorEmail = $operator?->email ?? config('mail.from.address', 'vendor@jsraviation.com');
-        try {
-            Mail::to($vendorEmail)->send(new VendorPackageBookingConfirmedMail($booking));
-        } catch (\Throwable) {
-            // Mail fallback
-        }
-
-        // Send final confirmed booking email with confirmation number to customer
-        $this->sendCustomerTemplateMail($booking, BookingMailEvent::PaymentConfirmedFinal);
+        $payments->completePackageBooking($booking, 'JSR-PAY-'.strtoupper(Str::random(10)));
 
         return redirect()->route('customer.orders.index')
             ->with('status', 'Payment successful! Booking confirmed and slot locked. You can now download your official Tax Invoice.');

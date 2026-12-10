@@ -15,50 +15,50 @@
         .footer { font-size: 12px; color: #64748b; margin-top: 32px; border-top: 1px solid #e2e8f0; padding-top: 16px; text-align: center; }
     </style>
 </head>
-<body>
-    <div class="card">
-        <div class="logo">JSR AVIATION</div>
-        <span class="badge">Payment Confirmed & Slot Locked</span>
-        <h2 style="margin: 12px 0 8px; font-size: 20px;">Customer Payment Received - Ready for Dispatch</h2>
-        <p style="color: #475569; font-size: 14.5px; line-height: 1.5; margin: 0;">
-            Payment has been successfully processed for booking <strong>{{ $booking->booking_number }}</strong>. Please ensure the aircraft and pilot crew are rostered and flight clearance is dispatched.
-        </p>
+<body style="margin:0;padding:24px 12px;background-color:#f1f5f9;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#0f172a;">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:640px;margin:0 auto;background:#ffffff;border:1px solid #cbd5e1;border-radius:12px;overflow:hidden;">
+        @include('emails.partials.header')
+        <tr>
+            <td style="padding:28px;">
+                <span class="badge">Payment Confirmed &amp; Slot Locked</span>
+                <h2 style="margin: 12px 0 8px; font-size: 20px;">Customer Payment Received - Ready for Dispatch</h2>
+                <p style="color: #475569; font-size: 14.5px; line-height: 1.5; margin: 0;">
+                    Payment has been successfully processed for booking <strong>{{ $booking->booking_number }}</strong>. Please ensure the aircraft and pilot crew are rostered and flight clearance is dispatched.
+                </p>
 
-        <table class="details-table">
-            <tr>
-                <td>Booking Reference</td>
-                <td>{{ $booking->booking_number }}</td>
-            </tr>
-            <tr>
-                <td>Transaction ID / Reference</td>
-                <td>{{ $booking->payment_reference ?? 'JSR-TXN-' . $booking->id }}</td>
-            </tr>
-            <tr>
-                <td>Package</td>
-                <td>{{ $booking->package->name ?? 'Helicopter Package' }}</td>
-            </tr>
-            <tr>
-                <td>Route</td>
-                <td>{{ $booking->routeLabel() }}</td>
-            </tr>
-            <tr>
-                <td>Flight Date & Time</td>
-                <td>{{ $booking->departure_at->format('d M Y') }} at {{ $booking->departure_at->format('h:i A') }}</td>
-            </tr>
-            <tr>
-                <td>Passenger Contact</td>
-                <td>{{ $booking->customer_name }} | {{ $booking->mobile }}</td>
-            </tr>
-        </table>
+                <table class="details-table">
+                    <tr>
+                        <td>Booking Reference</td>
+                        <td>{{ $booking->booking_number }}</td>
+                    </tr>
+                    <tr>
+                        <td>Transaction ID / Reference</td>
+                        <td>{{ $booking->payment_reference ?? 'JSR-TXN-' . $booking->id }}</td>
+                    </tr>
+                    <tr>
+                        <td>Package</td>
+                        <td>{{ $booking->package->name ?? 'Helicopter Package' }}</td>
+                    </tr>
+                    <tr>
+                        <td>Route</td>
+                        <td>{{ $booking->routeLabel() }}</td>
+                    </tr>
+                    <tr>
+                        <td>Flight Date &amp; Time</td>
+                        <td>{{ $booking->departure_at->format('d M Y') }} at {{ $booking->departure_at->format('h:i A') }}</td>
+                    </tr>
+                    <tr>
+                        <td>Passenger Contact</td>
+                        <td>{{ $booking->customer_name }} | {{ $booking->mobile }}</td>
+                    </tr>
+                </table>
 
-        <div style="text-align: center; margin-top: 24px;">
-            <a href="{{ route('admin.package-bookings.show', $booking) }}" class="button" style="color: #ffffff;">Open Operations Dashboard</a>
-        </div>
-
-        <div class="footer">
-            © {{ date('Y') }} JSR Aviation Private Charter Network.<br>
-            All charter arrangements operated by DGCA-approved independent NSOP carriers.
-        </div>
-    </div>
+                <div style="text-align: center; margin-top: 24px;">
+                    <a href="{{ route('admin.package-bookings.show', $booking) }}" class="button" style="background:#133b4d;color:#fbbf24;">Open Operations Dashboard &rarr;</a>
+                </div>
+            </td>
+        </tr>
+        @include('emails.partials.signature')
+    </table>
 </body>
 </html>

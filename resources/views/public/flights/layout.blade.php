@@ -4,6 +4,13 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer">
 <title>@yield('title', 'Helicopter quotation') · JSR Aviation</title>
 <link rel="icon" type="image/x-icon" href="{{ asset('favicon.ico') }}">
+@include('partials.seo-head', [
+    'title' => trim(View::yieldContent('title', 'Helicopter quotation')) . ' · JSR Aviation',
+    'description' => trim(View::yieldContent('meta_description', 'Plan your helicopter charter journey across India with instant air-distance flight time estimates and DGCA-approved NSOP operator coordination.')),
+    'keywords' => trim(View::yieldContent('meta_keywords', 'helicopter quotation India, helicopter charter estimate, private helicopter booking, JSR Aviation')),
+    'canonical' => trim(View::yieldContent('canonical', url()->current())),
+    'robots' => trim(View::yieldContent('robots', 'noindex, nofollow')),
+])
 <style>
 :root{
     --font: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
@@ -180,6 +187,7 @@ button:disabled{opacity:.5;cursor:not-allowed}
 </style>
 </head>
 <body>
+@include('partials.site-seo-bar')
 <header>
     <a class="brand" href="{{ url('/') }}" style="display: flex; align-items: center; gap: 10px;">
         <img src="{{ asset('images/logo-transparent.png') }}" alt="JSR Aviation Logo" style="height: 38px; width: auto; max-width: 110px; object-fit: contain;">
@@ -203,7 +211,7 @@ button:disabled{opacity:.5;cursor:not-allowed}
 @if(session('status'))<p class="success" role="status">{{ session('status') }}</p>@endif
 @if($errors->any())<div class="errors" role="alert"><strong>Please check the request</strong><ul>@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div>@endif
 @yield('content')
-<footer>All flights are subject to weather, aviation rules, landing permissions, operational feasibility and helicopter availability. All times use {{ config('app.timezone') }}.</footer>
+<footer>All flights are subject to weather, aviation rules, landing permissions, operational feasibility and helicopter availability. All times use {{ config('app.timezone') }}. · <a href="{{ route('sitemap') }}">Sitemap</a></footer>
 </main>
 @yield('scripts')
 </body></html>

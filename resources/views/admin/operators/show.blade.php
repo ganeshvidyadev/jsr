@@ -204,7 +204,7 @@
                                     </select>
                                 </div>
                                 <div>
-                                    <label for="quick_passenger_capacity">Passenger Seats *</label>
+                                    <label for="quick_passenger_capacity">Max Capacity (Seats) *</label>
                                     <input id="quick_passenger_capacity" name="passenger_capacity" type="number" min="1" max="30" required value="{{ old('passenger_capacity', 6) }}">
                                 </div>
                                 <div>
@@ -221,6 +221,12 @@
                                 'aircraft' => new \App\Models\Aircraft,
                                 'operator' => $operator,
                                 'prefix' => 'quick-add',
+                            ])
+
+                            @include('admin.aircraft.partials.terms-and-cancellation-fields', [
+                                'aircraft' => new \App\Models\Aircraft,
+                                'prefix' => 'quick-add-terms',
+                                'builderId' => 'quick-add-slabs',
                             ])
 
                             <div style="margin-top: 14px; display: flex; justify-content: flex-end;">
@@ -295,6 +301,11 @@
                                             'aircraft' => $aircraft,
                                             'operator' => $operator,
                                             'prefix' => 'edit-rate-'.$aircraft->id,
+                                        ])
+                                        @include('admin.aircraft.partials.terms-and-cancellation-fields', [
+                                            'aircraft' => $aircraft,
+                                            'prefix' => 'edit-terms-'.$aircraft->id,
+                                            'builderId' => 'edit-slabs-'.$aircraft->id,
                                         ])
                                         <div style="margin-top: 12px; display: flex; gap: 8px; justify-content: flex-end;">
                                             <button type="button" class="button button-secondary button-sm" onclick="document.getElementById('rate-editor-{{ $aircraft->id }}').hidden = true">Cancel</button>

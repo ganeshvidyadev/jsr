@@ -220,10 +220,14 @@ class FlightEstimateService
                 'legs_km' => array_map(fn (float $leg): float => round($leg, 1), $legs),
                 'permission_excluded_sites' => $excludedSites,
                 'minimum_hours' => $aircraft->minimum_hours,
+                'min_baggage_allowance_kg' => $aircraft->resolvedMinBaggageAllowanceKg(),
                 'cruise_speed_kmh' => $aircraft->cruise_speed_kmh,
                 'passenger_capacity' => $aircraft->passenger_capacity,
                 'maximum_passenger_weight_kg' => $aircraft->maximum_passenger_weight_kg,
                 'maximum_baggage_kg' => $aircraft->maximum_baggage_kg,
+                'booking_terms' => $aircraft->resolvedBookingTerms(),
+                'cancellation_slabs' => $aircraft->resolvedCancellationSlabs(),
+                'cancellation_policy' => $aircraft->resolvedCancellationPolicy(),
             ],
         ], 'charges' => $charges];
     }
@@ -310,6 +314,11 @@ class FlightEstimateService
             $baseName = $snapshotBase['name'] ?? $aircraft->base?->name ?? $aircraft->base_location;
             $ferryKm = (float) ($price['attributes']['snapshot']['ferry_km'] ?? 0);
             $ferryHours = round((float) $price['attributes']['ferry_hours'], 2);
+            $minHours = (float) $aircraft->minimum_hours;
+            $minBaggageKg = $aircraft->resolvedMinBaggageAllowanceKg();
+            $bookingTerms = $aircraft->resolvedBookingTerms();
+            $cancellationSlabs = $aircraft->resolvedCancellationSlabs();
+            $cancellationPolicy = $aircraft->resolvedCancellationPolicy();
 
             if (! isset($types[$type->id])) {
                 $types[$type->id] = [
@@ -326,6 +335,11 @@ class FlightEstimateService
                     'base_name' => $baseName,
                     'ferry_km' => $ferryKm,
                     'ferry_hours' => $ferryHours,
+                    'minimum_hours' => $minHours,
+                    'min_baggage_allowance_kg' => $minBaggageKg,
+                    'booking_terms' => $bookingTerms,
+                    'cancellation_slabs' => $cancellationSlabs,
+                    'cancellation_policy' => $cancellationPolicy,
                     'suggested' => false,
                 ];
 
@@ -347,6 +361,11 @@ class FlightEstimateService
                     'base_name' => $baseName,
                     'ferry_km' => $ferryKm,
                     'ferry_hours' => $ferryHours,
+                    'minimum_hours' => $minHours,
+                    'min_baggage_allowance_kg' => $minBaggageKg,
+                    'booking_terms' => $bookingTerms,
+                    'cancellation_slabs' => $cancellationSlabs,
+                    'cancellation_policy' => $cancellationPolicy,
                 ];
             }
         }

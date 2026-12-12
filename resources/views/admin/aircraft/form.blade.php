@@ -48,7 +48,7 @@
 
                 @foreach([
                     'registration_number' => 'Tail Registration (e.g. VT-AAA) *',
-                    'passenger_capacity' => 'Passenger Seat Capacity *',
+                    'passenger_capacity' => 'Max Capacity (Passenger Seats) *',
                     'crew_capacity' => 'Crew Capacity *',
                     'base_location' => 'Base Airport / Helipad',
                     'range_km' => 'Operational Range (km)',
@@ -79,10 +79,17 @@
                 </div>
             </div>
 
-            <h2 style="margin-top: 28px;">Commercial Pricing &amp; Halt Charges</h2>
+            <h2 style="margin-top: 28px;">Commercial Pricing, Capacity &amp; Halt Charges</h2>
             @include('admin.aircraft.partials.pricing-fields', [
                 'aircraft' => $aircraft,
                 'prefix' => 'aircraft-form',
+            ])
+
+            <h2 style="margin-top: 28px;">Booking Terms &amp; Cancellation Policy</h2>
+            @include('admin.aircraft.partials.terms-and-cancellation-fields', [
+                'aircraft' => $aircraft,
+                'prefix' => 'aircraft-form-terms',
+                'builderId' => 'aircraft-form-slabs',
             ])
 
             <div style="display: flex; gap: 12px; margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--border-light);">

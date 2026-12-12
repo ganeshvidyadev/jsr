@@ -4,6 +4,7 @@ namespace App\Http\Requests;
 
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Http\Request;
 
 class UpdateOperatorCommercialTermsRequest extends FormRequest
 {
@@ -15,7 +16,7 @@ class UpdateOperatorCommercialTermsRequest extends FormRequest
     /**
      * Normalize cancellation slabs submitted from the commercial terms builder.
      */
-    public static function prepareCommercialInput(FormRequest $request): void
+    public static function prepareCommercialInput(Request $request): void
     {
         $rawSlabs = $request->input('cancellation_slabs');
         if (! is_array($rawSlabs)) {

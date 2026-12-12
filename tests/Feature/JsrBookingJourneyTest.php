@@ -305,4 +305,51 @@ class JsrBookingJourneyTest extends TestCase
             ->assertOk()
             ->assertSee('Aircraft base: Delhi (ferry positioning applies)');
     }
+
+    public function test_aircraft_booking_terms_and_cancellation_policy_are_visible_during_booking(): void
+    {
+        $aircraft = Aircraft::query()->where('aircraft_type_id', $this->small->id)->firstOrFail();
+        $aircraft->update([
+            'minimum_hours' => '2.00',
+            'min_baggage_allowance_kg' => '15.00',
+            'booking_terms' => "100% advance payment required at the time of booking.\nPayment in favour of JSR Aviation Private Limited\nQuotation validity: 6 days.",
+            'cancellation_policy' => 'Subject to weather and ATC clearances.',
+            'cancellation_slabs' => [
+                ['window' => '48–24 hours', 'penalty_percent' => 10],
+                ['window' => '24–12 hours', 'penalty_percent' => 25],
+                ['window' => '12–6 hours', 'penalty_percent' => 50],
+                ['window' => 'Within 6 hours / No Show', 'penalty_percent' => 100],
+            ],
+        ]);
+
+        $typesResponse = $this->getJson(route('flights.available-types', [
+            'aviation_service_id' => $this->service->id,
+            'trip_type' => 'one-way',
+            'departure_date' => now()->addDays(3)->toDateString(),
+            'passengers' => 2,
+            'stops' => [['location_id' => $this->base->id], ['location_id' => $this->east->id]],
+        ]))->assertOk();
+
+        $smallType = collect($typesResponse->json('types'))->firstWhere('id', $this->small->id);
+        $this->assertNotNull($smallType);
+        $this->assertEquals(2.0, $smallType['minimum_hours']);
+        $this->assertEquals(15.0, $smallType['min_baggage_allowance_kg']);
+        $this->assertContains('100% advance payment required at the time of booking.', $smallType['booking_terms']);
+        $this->assertCount(4, $smallType['cancellation_slabs']);
+
+        $this->post(route('flights.store'), $this->journey())->assertRedirect();
+        $booking = JsrBooking::query()->latest('id')->firstOrFail();
+
+        $this->get($booking->customerUrl())
+            ->assertOk()
+            ->assertSee('Booking Terms & Cancellation Policy')
+            ->assertSee('100% advance payment required at the time of booking.')
+            ->assertSee('Payment in favour of JSR Aviation Private Limited')
+            ->assertSee('Quotation validity: 6 days.')
+            ->assertSee('48–24 hours:')
+            ->assertSee('10%')
+            ->assertSee('Within 6 hours / No Show:')
+            ->assertSee('100%')
+            ->assertSee('Subject to weather and ATC clearances.');
+    }
 }

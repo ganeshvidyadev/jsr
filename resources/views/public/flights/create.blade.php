@@ -108,6 +108,7 @@
     <div id="base-location-notice" class="permission-note" role="status" hidden style="margin-bottom: 12px;"></div>
     <div id="types-status" class="notice" role="status" hidden></div>
     <div class="type-grid" id="type-grid" role="radiogroup" aria-label="Helicopter type"></div>
+    <div id="selected-type-terms" class="notice" hidden style="margin-top: 16px; background: #f8fafc; border-left-color: var(--brand-primary);"></div>
     <div id="indicative-price-alert" role="alert" style="margin-top: 14px; padding: 12px 16px; border-radius: 10px; background: #fef2f2; border: 1px solid #fecaca; color: #b91c1c; font-weight: 600; font-size: 13.5px;">
         Indicative price only. Final quote after operator confirmation.
     </div>
@@ -390,11 +391,47 @@
     const typeGrid = document.getElementById('type-grid');
     const typesStatus = document.getElementById('types-status');
     const baseNotice = document.getElementById('base-location-notice');
+    const selectedTypeTerms = document.getElementById('selected-type-terms');
+    let loadedTypes = [];
     const showStatus = (message) => { typesStatus.textContent = message; typesStatus.hidden = !message; };
+
+    const buildTermsHtml = (type) => {
+        if (!type) return '';
+        const terms = Array.isArray(type.booking_terms) ? type.booking_terms : [];
+        const slabs = Array.isArray(type.cancellation_slabs) ? type.cancellation_slabs : [];
+        const policy = type.cancellation_policy || '';
+        if (!terms.length && !slabs.length && !policy) return '';
+
+        let html = '';
+        if (terms.length) {
+            html += `<div style="margin-bottom:${slabs.length || policy ? '12px' : '0'};"><strong style="display:block;margin-bottom:6px;color:#0f172a;">Key Booking Terms (${escapeHtml(type.name)})</strong><ul style="margin:0;padding-left:18px;font-size:13.5px;line-height:1.55;color:#334155;">${terms.map((t) => `<li>${escapeHtml(t)}</li>`).join('')}</ul></div>`;
+        }
+        if (slabs.length || policy) {
+            html += `<div><strong style="display:block;margin-bottom:6px;color:#0f172a;">Cancellation Policy</strong>`;
+            if (slabs.length) {
+                html += `<ul style="margin:0;padding-left:18px;font-size:13.5px;line-height:1.55;color:#334155;">${slabs.map((s) => `<li><strong>${escapeHtml(s.window ?? '')}:</strong> ${Number(s.penalty_percent ?? 0)}%</li>`).join('')}</ul>`;
+            }
+            if (policy) {
+                html += `<p class="small muted" style="margin:6px 0 0;white-space:pre-line;">${escapeHtml(policy)}</p>`;
+            }
+            html += `</div>`;
+        }
+        return html;
+    };
+
+    const renderSelectedTerms = (selectedId) => {
+        const type = loadedTypes.find((t) => Number(t.id) === Number(selectedId));
+        const html = buildTermsHtml(type);
+        selectedTypeTerms.innerHTML = html;
+        selectedTypeTerms.hidden = !html;
+    };
 
     const loadTypes = async () => {
         const service = document.getElementById('aviation_service_id').value;
         typeGrid.innerHTML = '';
+        loadedTypes = [];
+        selectedTypeTerms.innerHTML = '';
+        selectedTypeTerms.hidden = true;
         baseNotice.hidden = true;
         baseNotice.textContent = '';
         if (!service) { showStatus('Choose a service to see the helicopter types that can fly your journey.'); return; }
@@ -413,6 +450,7 @@
             if (current !== typesRequest) return;
             typesStale = false;
             const types = data.types ?? [];
+            loadedTypes = types;
             if (!types.length) { showStatus(data.message || 'No helicopter type is available for this journey.'); return; }
             showStatus('');
             if (!data.has_local_base && (data.nearest_bases ?? []).length) {
@@ -430,19 +468,23 @@
                 const ferryHint = !type.local_base && type.ferry_km
                     ? ` · ${Math.round(Number(type.ferry_km)).toLocaleString('en-IN')} km ferry`
                     : '';
+                const minHoursText = type.minimum_hours ? `<span>⏱ Min ${Number(type.minimum_hours)} hrs</span>` : '';
+                const minBaggageText = type.min_baggage_allowance_kg ? `<span>🧳 Min ${Number(type.min_baggage_allowance_kg)} kg/pax</span>` : '';
                 return `
                 <label class="type-card${type.id === selectedId ? ' is-selected' : ''}">
                     <input type="radio" name="aircraft_type_id" value="${type.id}" ${type.id === selectedId ? 'checked' : ''} required>
                     ${type.suggested ? '<span class="suggested">Best fit</span>' : ''}
                     <h3>${escapeHtml(type.name)}</h3>
-                    <div class="type-specs"><span>👥 ${type.seat_capacity} seats</span>${type.max_range_km ? `<span>🛫 ${type.max_range_km} km range</span>` : ''}</div>
+                    <div class="type-specs" style="flex-wrap:wrap;"><span>👥 Max ${type.seat_capacity} seats</span>${type.max_range_km ? `<span>🛫 ${type.max_range_km} km range</span>` : ''}${minHoursText}${minBaggageText}</div>
                     <div style="margin-top:8px;">${baseBadge}</div>
                     <div class="price">Starting ₹${money(type.hourly_price ?? type.estimate)} / hr</div>
                     <div class="small muted">${type.aircraft_count} helicopter${type.aircraft_count === 1 ? '' : 's'} available${ferryHint}</div>
                 </label>`;
             }).join('');
+            renderSelectedTerms(selectedId);
             typeGrid.querySelectorAll('input').forEach((radio) => radio.addEventListener('change', () => {
                 typeGrid.querySelectorAll('.type-card').forEach((card) => card.classList.toggle('is-selected', card.contains(radio) && radio.checked));
+                if (radio.checked) renderSelectedTerms(radio.value);
             }));
         } catch (error) {
             if (current === typesRequest) showStatus('We could not check helicopter availability right now. Please try again.');
@@ -470,9 +512,13 @@
     const summary = () => {
         const names = rows().map((row) => escapeHtml(stopState(row).name));
         if (tripType.value === 'round-trip' && names.length) names.push(names[0]);
-        const type = form.querySelector('input[name="aircraft_type_id"]:checked')?.closest('.type-card')?.querySelector('h3')?.textContent ?? '';
+        const selectedRadio = form.querySelector('input[name="aircraft_type_id"]:checked');
+        const typeObj = loadedTypes.find((t) => Number(t.id) === Number(selectedRadio?.value));
+        const type = selectedRadio?.closest('.type-card')?.querySelector('h3')?.textContent ?? '';
         const service = document.getElementById('aviation_service_id');
+        const termsHtml = buildTermsHtml(typeObj);
         document.getElementById('journey-summary').innerHTML = `<dl class="summary-list"><dt>Route</dt><dd>${names.join(' → ')}</dd><dt>When</dt><dd>${escapeHtml(document.getElementById('departure_date').value)} at ${escapeHtml(document.getElementById('departure_time').value)} · ${escapeHtml(document.getElementById('passengers').value)} passengers</dd><dt>Flight</dt><dd>${escapeHtml(service.options[service.selectedIndex]?.text ?? '')} · ${escapeHtml(type)}</dd></dl>`
+            + (termsHtml ? `<div class="notice" style="margin-top:14px;background:#f8fafc;border-left-color:var(--brand-primary);">${termsHtml}</div>` : '')
             + (document.getElementById('permission-note').hidden ? '' : `<p class="permission-note">${escapeHtml(document.getElementById('permission-note').textContent)}</p>`);
     };
     const goTo = (step) => {

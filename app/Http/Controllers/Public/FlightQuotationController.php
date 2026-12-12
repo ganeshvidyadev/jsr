@@ -77,7 +77,7 @@ class FlightQuotationController extends Controller
 
     public function show(JsrBooking $quotation): View
     {
-        $quotation->load('service', 'stops', 'aircraftType', 'aircraft.type', 'revisions', 'approvedRevision.aircraft.type', 'approvedRevision.assignment.operator', 'payment');
+        $quotation->load('service', 'stops', 'aircraftType', 'aircraft.type', 'aircraft.operator', 'revisions.aircraft.operator', 'approvedRevision.aircraft.type', 'approvedRevision.aircraft.operator', 'approvedRevision.assignment.operator', 'payment');
         $revision = $quotation->approvedRevision ?? $quotation->revisions->first();
         $documents = $quotation->approved_revision_id ? DB::table('flight_documents')->where('flight_revision_id', $quotation->approved_revision_id)->get() : collect();
 

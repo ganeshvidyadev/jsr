@@ -654,6 +654,22 @@
                         <div style="font-size: 12px; color: var(--muted); margin-top: 16px; text-align: center; line-height: 1.5;">
                             🛡️ <strong>Booking Step:</strong> Your request is sent directly to the helicopter vendor. Once verified and approved, you receive an instant payment link to lock the flight and download your official invoice.
                         </div>
+
+                        @php
+                            $pkgAircraft = $package->aircraft;
+                            $pkgTerms = $pkgAircraft?->resolvedBookingTerms() ?? [];
+                            $pkgSlabs = $pkgAircraft?->resolvedCancellationSlabs() ?? ($package->operator?->cancellation_slabs ?? []);
+                            $pkgCancelPolicy = $pkgAircraft?->resolvedCancellationPolicy() ?? $package->operator?->cancellation_policy;
+                        @endphp
+                        @if(!empty($pkgTerms) || !empty($pkgSlabs) || filled($pkgCancelPolicy))
+                            <div style="margin-top: 18px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 10px; background: var(--sky-card);">
+                                @include('partials.booking-terms-and-cancellation', [
+                                    'bookingTerms' => $pkgTerms,
+                                    'cancellationSlabs' => $pkgSlabs,
+                                    'cancellationPolicy' => $pkgCancelPolicy,
+                                ])
+                            </div>
+                        @endif
                     </div>
                 </div>
             </div>

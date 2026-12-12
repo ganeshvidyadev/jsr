@@ -44,12 +44,21 @@
                     </div>
 
                     <div>
-                        <span class="muted" style="font-size: 11px; font-weight: 600; text-transform: uppercase;">Capacity & Cabin</span>
+                        <span class="muted" style="font-size: 11px; font-weight: 600; text-transform: uppercase;">Max Capacity &amp; Baggage</span>
                         <div style="font-size: 14px; font-weight: 600; margin-top: 4px;">
-                            {{ $aircraft->passenger_capacity }} Passengers · {{ $aircraft->crew_capacity }} Crew
+                            Max Capacity: {{ $aircraft->passenger_capacity }} Passengers · {{ $aircraft->crew_capacity }} Crew
                         </div>
                         <div class="muted" style="font-size: 12px; margin-top: 2px;">
-                            Baggage: {{ $aircraft->baggage_capacity ?: 'Standard soft luggage' }}
+                            @if($aircraft->maximum_passenger_weight_kg)
+                                Max Passenger Weight: {{ rtrim(rtrim((string) $aircraft->maximum_passenger_weight_kg, '0'), '.') }} kg<br>
+                            @endif
+                            @if($aircraft->resolvedMinBaggageAllowanceKg() !== null)
+                                Min Baggage Allowance: {{ rtrim(rtrim((string) $aircraft->resolvedMinBaggageAllowanceKg(), '0'), '.') }} kg / pax<br>
+                            @endif
+                            @if($aircraft->maximum_baggage_kg)
+                                Max Total Baggage: {{ rtrim(rtrim((string) $aircraft->maximum_baggage_kg, '0'), '.') }} kg<br>
+                            @endif
+                            Baggage Note: {{ $aircraft->baggage_capacity ?: 'Standard soft luggage' }}
                         </div>
                     </div>
 
@@ -93,6 +102,65 @@
                         {{ $aircraft->description }}
                     </div>
                 </div>
+                @endif
+            </section>
+
+            <!-- Booking Terms & Cancellation Policy Card -->
+            @php
+                $bookingTerms = $aircraft->resolvedBookingTerms();
+                $cancellationSlabs = $aircraft->resolvedCancellationSlabs();
+                $cancellationPolicy = $aircraft->resolvedCancellationPolicy();
+            @endphp
+            <section class="card" style="margin-top: 24px;">
+                <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 14px;">
+                    <div>
+                        <h2 style="margin: 0;">Booking Terms &amp; Cancellation Policy</h2>
+                        <p class="muted" style="margin: 4px 0 0; font-size: 13px;">Shown to customers during quotation and booking for this aircraft.</p>
+                    </div>
+                    <a href="{{ route('admin.aircraft.edit', $aircraft) }}" class="button button-secondary button-sm">Edit Terms &amp; Policy</a>
+                </div>
+
+                @if($bookingTerms !== [])
+                    <div style="margin-bottom: 16px;">
+                        <span class="muted" style="font-size: 11px; font-weight: 600; text-transform: uppercase;">Booking Terms</span>
+                        <ul style="margin: 8px 0 0; padding-left: 20px; color: var(--text-secondary); font-size: 13.5px; line-height: 1.6;">
+                            @foreach($bookingTerms as $term)
+                                <li>{{ $term }}</li>
+                            @endforeach
+                        </ul>
+                    </div>
+                @endif
+
+                @if($cancellationSlabs !== [])
+                    <div style="margin-bottom: 14px;">
+                        <span class="muted" style="font-size: 11px; font-weight: 600; text-transform: uppercase;">Cancellation Policy</span>
+                        <div class="table-scroll" style="margin-top: 8px;">
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th>Notice Window Before Departure</th>
+                                        <th style="text-align: right;">Cancellation Fee</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach($cancellationSlabs as $slab)
+                                        <tr>
+                                            <td style="font-weight: 500;">{{ $slab['window'] ?? '-' }}</td>
+                                            <td style="text-align: right; font-weight: 700;">{{ rtrim(rtrim(number_format((float) ($slab['penalty_percent'] ?? 0), 2), '0'), '.') }}%</td>
+                                        </tr>
+                                    @endforeach
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                @endif
+
+                @if($cancellationPolicy)
+                    <div class="preserve-lines" style="font-size: 13px; color: var(--text-secondary); background: var(--bg-muted); padding: 10px 14px; border-radius: 6px;">{{ $cancellationPolicy }}</div>
+                @endif
+
+                @if($bookingTerms === [] && $cancellationSlabs === [] && ! $cancellationPolicy)
+                    <p class="muted" style="font-size: 13px; margin: 0;">No booking terms or cancellation policy configured yet.</p>
                 @endif
             </section>
         </div>

@@ -309,4 +309,54 @@ class OperatorAircraftManagementFeatureTest extends TestCase
             ->assertSee($falcon->registration_number)
             ->assertDontSee($bell->registration_number);
     }
+
+    public function test_fleet_supports_capacity_minimum_billing_baggage_allowance_booking_terms_and_cancellation_policy(): void
+    {
+        $operations = User::factory()->create();
+        $operations->assignRole(UserRole::Operations->value);
+        $operator = Operator::factory()->create(['company_name' => 'JSR Fleet Partner']);
+        $type = AircraftType::query()->firstOrFail();
+
+        $this->actingAs($operations)->post(route('admin.aircraft.store'), [
+            'operator_id' => $operator->id,
+            'aircraft_type_id' => $type->id,
+            'registration_number' => 'VT-JSR1',
+            'passenger_capacity' => 10,
+            'crew_capacity' => 2,
+            'hourly_price' => 575000,
+            'fuel_surcharge_per_hour' => 50000,
+            'minimum_hours' => 2,
+            'maximum_passenger_weight_kg' => 850,
+            'min_baggage_allowance_kg' => 15,
+            'maximum_baggage_kg' => 150,
+            'crew_halt_charge' => 55000,
+            'night_halt_charge' => 75000,
+            'booking_terms' => "100% advance payment required at the time of booking.\nPayment in favour of JSR Aviation Private Limited\nQuotation validity: 6 days.",
+            'cancellation_policy' => 'Force majeure weather delays handled as per DGCA norms.',
+            'cancellation_slabs' => [
+                ['window' => '48–24 hours', 'penalty_percent' => 10],
+                ['window' => '24–12 hours', 'penalty_percent' => 25],
+                ['window' => '12–6 hours', 'penalty_percent' => 50],
+                ['window' => 'Within 6 hours / No Show', 'penalty_percent' => 100],
+            ],
+        ])->assertRedirect();
+
+        $aircraft = Aircraft::query()->where('registration_number', 'VT-JSR1')->firstOrFail();
+        $this->assertSame(10, $aircraft->passenger_capacity);
+        $this->assertSame('2.00', $aircraft->minimum_hours);
+        $this->assertSame('15.00', $aircraft->min_baggage_allowance_kg);
+        $this->assertCount(3, $aircraft->resolvedBookingTerms());
+        $this->assertCount(4, $aircraft->resolvedCancellationSlabs());
+
+        $this->actingAs($operations)->get(route('admin.aircraft.show', $aircraft))
+            ->assertOk()
+            ->assertSee('Max Capacity: 10 Passengers')
+            ->assertSee('Min Baggage Allowance: 15 kg / pax')
+            ->assertSee('100% advance payment required at the time of booking.')
+            ->assertSee('Payment in favour of JSR Aviation Private Limited')
+            ->assertSee('48–24 hours')
+            ->assertSee('10%')
+            ->assertSee('Within 6 hours / No Show')
+            ->assertSee('100%');
+    }
 }

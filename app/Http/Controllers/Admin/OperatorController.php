@@ -138,6 +138,7 @@ class OperatorController extends Controller
     public function storeQuickAircraft(Request $request, Operator $operator): RedirectResponse
     {
         $this->authorize('create', Aircraft::class);
+        UpdateOperatorCommercialTermsRequest::prepareCommercialInput($request);
 
         $data = $request->validate([
             'aircraft_type_id' => ['required', 'integer', 'exists:aircraft_types,id'],
@@ -165,6 +166,12 @@ class OperatorController extends Controller
             'crew_halt_charge' => $data['crew_halt_charge'] ?? $operator->default_crew_halt_charge,
             'night_halt_charge' => $data['night_halt_charge'] ?? $operator->default_night_halt_charge,
             'pricing_notes' => $data['pricing_notes'] ?? null,
+            'maximum_passenger_weight_kg' => $data['maximum_passenger_weight_kg'] ?? null,
+            'min_baggage_allowance_kg' => $data['min_baggage_allowance_kg'] ?? $operator->default_baggage_allowance_kg,
+            'maximum_baggage_kg' => $data['maximum_baggage_kg'] ?? null,
+            'booking_terms' => $data['booking_terms'] ?? null,
+            'cancellation_policy' => $data['cancellation_policy'] ?? null,
+            'cancellation_slabs' => $data['cancellation_slabs'] ?? null,
             'status' => AircraftStatus::Active,
         ]);
 

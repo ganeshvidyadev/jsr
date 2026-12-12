@@ -8,6 +8,22 @@
 @elseif($quotation->payment?->paid_at && !in_array($quotation->status->value, ['BOOKING_CANCELLED','REFUND_PENDING','PAYMENT_REFUNDED']))<p class="notice">Payment received. Your booking is awaiting final operational confirmation and is not yet confirmed.</p>
 @elseif($quotation->status->value === 'OPERATOR_APPROVAL_PENDING')<p class="notice">Operator approval is pending. We will email you when the final quotation is ready. No payment is due yet.</p>@endif
 <section class="card">@include('public.flights.breakdown')</section>
+@php
+    $termsAircraft = $revision->aircraft ?? $quotation->aircraft;
+    $bookingTerms = !empty($revision->snapshot['booking_terms']) ? $revision->snapshot['booking_terms'] : ($termsAircraft?->resolvedBookingTerms() ?? []);
+    $cancellationSlabs = !empty($revision->snapshot['cancellation_slabs']) ? $revision->snapshot['cancellation_slabs'] : ($termsAircraft?->resolvedCancellationSlabs() ?? []);
+    $cancellationPolicy = ($revision->snapshot['cancellation_policy'] ?? null) ?: $termsAircraft?->resolvedCancellationPolicy();
+@endphp
+@if(!empty($bookingTerms) || !empty($cancellationSlabs) || filled($cancellationPolicy))
+<section class="card">
+    <h2>Booking Terms &amp; Cancellation Policy</h2>
+    @include('partials.booking-terms-and-cancellation', [
+        'bookingTerms' => $bookingTerms,
+        'cancellationSlabs' => $cancellationSlabs,
+        'cancellationPolicy' => $cancellationPolicy,
+    ])
+</section>
+@endif
 <p class="notice">{{ \App\Services\FlightEstimateService::DISCLAIMER }}</p>
 @if($revision->notes)<section class="card"><h2>Operator notes</h2><p class="preserve">{{ $revision->notes }}</p></section>@endif
 @if($revision->valid_until)<p><strong>Quotation valid until {{ $revision->valid_until->format('d M Y, H:i') }} ({{ config('app.timezone') }})</strong></p>@endif

@@ -5,7 +5,8 @@
         ? \Illuminate\Support\Facades\DB::table('flight_settings')->whereIn('key', ['contact_phone', 'contact_email'])->pluck('value', 'key')
         : collect();
     $supportPhone = $settings['contact_phone'] ?? '+91 8595941674';
-    $supportEmail = $settings['contact_email'] ?? 'jsraviation85@gmail.com';
+    $supportWhatsapp = ltrim((string) preg_replace('/[^0-9]/', '', (string) $supportPhone), '0');
+    $supportEmail = $settings['contact_email'] ?? 'info@jsraviation.co.in';
     $deskEmail = config('mail.from.address') && config('mail.from.address') !== 'hello@example.com'
         ? config('mail.from.address')
         : 'info@jsraviation.co.in';
@@ -18,7 +19,7 @@
             <tr>
                 <td style="color:#64748b;padding-right:14px;font-weight:500;">Phone</td>
                 <td style="color:#0f172a;font-weight:600;">
-                    <a href="tel:{{ preg_replace('/[^0-9+]/', '', (string) $supportPhone) }}" style="color:#0f172a;text-decoration:none;">{{ $supportPhone }}</a>
+                    <a href="https://wa.me/{{ $supportWhatsapp }}" target="_blank" rel="noopener noreferrer" style="color:#0f172a;text-decoration:none;">{{ $supportPhone }}</a>
                 </td>
             </tr>
             <tr>

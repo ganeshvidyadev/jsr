@@ -66,10 +66,23 @@
                         <div style="font-size: 14px; margin-top: 4px;">
                             Base: <strong>{{ $aircraft->base_location ?: 'Not set' }}</strong><br>
                             @if($aircraft->hourly_price)
-                                Hourly Flying Rate: <strong>INR {{ number_format((float) $aircraft->hourly_price, 2) }}</strong><br>
-                                Minimum Billable: <strong>{{ $aircraft->minimum_hours ?? '1' }} hrs</strong>
+                                Hourly Charter Rate: <strong>INR {{ number_format((float) $aircraft->hourly_price, 2) }}</strong><br>
+                                @if((float) $aircraft->fuel_surcharge_per_hour > 0)
+                                    Fuel Surcharge: <strong>+ INR {{ number_format((float) $aircraft->fuel_surcharge_per_hour, 2) }} / hr</strong><br>
+                                    Effective Rate: <strong>INR {{ number_format((float) $aircraft->effectiveHourlyPrice(), 2) }} / hr</strong><br>
+                                @endif
+                                Minimum Billable: <strong>{{ $aircraft->minimum_hours ?? '1' }} hrs</strong><br>
+                            @endif
+                            @if($aircraft->crew_halt_charge)
+                                Crew Halt: <strong>INR {{ number_format((float) $aircraft->crew_halt_charge, 2) }}</strong><br>
+                            @endif
+                            @if($aircraft->night_halt_charge)
+                                Night Halt: <strong>INR {{ number_format((float) $aircraft->night_halt_charge, 2) }}</strong>
                             @endif
                         </div>
+                        @if($aircraft->pricing_notes)
+                            <div class="muted" style="font-size: 12px; margin-top: 4px;">{{ $aircraft->pricing_notes }}</div>
+                        @endif
                     </div>
                 </div>
 

@@ -69,6 +69,21 @@
                         <span class="muted" style="font-size: 11px; font-weight: 600; text-transform: uppercase;">Commercial Terms</span>
                         <div style="font-size: 13px; color: var(--text-secondary); margin-top: 4px;">
                             Payment Terms: {{ $operator->payment_terms ?: 'Standard billing terms' }}
+                            @if($operator->quotation_validity_days)
+                                <br>Quotation Validity: <strong>{{ $operator->quotation_validity_days }} days</strong>
+                            @endif
+                            @if($operator->default_minimum_hours)
+                                <br>Min Billing: <strong>{{ rtrim(rtrim((string) $operator->default_minimum_hours, '0'), '.') }} hrs / day</strong>
+                            @endif
+                            @if($operator->default_crew_halt_charge || $operator->default_night_halt_charge)
+                                <br>Halt Defaults:
+                                @if($operator->default_crew_halt_charge) Crew INR {{ number_format((float) $operator->default_crew_halt_charge, 0) }} @endif
+                                @if($operator->default_crew_halt_charge && $operator->default_night_halt_charge) · @endif
+                                @if($operator->default_night_halt_charge) Night INR {{ number_format((float) $operator->default_night_halt_charge, 0) }} @endif
+                            @endif
+                            @if($operator->default_baggage_allowance_kg)
+                                <br>Min Baggage: <strong>{{ rtrim(rtrim((string) $operator->default_baggage_allowance_kg, '0'), '.') }} kg / pax</strong>
+                            @endif
                         </div>
                     </div>
                 </div>
@@ -97,20 +112,132 @@
                 @endif
             </section>
 
+            <!-- Cancellation Policy & Booking Terms Card -->
+            <section class="card" style="margin-top: 24px;">
+                <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 12px;">
+                    <div>
+                        <h2 style="margin: 0;">Cancellation Policy &amp; Booking Terms</h2>
+                        <p class="muted" style="margin: 4px 0 0; font-size: 13px;">Standard penalty slabs, weather rules, and commercial defaults from this operator.</p>
+                    </div>
+                </div>
+
+                @php
+                    $hasSlabs = is_array($operator->cancellation_slabs) && count($operator->cancellation_slabs) > 0;
+                    $hasPolicyText = filled($operator->cancellation_policy);
+                @endphp
+
+                @if($hasSlabs)
+                    <div class="table-scroll" style="margin-top: 0; margin-bottom: 14px;">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Notice Window Before Departure</th>
+                                    <th style="text-align: right;">Cancellation Fee</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach($operator->cancellation_slabs as $slab)
+                                    <tr>
+                                        <td style="font-weight: 500;">{{ $slab['window'] ?? '-' }}</td>
+                                        <td style="text-align: right; font-weight: 700;">{{ rtrim(rtrim(number_format((float) ($slab['penalty_percent'] ?? 0), 2), '0'), '.') }}%</td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </div>
+                @endif
+
+                @if($hasPolicyText)
+                    <div class="preserve-lines" style="font-size: 13px; color: var(--text-secondary); background: var(--bg-muted); padding: 10px 14px; border-radius: 6px; margin-bottom: 14px;">{{ $operator->cancellation_policy }}</div>
+                @endif
+
+                @if(! $hasSlabs && ! $hasPolicyText)
+                    <p class="muted" style="font-size: 13px; margin: 0 0 14px;">No cancellation policy added yet.</p>
+                @endif
+
+                @can('update', $operator)
+                    <details @if($errors->hasAny(['cancellation_slabs', 'cancellation_slabs.*', 'cancellation_policy', 'payment_terms', 'quotation_validity_days', 'default_minimum_hours', 'default_crew_halt_charge', 'default_night_halt_charge', 'default_baggage_allowance_kg'])) open @endif>
+                        <summary style="cursor: pointer; font-weight: 600; color: var(--brand-primary); font-size: 13.5px;">
+                            {{ ($hasSlabs || $hasPolicyText) ? 'Edit Cancellation Policy & Commercial Terms' : '+ Add Cancellation Policy & Commercial Terms' }}
+                        </summary>
+                        <form method="POST" action="{{ route('admin.operators.commercial-terms.update', $operator) }}" style="margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--border-light);">
+                            @csrf
+                            @method('PATCH')
+                            @include('admin.operators.partials.commercial-terms-fields', [
+                                'operator' => $operator,
+                                'builderId' => 'operator-show-slabs',
+                            ])
+                            <div style="margin-top: 14px; display: flex; justify-content: flex-end;">
+                                <button type="submit" class="button button-sm">Save Policy &amp; Terms</button>
+                            </div>
+                        </form>
+                    </details>
+                @endcan
+            </section>
+
             <!-- Fleet Registered Card -->
             <section class="card" style="margin-top: 24px;">
-                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+                <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 16px;">
                     <h2 style="margin: 0;">Registered Aircraft Fleet ({{ $operator->aircraft->count() }})</h2>
-                    <a href="{{ route('admin.aircraft.create') }}" class="button button-secondary button-sm">+ Add Aircraft</a>
+                    <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                        <a href="{{ route('admin.aircraft.create', ['operator_id' => $operator->id]) }}" class="button button-secondary button-sm">+ Add Aircraft (Full Form)</a>
+                    </div>
                 </div>
+
+                @can('create', \App\Models\Aircraft::class)
+                    <details style="margin-bottom: 16px; padding: 12px 16px; border: 1px solid var(--border-light); border-radius: var(--radius-md); background: var(--bg-muted);" @if($errors->hasAny(['aircraft_type_id', 'registration_number', 'passenger_capacity'])) open @endif>
+                        <summary style="cursor: pointer; font-weight: 600; color: var(--brand-primary); font-size: 13.5px;">
+                            + Quick Add Aircraft &amp; Pricing
+                        </summary>
+                        <form method="POST" action="{{ route('admin.operators.quick-aircraft.store', $operator) }}" style="margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--border-light);">
+                            @csrf
+                            <div class="form-grid" style="margin-bottom: 16px;">
+                                <div>
+                                    <label for="quick_aircraft_type_id">Aircraft Model *</label>
+                                    <select id="quick_aircraft_type_id" name="aircraft_type_id" required>
+                                        <option value="">Select Aircraft Model</option>
+                                        @foreach($aircraftTypes as $type)
+                                            <option value="{{ $type->id }}" @selected(old('aircraft_type_id') == $type->id)>
+                                                {{ $type->name }}@if($type->category) ({{ $type->category->name }})@endif
+                                            </option>
+                                        @endforeach
+                                    </select>
+                                </div>
+                                <div>
+                                    <label for="quick_passenger_capacity">Passenger Seats *</label>
+                                    <input id="quick_passenger_capacity" name="passenger_capacity" type="number" min="1" max="30" required value="{{ old('passenger_capacity', 6) }}">
+                                </div>
+                                <div>
+                                    <label for="quick_registration_number">Tail Registration (Optional)</label>
+                                    <input id="quick_registration_number" name="registration_number" value="{{ old('registration_number') }}" placeholder="e.g. VT-COA (auto if blank)">
+                                </div>
+                                <div>
+                                    <label for="quick_base_location">Base Location</label>
+                                    <input id="quick_base_location" name="base_location" value="{{ old('base_location', $operator->base_location ?: $operator->city) }}" placeholder="e.g. Delhi">
+                                </div>
+                            </div>
+
+                            @include('admin.aircraft.partials.pricing-fields', [
+                                'aircraft' => new \App\Models\Aircraft,
+                                'operator' => $operator,
+                                'prefix' => 'quick-add',
+                            ])
+
+                            <div style="margin-top: 14px; display: flex; justify-content: flex-end;">
+                                <button type="submit" class="button button-sm">Save Aircraft &amp; Pricing</button>
+                            </div>
+                        </form>
+                    </details>
+                @endcan
 
                 <div class="table-scroll" style="margin-top: 0;">
                     <table>
                         <thead>
                             <tr>
                                 <th>Registration</th>
-                                <th>Helicopter Model</th>
+                                <th>Aircraft Model</th>
                                 <th>Capacity</th>
+                                <th>Indicative Pricing</th>
                                 <th>Status</th>
                                 <th style="text-align: right;">Action</th>
                             </tr>
@@ -122,21 +249,64 @@
                                     <a href="{{ route('admin.aircraft.show', $aircraft) }}" style="font-weight: 700; color: var(--brand-primary);">
                                         {{ $aircraft->registration_number }}
                                     </a>
+                                    @if($aircraft->base_location)
+                                        <div class="muted" style="font-size: 11px;">{{ $aircraft->base_location }}</div>
+                                    @endif
                                 </td>
                                 <td style="font-weight: 500;">{{ $aircraft->type->name ?? 'Helicopter' }}</td>
                                 <td>{{ $aircraft->passenger_capacity }} passengers</td>
+                                <td>
+                                    @if($aircraft->hourly_price)
+                                        <div style="font-weight: 600;">INR {{ number_format((float) $aircraft->hourly_price, 0) }} / hr</div>
+                                        @if((float) $aircraft->fuel_surcharge_per_hour > 0)
+                                            <div class="muted" style="font-size: 11.5px;">+ INR {{ number_format((float) $aircraft->fuel_surcharge_per_hour, 0) }} fuel</div>
+                                        @endif
+                                        <div class="muted" style="font-size: 11px;">
+                                            Min {{ rtrim(rtrim((string) ($aircraft->minimum_hours ?? 1), '0'), '.') }} hr
+                                            @if($aircraft->crew_halt_charge) · Crew ₹{{ number_format((float) $aircraft->crew_halt_charge, 0) }} @endif
+                                            @if($aircraft->night_halt_charge) · Night ₹{{ number_format((float) $aircraft->night_halt_charge, 0) }} @endif
+                                        </div>
+                                    @else
+                                        <span class="muted" style="font-size: 12px;">Not priced yet</span>
+                                    @endif
+                                </td>
                                 <td>
                                     <span class="badge {{ $aircraft->status->value === 'active' ? 'badge-success' : 'badge-neutral' }}">
                                         {{ str($aircraft->status->value)->title() }}
                                     </span>
                                 </td>
-                                <td style="text-align: right;">
+                                <td style="text-align: right; white-space: nowrap;">
+                                    @can('update', $aircraft)
+                                        <button type="button" class="button button-secondary button-sm" onclick="document.getElementById('rate-editor-{{ $aircraft->id }}').hidden = !document.getElementById('rate-editor-{{ $aircraft->id }}').hidden">
+                                            {{ $aircraft->hourly_price ? 'Edit Rate' : 'Set Rate' }}
+                                        </button>
+                                    @endcan
                                     <a class="button button-secondary button-sm" href="{{ route('admin.aircraft.show', $aircraft) }}">View</a>
                                 </td>
                             </tr>
+                            @can('update', $aircraft)
+                            <tr id="rate-editor-{{ $aircraft->id }}" hidden>
+                                <td colspan="6" style="background: var(--bg-muted); padding: 16px;">
+                                    <form method="POST" action="{{ route('admin.aircraft.pricing.update', $aircraft) }}">
+                                        @csrf
+                                        @method('PATCH')
+                                        <strong style="display: block; margin-bottom: 10px; font-size: 13.5px;">Update Pricing for {{ $aircraft->registration_number }} ({{ $aircraft->type->name ?? 'Aircraft' }})</strong>
+                                        @include('admin.aircraft.partials.pricing-fields', [
+                                            'aircraft' => $aircraft,
+                                            'operator' => $operator,
+                                            'prefix' => 'edit-rate-'.$aircraft->id,
+                                        ])
+                                        <div style="margin-top: 12px; display: flex; gap: 8px; justify-content: flex-end;">
+                                            <button type="button" class="button button-secondary button-sm" onclick="document.getElementById('rate-editor-{{ $aircraft->id }}').hidden = true">Cancel</button>
+                                            <button type="submit" class="button button-sm">Save Rate</button>
+                                        </div>
+                                    </form>
+                                </td>
+                            </tr>
+                            @endcan
                             @empty
                             <tr>
-                                <td colspan="5" class="muted" style="text-align: center; padding: 24px;">No aircraft registered.</td>
+                                <td colspan="6" class="muted" style="text-align: center; padding: 24px;">No aircraft registered.</td>
                             </tr>
                             @endforelse
                         </tbody>

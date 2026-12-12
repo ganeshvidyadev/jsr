@@ -29,7 +29,7 @@
         <div style="color: #64748b; font-size: 10px; margin-top: 4px;">
             Aviation Charter Brokerage & Management<br>
             Unit No. 309, 3rd Floor, Tower-A of Eleven Bay (former SAS Tower), Support Area, Medicity, Sector-38, Gurgaon 122001<br>
-            Email: jsraviation85@gmail.com | Phone: +91 8595941674
+            Email: info@jsraviation.co.in | Phone: <a href="https://wa.me/918595941674" target="_blank" rel="noopener noreferrer" style="color: inherit; text-decoration: none;">+91 8595941674</a>
         </div>
         <div style="clear: both;"></div>
     </div>

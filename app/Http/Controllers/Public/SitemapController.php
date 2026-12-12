@@ -51,6 +51,18 @@ class SitemapController extends Controller
                 'changefreq' => 'weekly',
                 'priority' => '0.9',
             ],
+            [
+                'loc' => route('terms'),
+                'lastmod' => $todayIso,
+                'changefreq' => 'monthly',
+                'priority' => '0.5',
+            ],
+            [
+                'loc' => route('privacy'),
+                'lastmod' => $todayIso,
+                'changefreq' => 'monthly',
+                'priority' => '0.5',
+            ],
         ];
 
         foreach ($packages as $package) {

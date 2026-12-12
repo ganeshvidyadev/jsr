@@ -111,6 +111,8 @@ $websiteHome = function () {
 
 Route::get('/', $websiteHome);
 Route::get('/website', $websiteHome)->name('website');
+Route::view('/terms-and-conditions', 'public.legal.terms')->name('terms');
+Route::view('/privacy-policy', 'public.legal.privacy')->name('privacy');
 Route::get('/sitemap.xml', [SitemapController::class, 'xml'])->name('sitemap');
 Route::get('/robots.txt', [SitemapController::class, 'robots'])->name('robots');
 
@@ -183,9 +185,12 @@ Route::middleware('auth')->group(function (): void {
     Route::post('/admin/operators/{operator}/users', [OperatorController::class, 'storeUser'])->name('admin.operators.users.store');
     Route::patch('/admin/operators/{operator}/users/{user}', [OperatorController::class, 'updateUserRole'])->name('admin.operators.users.update');
     Route::delete('/admin/operators/{operator}/users/{user}', [OperatorController::class, 'destroyUser'])->name('admin.operators.users.destroy');
+    Route::patch('/admin/operators/{operator}/commercial-terms', [OperatorController::class, 'updateCommercialTerms'])->name('admin.operators.commercial-terms.update');
+    Route::post('/admin/operators/{operator}/quick-aircraft', [OperatorController::class, 'storeQuickAircraft'])->name('admin.operators.quick-aircraft.store');
     Route::patch('/admin/operators/{operator}/verify', [OperatorController::class, 'verify'])->name('admin.operators.verify');
     Route::post('/admin/aircraft/import', [AircraftController::class, 'import'])->name('admin.aircraft.import');
     Route::get('/admin/aircraft/import/sample', [AircraftController::class, 'importSample'])->name('admin.aircraft.import-sample');
+    Route::patch('/admin/aircraft/{aircraft}/pricing', [AircraftController::class, 'updatePricing'])->name('admin.aircraft.pricing.update');
     Route::resource('/admin/aircraft', AircraftController::class)->names('admin.aircraft');
 
     // Admin Communication (email inbox, sent mail, templates, workflows, bulk mail)

@@ -222,4 +222,87 @@ class JsrBookingJourneyTest extends TestCase
         $this->actingAs($vendor)->get(route('admin.flights.index'))
             ->assertOk()->assertSee('HPB-MINE')->assertDontSee('HPB-OTHER')->assertDontSee('FQ-HIDDEN');
     }
+
+    public function test_available_types_prefer_local_base_and_expose_ferry_notice_when_nearest_base_is_elsewhere(): void
+    {
+        $delhi = Location::factory()->create(['name' => 'Delhi Airport', 'city' => 'Delhi', 'latitude' => 28.5562, 'longitude' => 77.1000, 'location_type' => 'airport']);
+        $mumbai = Location::factory()->create(['name' => 'Juhu Heliport', 'city' => 'Mumbai', 'latitude' => 19.0981, 'longitude' => 72.8338, 'location_type' => 'airport']);
+        $pune = Location::factory()->create(['name' => 'Pune Airport', 'city' => 'Pune', 'latitude' => 18.5822, 'longitude' => 73.9197, 'location_type' => 'airport']);
+
+        $delhiOnlyType = AircraftType::query()->create(['name' => 'Long Range Jet Heli', 'seat_capacity' => 6, 'max_range_km' => 1500, 'is_active' => true]);
+        $delhiAircraft = Aircraft::factory()->create([
+            'operator_id' => $this->operator->id,
+            'aircraft_type_id' => $delhiOnlyType->id,
+            'passenger_capacity' => 6,
+            'hourly_price' => '100000.00',
+            'minimum_hours' => '2.00',
+            'cruise_speed_kmh' => 250,
+            'range_km' => 1500,
+            'maximum_passenger_weight_kg' => 600,
+            'maximum_baggage_kg' => 100,
+            'base_location_id' => $delhi->id,
+        ]);
+        $delhiAircraft->services()->attach($this->service);
+
+        // Route in Mumbai -> Pune when only Delhi base is available for Long Range Jet Heli
+        $response = $this->getJson(route('flights.available-types', [
+            'aviation_service_id' => $this->service->id,
+            'trip_type' => 'one-way',
+            'departure_date' => now()->addDays(3)->toDateString(),
+            'passengers' => 4,
+            'stops' => [['location_id' => $mumbai->id], ['location_id' => $pune->id]],
+        ]))->assertOk();
+
+        $response->assertJsonPath('has_local_base', false)
+            ->assertJsonPath('route_cities', ['Mumbai', 'Pune']);
+        $this->assertContains('Delhi', $response->json('nearest_bases'));
+
+        $jetHeli = collect($response->json('types'))->firstWhere('id', $delhiOnlyType->id);
+        $this->assertNotNull($jetHeli);
+        $this->assertFalse($jetHeli['local_base']);
+        $this->assertSame('Delhi', $jetHeli['base_city']);
+        $this->assertGreaterThan(1000, $jetHeli['ferry_km']);
+
+        // Now add a Mumbai-based aircraft of a larger type and verify local base is prioritized first
+        $mumbaiType = AircraftType::query()->create(['name' => 'Mumbai Local Heli', 'seat_capacity' => 8, 'max_range_km' => 1000, 'is_active' => true]);
+        $mumbaiAircraft = Aircraft::factory()->create([
+            'operator_id' => $this->operator->id,
+            'aircraft_type_id' => $mumbaiType->id,
+            'passenger_capacity' => 8,
+            'hourly_price' => '150000.00',
+            'minimum_hours' => '2.00',
+            'cruise_speed_kmh' => 250,
+            'range_km' => 1000,
+            'maximum_passenger_weight_kg' => 800,
+            'maximum_baggage_kg' => 100,
+            'base_location_id' => $mumbai->id,
+        ]);
+        $mumbaiAircraft->services()->attach($this->service);
+
+        $localResponse = $this->getJson(route('flights.available-types', [
+            'aviation_service_id' => $this->service->id,
+            'trip_type' => 'one-way',
+            'departure_date' => now()->addDays(3)->toDateString(),
+            'passengers' => 4,
+            'stops' => [['location_id' => $mumbai->id], ['location_id' => $pune->id]],
+        ]))->assertOk();
+
+        $localResponse->assertJsonPath('has_local_base', true);
+        $types = $localResponse->json('types');
+        $this->assertSame('Mumbai Local Heli', $types[0]['name']);
+        $this->assertTrue($types[0]['local_base']);
+        $this->assertSame('Mumbai', $types[0]['base_city']);
+        $this->assertTrue($types[0]['suggested']);
+
+        // Also check breakdown shows aircraft base and ferry positioning note for non-local base
+        $this->post(route('flights.store'), $this->journey([
+            'aircraft_type_id' => $delhiOnlyType->id,
+            'stops' => [['location_id' => $mumbai->id], ['location_id' => $pune->id]],
+        ]))->assertRedirect();
+
+        $booking = JsrBooking::query()->latest('id')->firstOrFail();
+        $this->get($booking->customerUrl())
+            ->assertOk()
+            ->assertSee('Aircraft base: Delhi (ferry positioning applies)');
+    }
 }

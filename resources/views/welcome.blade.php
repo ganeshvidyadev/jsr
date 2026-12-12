@@ -18,7 +18,7 @@
                     'name' => 'JSR Aviation',
                     'url' => url('/'),
                     'logo' => asset('images/logo.png'),
-                    'email' => 'jsraviation85@gmail.com',
+                    'email' => 'info@jsraviation.co.in',
                     'telephone' => '+91-8595941674',
                     'address' => [
                         '@type' => 'PostalAddress',
@@ -1295,6 +1295,8 @@
                         <li><a href="#how-it-works">How It Works</a></li>
                         <li><a href="#safety">Safety &amp; DGCA Standards</a></li>
                         <li><a href="{{ route('flights.create') }}">Instant Online Estimate</a></li>
+                        <li><a href="{{ route('terms') }}">Terms &amp; Conditions</a></li>
+                        <li><a href="{{ route('privacy') }}">Privacy Policy</a></li>
                     </ul>
                 </div>
 
@@ -1307,8 +1309,8 @@
                     </ul>
                     <div style="margin-top: 16px; font-size: 12px; color: var(--muted); line-height: 1.6;">
                         Flight Operations Desk:<br>
-                        <strong style="color: var(--ink);">jsraviation85@gmail.com</strong><br>
-                        <span>+91 8595941674</span><br>
+                        <a href="mailto:info@jsraviation.co.in" style="color: var(--ink); font-weight: 700;">info@jsraviation.co.in</a><br>
+                        <a href="https://wa.me/918595941674" target="_blank" rel="noopener noreferrer" style="color: var(--ink); font-weight: 600;">+91 8595941674</a><br>
                         <span>Unit No. 309, 3rd Floor, Tower-A of Eleven Bay (former SAS Tower), Support Area, Medicity, Sector-38, Gurgaon 122001</span>
                     </div>
                 </div>

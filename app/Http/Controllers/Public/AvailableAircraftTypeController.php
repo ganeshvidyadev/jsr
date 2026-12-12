@@ -47,8 +47,15 @@ class AvailableAircraftTypeController extends Controller
             'return_at' => $data['trip_type'] === 'round-trip' ? ($data['return_at'] ?? null) : null,
         ]);
 
+        $hasLocalBase = collect($types)->contains('local_base', true);
+        $nearestBases = collect($types)->pluck('base_city')->filter()->unique()->values()->all();
+        $routeCities = collect($stops)->pluck('city')->filter()->unique()->values()->all();
+
         return response()->json([
             'types' => $types,
+            'has_local_base' => $hasLocalBase,
+            'nearest_bases' => $nearestBases,
+            'route_cities' => $routeCities,
             'permission_excluded' => collect($stops)->contains('location_type', 'non-airport'),
             'legs_km' => array_map(fn (float $leg): float => round($leg, 1), $estimates->legs($stops, $data['trip_type'])),
             'message' => $types === [] ? 'No helicopter type can fly this journey for the selected passengers. Try fewer passengers, add a refuelling stop or contact our team.' : null,

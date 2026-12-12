@@ -170,7 +170,8 @@ class FlightEstimateService
         $billable = max($hours, (float) $aircraft->minimum_hours);
         $base = $this->location($aircraft->base_location_id);
         $lastLocation = $booking->trip_type === 'round-trip' ? $stops[0] : $stops[count($stops) - 1];
-        $ferryHours = ($this->distance($base, $stops[0]) + $this->distance($lastLocation, $base)) / $aircraft->cruise_speed_kmh;
+        $ferryDistanceKm = $this->distance($base, $stops[0]) + $this->distance($lastLocation, $base);
+        $ferryHours = $ferryDistanceKm / $aircraft->cruise_speed_kmh;
 
         $nonLandingSites = collect($stops)->where('location_type', 'non-airport');
         $chargeableSites = $nonLandingSites->whereNotNull('location_id')->unique('location_id')->count();
@@ -180,8 +181,9 @@ class FlightEstimateService
         foreach (self::CHARGES as $code => $label) {
             $charges[$code] = $this->setting('charge_'.$code, '0.00');
         }
-        $charges['flying'] = FlightMoney::multiply((string) $aircraft->hourly_price, $billable);
-        $charges['positioning'] = FlightMoney::multiply((string) $aircraft->hourly_price, $ferryHours);
+        $effectiveHourlyPrice = $aircraft->effectiveHourlyPrice();
+        $charges['flying'] = FlightMoney::multiply($effectiveHourlyPrice, $billable);
+        $charges['positioning'] = FlightMoney::multiply($effectiveHourlyPrice, $ferryHours);
         $permissionPrice = $this->setting('permission_per_site');
         $charges['permission'] = FlightMoney::multiply($permissionPrice ?? '0.00', $chargeableSites);
 
@@ -203,7 +205,7 @@ class FlightEstimateService
             'flight_hours' => round($hours, 4),
             'billable_hours' => round($billable, 4),
             'ferry_hours' => round($ferryHours, 4),
-            'hourly_price' => $aircraft->hourly_price,
+            'hourly_price' => $effectiveHourlyPrice,
             'total' => FlightMoney::decimal(array_sum(array_map(FlightMoney::minor(...), $charges))),
             'currency' => $booking->currency,
             'permission_required' => $nonLandingSites->isNotEmpty(),
@@ -213,6 +215,8 @@ class FlightEstimateService
                 'helicopter' => $aircraft->type->name,
                 'registration' => $aircraft->registration_number,
                 'base' => $base,
+                'local_base' => $this->baseMatchesRoute($aircraft, $stops),
+                'ferry_km' => round($ferryDistanceKm, 1),
                 'legs_km' => array_map(fn (float $leg): float => round($leg, 1), $legs),
                 'permission_excluded_sites' => $excludedSites,
                 'minimum_hours' => $aircraft->minimum_hours,
@@ -225,14 +229,39 @@ class FlightEstimateService
     }
 
     /**
-     * Cheapest eligible aircraft of a helicopter type for this booking, with its price.
+     * Whether the aircraft's base airport/helipad matches any stop location or city on the route.
+     *
+     * @param  list<array<string, mixed>>  $stops
+     */
+    public function baseMatchesRoute(Aircraft $aircraft, array $stops): bool
+    {
+        $baseId = $aircraft->base_location_id;
+        $baseCity = mb_strtolower(trim((string) ($aircraft->base?->city ?? '')));
+
+        foreach ($stops as $stop) {
+            if ($baseId && isset($stop['location_id']) && (int) $stop['location_id'] === $baseId) {
+                return true;
+            }
+            $stopCity = mb_strtolower(trim((string) ($stop['city'] ?? '')));
+            if ($baseCity !== '' && $stopCity !== '' && $baseCity === $stopCity) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Cheapest eligible aircraft of a helicopter type for this booking, preferring local-base aircraft first.
      *
      * @return array{aircraft:Aircraft,price:array{attributes:array<string,mixed>,charges:array<string,string>}}|null
      */
     public function cheapestOfType(JsrBooking $booking, int $aircraftTypeId, ?int $operatorId = null): ?array
     {
         $best = null;
-        $candidates = $this->catalog()->with('type', 'operator')->where('aircraft_type_id', $aircraftTypeId)
+        $bestIsLocal = false;
+        $stops = $booking->stopList();
+        $candidates = $this->catalog()->with('type', 'operator', 'base')->where('aircraft_type_id', $aircraftTypeId)
             ->when($operatorId, fn (Builder $query, int $id): Builder => $query->where('operator_id', $id))->get();
         foreach ($candidates as $aircraft) {
             try {
@@ -240,8 +269,14 @@ class FlightEstimateService
             } catch (ValidationException) {
                 continue;
             }
-            if ($best === null || FlightMoney::minor($price['attributes']['total']) < FlightMoney::minor($best['price']['attributes']['total'])) {
+            $isLocal = $this->baseMatchesRoute($aircraft, $stops);
+            if (
+                $best === null
+                || ($isLocal && ! $bestIsLocal)
+                || ($isLocal === $bestIsLocal && FlightMoney::minor($price['attributes']['total']) < FlightMoney::minor($best['price']['attributes']['total']))
+            ) {
                 $best = ['aircraft' => $aircraft, 'price' => $price];
+                $bestIsLocal = $isLocal;
             }
         }
 
@@ -249,17 +284,18 @@ class FlightEstimateService
     }
 
     /**
-     * Helicopter types that can fly this journey, smallest suitable cabin first.
+     * Helicopter types that can fly this journey, local-base and smallest suitable cabin first.
      * The suggested type has the fewest seats that still carry every passenger.
      *
      * @param  array<string, mixed>  $journey  aviation_service_id, stops, trip_type, departure_at, return_at, passengers, passenger_weight_kg, baggage_kg
-     * @return list<array{id:int,name:string,seat_capacity:int,max_range_km:?int,hourly_price:string,estimate:string,currency:string,aircraft_count:int,suggested:bool}>
+     * @return list<array{id:int,name:string,seat_capacity:int,max_range_km:?int,hourly_price:string,estimate:string,currency:string,aircraft_count:int,local_base:bool,base_city:?string,base_name:?string,ferry_km:float,ferry_hours:float,suggested:bool}>
      */
     public function availableTypes(array $journey): array
     {
         $booking = $this->draft($journey);
+        $stops = $booking->stopList();
         $types = [];
-        foreach ($this->catalog()->with('type', 'operator')->get() as $aircraft) {
+        foreach ($this->catalog()->with('type', 'operator', 'base')->get() as $aircraft) {
             try {
                 $price = $this->calculate($booking, $aircraft);
             } catch (ValidationException) {
@@ -267,19 +303,63 @@ class FlightEstimateService
             }
             $type = $aircraft->type;
             $total = $price['attributes']['total'];
-            $hourly = (string) $aircraft->hourly_price;
-            $entry = $types[$type->id] ?? ['id' => $type->id, 'name' => $type->name, 'seat_capacity' => (int) ($type->seat_capacity ?? $aircraft->passenger_capacity), 'max_range_km' => $this->rangeKm($aircraft), 'hourly_price' => $hourly, 'estimate' => $total, 'currency' => $booking->currency, 'aircraft_count' => 0, 'suggested' => false];
-            $entry['aircraft_count']++;
-            if (FlightMoney::minor($hourly) < FlightMoney::minor($entry['hourly_price'])) {
-                $entry['hourly_price'] = $hourly;
+            $hourly = $aircraft->effectiveHourlyPrice();
+            $isLocal = $this->baseMatchesRoute($aircraft, $stops);
+            $snapshotBase = $price['attributes']['snapshot']['base'] ?? [];
+            $baseCity = $snapshotBase['city'] ?? $aircraft->base?->city ?? $aircraft->base_location;
+            $baseName = $snapshotBase['name'] ?? $aircraft->base?->name ?? $aircraft->base_location;
+            $ferryKm = (float) ($price['attributes']['snapshot']['ferry_km'] ?? 0);
+            $ferryHours = round((float) $price['attributes']['ferry_hours'], 2);
+
+            if (! isset($types[$type->id])) {
+                $types[$type->id] = [
+                    'id' => $type->id,
+                    'name' => $type->name,
+                    'seat_capacity' => (int) ($type->seat_capacity ?? $aircraft->passenger_capacity),
+                    'max_range_km' => $this->rangeKm($aircraft),
+                    'hourly_price' => $hourly,
+                    'estimate' => $total,
+                    'currency' => $booking->currency,
+                    'aircraft_count' => 1,
+                    'local_base' => $isLocal,
+                    'base_city' => $baseCity,
+                    'base_name' => $baseName,
+                    'ferry_km' => $ferryKm,
+                    'ferry_hours' => $ferryHours,
+                    'suggested' => false,
+                ];
+
+                continue;
             }
-            if (FlightMoney::minor($total) < FlightMoney::minor($entry['estimate'])) {
-                $entry['estimate'] = $total;
+
+            $types[$type->id]['aircraft_count']++;
+            $current = $types[$type->id];
+            $shouldReplace = ($isLocal && ! $current['local_base'])
+                || ($isLocal === $current['local_base'] && FlightMoney::minor($total) < FlightMoney::minor($current['estimate']));
+
+            if ($shouldReplace) {
+                $types[$type->id] = [
+                    ...$current,
+                    'hourly_price' => $hourly,
+                    'estimate' => $total,
+                    'local_base' => $isLocal,
+                    'base_city' => $baseCity,
+                    'base_name' => $baseName,
+                    'ferry_km' => $ferryKm,
+                    'ferry_hours' => $ferryHours,
+                ];
             }
-            $types[$type->id] = $entry;
         }
         $types = array_values($types);
-        usort($types, fn (array $a, array $b): int => [$a['seat_capacity'], FlightMoney::minor($a['estimate'])] <=> [$b['seat_capacity'], FlightMoney::minor($b['estimate'])]);
+        usort($types, fn (array $a, array $b): int => [
+            ! $a['local_base'],
+            $a['seat_capacity'],
+            FlightMoney::minor($a['estimate']),
+        ] <=> [
+            ! $b['local_base'],
+            $b['seat_capacity'],
+            FlightMoney::minor($b['estimate']),
+        ]);
         if ($types !== []) {
             $types[0]['suggested'] = true;
         }

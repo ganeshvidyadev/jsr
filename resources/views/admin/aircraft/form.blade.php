@@ -35,12 +35,12 @@
                 </div>
 
                 <div>
-                    <label for="aircraft_type_id">Helicopter Model / Type *</label>
+                    <label for="aircraft_type_id">Aircraft / Helicopter Model *</label>
                     <select id="aircraft_type_id" name="aircraft_type_id" required>
                         <option value="">Select Aircraft Model</option>
                         @foreach($types as $type)
                             <option value="{{ $type->id }}" @selected(old('aircraft_type_id', $aircraft->aircraft_type_id) == $type->id)>
-                                {{ $type->name }}
+                                {{ $type->name }}@if($type->category) ({{ $type->category->name }})@endif
                             </option>
                         @endforeach
                     </select>
@@ -78,6 +78,12 @@
                     <textarea id="description" name="description" rows="3" placeholder="Cabin configuration, luxury interior features, medical kit, or special mission equipment...">{{ old('description', $aircraft->description) }}</textarea>
                 </div>
             </div>
+
+            <h2 style="margin-top: 28px;">Commercial Pricing &amp; Halt Charges</h2>
+            @include('admin.aircraft.partials.pricing-fields', [
+                'aircraft' => $aircraft,
+                'prefix' => 'aircraft-form',
+            ])
 
             <div style="display: flex; gap: 12px; margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--border-light);">
                 <button class="button" type="submit">{{ $aircraft->exists ? 'Update Aircraft' : 'Register Aircraft' }}</button>

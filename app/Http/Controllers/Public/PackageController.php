@@ -66,7 +66,7 @@ class PackageController extends Controller
             ->get()
             ->filter(fn (Aircraft $ac): bool => filled($ac->type?->name ?? $ac->type?->model))
             ->map(function (Aircraft $ac) {
-                $ac->display_hourly_rate = $this->marginService->applyMargin($ac->hourly_price);
+                $ac->display_hourly_rate = $this->marginService->applyMargin($ac->effectiveHourlyPrice());
 
                 return $ac;
             })
@@ -152,7 +152,7 @@ class PackageController extends Controller
         }
 
         $hourlyRate = $aircraft?->hourly_price
-            ? (float) $aircraft->hourly_price
+            ? (float) $aircraft->effectiveHourlyPrice()
             : (float) $package->hourly_price;
 
         $baseAmount = round($flightHours * $hourlyRate, 2);

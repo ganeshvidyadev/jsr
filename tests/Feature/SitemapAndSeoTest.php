@@ -52,8 +52,34 @@ class SitemapAndSeoTest extends TestCase
         $this->assertContains(url('/'), $locs);
         $this->assertContains(route('packages.index'), $locs);
         $this->assertContains(route('flights.create'), $locs);
+        $this->assertContains(route('terms'), $locs);
+        $this->assertContains(route('privacy'), $locs);
         $this->assertContains(route('packages.show', $activePackage->slug), $locs);
         $this->assertNotContains(route('packages.show', $inactivePackage->slug), $locs);
+    }
+
+    public function test_legal_terms_and_privacy_pages_render_properly(): void
+    {
+        $this->get(route('terms'))
+            ->assertOk()
+            ->assertSee('Terms & Conditions')
+            ->assertSee('JSR Aviation Private Limited')
+            ->assertSee('info@jsraviation.co.in')
+            ->assertSee('https://wa.me/918595941674');
+
+        $this->get(route('privacy'))
+            ->assertOk()
+            ->assertSee('Privacy Policy')
+            ->assertSee('1. Information We Collect')
+            ->assertSee('9. Contact Us & Grievance Officer')
+            ->assertSee('info@jsraviation.co.in')
+            ->assertSee('https://wa.me/918595941674');
+
+        $this->get('/')
+            ->assertOk()
+            ->assertSee('info@jsraviation.co.in')
+            ->assertSee('https://wa.me/918595941674')
+            ->assertDontSee('jsraviation85@gmail.com');
     }
 
     public function test_robots_txt_references_dynamic_sitemap_and_disallows_private_paths(): void

@@ -210,7 +210,7 @@ button:disabled{opacity:.5;cursor:not-allowed}
 @if(session('status'))<p class="success" role="status">{{ session('status') }}</p>@endif
 @if($errors->any())<div class="errors" role="alert"><strong>Please check the request</strong><ul>@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div>@endif
 @yield('content')
-<footer>All flights are subject to weather, aviation rules, landing permissions, operational feasibility and helicopter availability. All times use {{ config('app.timezone') }}.</footer>
+<footer>All flights are subject to weather, aviation rules, landing permissions, operational feasibility and helicopter availability. All times use {{ config('app.timezone') }}. · <a href="{{ route('terms') }}">Terms &amp; Conditions</a> · <a href="{{ route('privacy') }}">Privacy Policy</a></footer>
 </main>
 @yield('scripts')
 </body></html>

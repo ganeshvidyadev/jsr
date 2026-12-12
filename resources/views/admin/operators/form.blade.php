@@ -49,13 +49,11 @@
                 </div>
             </div>
 
-            <h2 style="margin-top: 32px;">Aviation Approvals, Compliance & Policies</h2>
+            <h2 style="margin-top: 32px;">Aviation Approvals &amp; Compliance</h2>
             <div class="form-grid">
                 @foreach([
                     'aviation_approval_details' => 'Aviation Approvals / DGCA NSOP Permit Reference',
                     'insurance_information' => 'Hull & Third-Party Liability Insurance Details',
-                    'payment_terms' => 'Commercial Payment Terms',
-                    'cancellation_policy' => 'Operator Cancellation & Weather Policy',
                     'notes' => 'Internal Operations Notes'
                 ] as $name => $label)
                 <div class="full-width">
@@ -64,6 +62,12 @@
                 </div>
                 @endforeach
             </div>
+
+            <h2 style="margin-top: 32px;">Commercial Terms &amp; Cancellation Policy</h2>
+            @include('admin.operators.partials.commercial-terms-fields', [
+                'operator' => $operator,
+                'builderId' => 'operator-form-slabs',
+            ])
 
             <div style="display: flex; gap: 12px; margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--border-light);">
                 <button class="button" type="submit">{{ $operator->exists ? 'Update Operator Profile' : 'Save Operator Profile' }}</button>

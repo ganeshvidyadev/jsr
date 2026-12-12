@@ -31,6 +31,17 @@
                 <input id="search" name="search" value="{{ request('search') }}" placeholder="Search company name, contact, or email...">
             </div>
             <div>
+                <label for="city">City</label>
+                <select id="city" name="city">
+                    <option value="">All cities</option>
+                    @foreach($cities as $cityOption)
+                        <option value="{{ $cityOption }}" @selected(mb_strtolower(trim((string) request('city'))) === mb_strtolower($cityOption))>
+                            {{ $cityOption }}
+                        </option>
+                    @endforeach
+                </select>
+            </div>
+            <div>
                 <label for="status">Verification Status</label>
                 <select id="status" name="status">
                     <option value="">All statuses</option>
@@ -42,7 +53,7 @@
                 </select>
             </div>
             <button class="button" type="submit">Filter</button>
-            @if(request('search') || request('status'))
+            @if(request('search') || request('status') || request('city'))
                 <a href="{{ route('admin.operators.index') }}" class="button button-secondary">Clear</a>
             @endif
         </form>
@@ -89,7 +100,10 @@
                             <span class="muted" style="font-size: 12px;">aircraft</span>
                         </td>
                         <td>
-                            <div style="font-size: 13px; font-weight: 500;">{{ $operator->base_location ?: 'National / Multi-base' }}</div>
+                            <div style="font-size: 13px; font-weight: 500;">{{ $operator->base_location ?: ($operator->city ?: 'National / Multi-base') }}</div>
+                            @if($operator->city && ! str_contains(mb_strtolower((string) $operator->base_location), mb_strtolower($operator->city)))
+                                <div class="muted" style="font-size: 11px;">City: {{ $operator->city }}</div>
+                            @endif
                             <div class="muted" style="font-size: 11px;">
                                 {{ is_array($operator->operating_regions) ? implode(', ', array_slice($operator->operating_regions, 0, 3)) : 'All India' }}
                             </div>

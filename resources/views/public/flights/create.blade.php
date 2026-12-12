@@ -105,6 +105,7 @@
         </div>
     </div>
     <p class="small muted" id="types-intro" style="margin-top:18px">We picked the smallest helicopter type that seats your group and can fly every leg. You can choose a larger type.</p>
+    <div id="base-location-notice" class="permission-note" role="status" hidden style="margin-bottom: 12px;"></div>
     <div id="types-status" class="notice" role="status" hidden></div>
     <div class="type-grid" id="type-grid" role="radiogroup" aria-label="Helicopter type"></div>
     <div id="indicative-price-alert" role="alert" style="margin-top: 14px; padding: 12px 16px; border-radius: 10px; background: #fef2f2; border: 1px solid #fecaca; color: #b91c1c; font-weight: 600; font-size: 13.5px;">
@@ -388,11 +389,14 @@
     let typesRequest = 0;
     const typeGrid = document.getElementById('type-grid');
     const typesStatus = document.getElementById('types-status');
+    const baseNotice = document.getElementById('base-location-notice');
     const showStatus = (message) => { typesStatus.textContent = message; typesStatus.hidden = !message; };
 
     const loadTypes = async () => {
         const service = document.getElementById('aviation_service_id').value;
         typeGrid.innerHTML = '';
+        baseNotice.hidden = true;
+        baseNotice.textContent = '';
         if (!service) { showStatus('Choose a service to see the helicopter types that can fly your journey.'); return; }
         showStatus('Finding helicopters that can fly your route…');
         const params = new URLSearchParams();
@@ -411,16 +415,32 @@
             const types = data.types ?? [];
             if (!types.length) { showStatus(data.message || 'No helicopter type is available for this journey.'); return; }
             showStatus('');
+            if (!data.has_local_base && (data.nearest_bases ?? []).length) {
+                const routeCities = (data.route_cities ?? []).join(' / ') || 'your route cities';
+                const bases = (data.nearest_bases ?? []).join(', ');
+                baseNotice.textContent = `No helicopters in our active fleet are currently based in ${routeCities}. Showing nearest available helicopters based in ${bases} — ferry positioning charges apply from base to your route.`;
+                baseNotice.hidden = false;
+            }
             const selectedId = [oldTypeId, preferredTypeId].find((id) => id && types.some((t) => t.id === id)) ?? types.find((t) => t.suggested).id;
-            typeGrid.innerHTML = types.map((type) => `
+            typeGrid.innerHTML = types.map((type) => {
+                const baseLabel = type.base_city || type.base_name || 'India';
+                const baseBadge = type.local_base
+                    ? `<span class="stop-badge helipad">Local Base · ${escapeHtml(baseLabel)}</span>`
+                    : `<span class="stop-badge site">Base: ${escapeHtml(baseLabel)} · Ferry positioning</span>`;
+                const ferryHint = !type.local_base && type.ferry_km
+                    ? ` · ${Math.round(Number(type.ferry_km)).toLocaleString('en-IN')} km ferry`
+                    : '';
+                return `
                 <label class="type-card${type.id === selectedId ? ' is-selected' : ''}">
                     <input type="radio" name="aircraft_type_id" value="${type.id}" ${type.id === selectedId ? 'checked' : ''} required>
                     ${type.suggested ? '<span class="suggested">Best fit</span>' : ''}
                     <h3>${escapeHtml(type.name)}</h3>
                     <div class="type-specs"><span>👥 ${type.seat_capacity} seats</span>${type.max_range_km ? `<span>🛫 ${type.max_range_km} km range</span>` : ''}</div>
+                    <div style="margin-top:8px;">${baseBadge}</div>
                     <div class="price">Starting ₹${money(type.hourly_price ?? type.estimate)} / hr</div>
-                    <div class="small muted">${type.aircraft_count} helicopter${type.aircraft_count === 1 ? '' : 's'} available</div>
-                </label>`).join('');
+                    <div class="small muted">${type.aircraft_count} helicopter${type.aircraft_count === 1 ? '' : 's'} available${ferryHint}</div>
+                </label>`;
+            }).join('');
             typeGrid.querySelectorAll('input').forEach((radio) => radio.addEventListener('change', () => {
                 typeGrid.querySelectorAll('.type-card').forEach((card) => card.classList.toggle('is-selected', card.contains(radio) && radio.checked));
             }));

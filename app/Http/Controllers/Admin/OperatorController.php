@@ -2,22 +2,29 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Enums\AircraftStatus;
 use App\Enums\OperatorStatus;
 use App\Enums\OperatorUserRole;
 use App\Enums\UserRole;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreOperatorRequest;
+use App\Http\Requests\UpdateAircraftPricingRequest;
+use App\Http\Requests\UpdateOperatorCommercialTermsRequest;
 use App\Http\Requests\UpdateOperatorRequest;
 use App\Http\Requests\VerifyOperatorRequest;
+use App\Models\Aircraft;
+use App\Models\AircraftType;
 use App\Models\Operator;
 use App\Models\User;
 use App\Services\CsvImportService;
 use App\Services\ReferenceNumberService;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -27,12 +34,44 @@ class OperatorController extends Controller
     /**
      * Display a listing of the resource.
      */
-    public function index(): View
+    public function index(Request $request): View
     {
         $this->authorize('viewAny', Operator::class);
-        $operators = Operator::query()->withCount('aircraft')->when(request('status'), fn ($query, $status) => $query->where('status', $status))->when(request('search'), fn ($query, $search) => $query->where(fn ($nested) => $nested->where('company_name', 'like', "%{$search}%")->orWhere('email', 'like', "%{$search}%")))->latest()->paginate(20)->withQueryString();
 
-        return view('admin.operators.index', compact('operators'));
+        $filters = $request->validate([
+            'search' => ['nullable', 'string', 'max:255'],
+            'status' => ['nullable', 'string', 'max:30'],
+            'city' => ['nullable', 'string', 'max:100'],
+        ]);
+
+        $search = trim((string) ($filters['search'] ?? ''));
+        $status = $filters['status'] ?? null;
+        $city = trim((string) ($filters['city'] ?? ''));
+
+        $operators = Operator::query()
+            ->withCount('aircraft')
+            ->when($status, fn (Builder $query, string $status): Builder => $query->where('status', $status))
+            ->when($city !== '', fn (Builder $query): Builder => $query->whereRaw('LOWER(TRIM(city)) = ?', [mb_strtolower($city)]))
+            ->when($search !== '', fn (Builder $query): Builder => $query->where(fn (Builder $nested): Builder => $nested
+                ->where('company_name', 'like', "%{$search}%")
+                ->orWhere('email', 'like', "%{$search}%")))
+            ->latest()
+            ->paginate(20)
+            ->withQueryString();
+
+        $cities = Operator::query()
+            ->whereNotNull('city')
+            ->where('city', '!=', '')
+            ->distinct()
+            ->orderBy('city')
+            ->pluck('city')
+            ->map(static fn (string $value): string => trim($value))
+            ->filter(static fn (string $value): bool => $value !== '')
+            ->unique(static fn (string $value): string => mb_strtolower($value))
+            ->sort(SORT_NATURAL | SORT_FLAG_CASE)
+            ->values();
+
+        return view('admin.operators.index', compact('operators', 'cities'));
     }
 
     /**
@@ -65,6 +104,7 @@ class OperatorController extends Controller
 
         return view('admin.operators.show', [
             'operator' => $operator->load('aircraft.type', 'statusHistories.changedBy', 'users', 'primaryUser'),
+            'aircraftTypes' => AircraftType::query()->with('category')->where('is_active', true)->orderBy('name')->get(),
         ]);
     }
 
@@ -86,6 +126,49 @@ class OperatorController extends Controller
         $operator->update($request->validated());
 
         return redirect()->route('admin.operators.show', $operator)->with('status', 'Operator updated.');
+    }
+
+    public function updateCommercialTerms(UpdateOperatorCommercialTermsRequest $request, Operator $operator): RedirectResponse
+    {
+        $operator->update($request->validated());
+
+        return redirect()->route('admin.operators.show', $operator)->with('status', 'Cancellation policy & commercial terms updated.');
+    }
+
+    public function storeQuickAircraft(Request $request, Operator $operator): RedirectResponse
+    {
+        $this->authorize('create', Aircraft::class);
+
+        $data = $request->validate([
+            'aircraft_type_id' => ['required', 'integer', 'exists:aircraft_types,id'],
+            'registration_number' => ['nullable', 'string', 'max:30', 'unique:aircraft,registration_number'],
+            'passenger_capacity' => ['required', 'integer', 'min:1', 'max:30'],
+            'base_location' => ['nullable', 'string', 'max:150'],
+            ...UpdateAircraftPricingRequest::pricingRules(),
+        ]);
+
+        $registration = trim((string) ($data['registration_number'] ?? ''));
+        if ($registration === '') {
+            $registration = sprintf('IND-%d-%s', $operator->id, strtoupper(Str::random(4)));
+        }
+
+        $aircraft = Aircraft::query()->create([
+            'operator_id' => $operator->id,
+            'aircraft_type_id' => $data['aircraft_type_id'],
+            'registration_number' => strtoupper($registration),
+            'passenger_capacity' => $data['passenger_capacity'],
+            'crew_capacity' => 2,
+            'base_location' => ($data['base_location'] ?? null) ?: ($operator->base_location ?: $operator->city),
+            'hourly_price' => $data['hourly_price'] ?? null,
+            'fuel_surcharge_per_hour' => $data['fuel_surcharge_per_hour'] ?? null,
+            'minimum_hours' => $data['minimum_hours'] ?? $operator->default_minimum_hours ?? 1,
+            'crew_halt_charge' => $data['crew_halt_charge'] ?? $operator->default_crew_halt_charge,
+            'night_halt_charge' => $data['night_halt_charge'] ?? $operator->default_night_halt_charge,
+            'pricing_notes' => $data['pricing_notes'] ?? null,
+            'status' => AircraftStatus::Active,
+        ]);
+
+        return redirect()->route('admin.operators.show', $operator)->with('status', 'Added '.$aircraft->registration_number.' with pricing to '.$operator->company_name.'.');
     }
 
     public function verify(VerifyOperatorRequest $request, Operator $operator): RedirectResponse

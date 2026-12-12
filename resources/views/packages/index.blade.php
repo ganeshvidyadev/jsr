@@ -407,6 +407,10 @@
         <div class="container">
             <p>© {{ date('Y') }} JSR AVIATION Private Charter Network. All rights reserved.</p>
             <p style="font-size: 12px; margin-top: 6px;">All flights operated by DGCA-approved independent Non-Scheduled Air Transport Operators.</p>
+            <p style="font-size: 12.5px; margin-top: 10px; display: flex; justify-content: center; gap: 18px; flex-wrap: wrap;">
+                <a href="{{ route('terms') }}">Terms &amp; Conditions</a>
+                <a href="{{ route('privacy') }}">Privacy Policy</a>
+            </p>
         </div>
     </footer>
 </body>

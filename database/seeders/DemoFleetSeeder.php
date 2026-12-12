@@ -27,7 +27,7 @@ class DemoFleetSeeder extends Seeder
 
         $operator = Operator::query()->firstOrCreate(
             ['operator_number' => 'OP-DEMO-FLEET'],
-            ['company_name' => 'JSR Aviation Demo Fleet', 'contact_person' => 'Operations desk', 'phone' => '+91 8595941674', 'email' => 'jsraviation85@gmail.com', 'country' => 'India', 'status' => 'verified', 'base_location' => 'Delhi NCR', 'operating_regions' => ['Delhi', 'Delhi NCR', 'Haryana', 'Rajasthan', 'India'], 'notes' => 'Demo seed data for local quotation workflow testing. Replace with operator-verified fleet and DGCA documents before production use.'],
+            ['company_name' => 'JSR Aviation Demo Fleet', 'contact_person' => 'Operations desk', 'phone' => '+91 8595941674', 'email' => 'info@jsraviation.co.in', 'country' => 'India', 'status' => 'verified', 'base_location' => 'Delhi NCR', 'operating_regions' => ['Delhi', 'Delhi NCR', 'Haryana', 'Rajasthan', 'India'], 'notes' => 'Demo seed data for local quotation workflow testing. Replace with operator-verified fleet and DGCA documents before production use.'],
         );
 
         $services = AviationService::query()->where('is_active', true)->get();

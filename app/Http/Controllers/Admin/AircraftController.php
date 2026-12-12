@@ -5,11 +5,13 @@ namespace App\Http\Controllers\Admin;
 use App\Enums\AircraftStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreAircraftRequest;
+use App\Http\Requests\UpdateAircraftPricingRequest;
 use App\Http\Requests\UpdateAircraftRequest;
 use App\Models\Aircraft;
 use App\Models\AircraftType;
 use App\Models\Operator;
 use App\Services\CsvImportService;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -23,22 +25,72 @@ class AircraftController extends Controller
     /**
      * Display a listing of the resource.
      */
-    public function index(): View
+    public function index(Request $request): View
     {
         $this->authorize('viewAny', Aircraft::class);
-        $aircraft = Aircraft::query()->with('operator', 'type')->when(request('operator_id'), fn ($query, $operator) => $query->where('operator_id', $operator))->latest()->paginate(20)->withQueryString();
 
-        return view('admin.aircraft.index', compact('aircraft'));
+        $filters = $request->validate([
+            'search' => ['nullable', 'string', 'max:255'],
+            'operator_id' => ['nullable', 'integer'],
+            'aircraft_type_id' => ['nullable', 'integer'],
+            'base_location' => ['nullable', 'string', 'max:150'],
+            'status' => ['nullable', Rule::enum(AircraftStatus::class)],
+        ]);
+
+        $search = trim((string) ($filters['search'] ?? ''));
+        $operatorId = $filters['operator_id'] ?? null;
+        $aircraftTypeId = $filters['aircraft_type_id'] ?? null;
+        $baseLocation = trim((string) ($filters['base_location'] ?? ''));
+        $status = $filters['status'] ?? null;
+
+        $aircraft = Aircraft::query()
+            ->with('operator', 'type')
+            ->when($operatorId, fn (Builder $query, int|string $id): Builder => $query->where('operator_id', (int) $id))
+            ->when($aircraftTypeId, fn (Builder $query, int|string $id): Builder => $query->where('aircraft_type_id', (int) $id))
+            ->when($status, fn (Builder $query, string $status): Builder => $query->where('status', $status))
+            ->when($baseLocation !== '', fn (Builder $query): Builder => $query->whereRaw('LOWER(TRIM(base_location)) = ?', [mb_strtolower($baseLocation)]))
+            ->when($search !== '', fn (Builder $query): Builder => $query->where(fn (Builder $nested): Builder => $nested
+                ->where('registration_number', 'like', "%{$search}%")
+                ->orWhere('base_location', 'like', "%{$search}%")
+                ->orWhereHas('type', fn (Builder $typeQuery): Builder => $typeQuery->where('name', 'like', "%{$search}%"))
+                ->orWhereHas('operator', fn (Builder $opQuery): Builder => $opQuery
+                    ->where('company_name', 'like', "%{$search}%")
+                    ->orWhere('operator_number', 'like', "%{$search}%"))))
+            ->latest()
+            ->paginate(20)
+            ->withQueryString();
+
+        $operators = Operator::query()->orderBy('company_name')->get(['id', 'company_name']);
+        $aircraftTypes = AircraftType::query()->orderBy('name')->get(['id', 'name']);
+        $baseLocations = Aircraft::query()
+            ->whereNotNull('base_location')
+            ->where('base_location', '!=', '')
+            ->distinct()
+            ->orderBy('base_location')
+            ->pluck('base_location')
+            ->map(static fn (string $value): string => trim($value))
+            ->filter(static fn (string $value): bool => $value !== '')
+            ->unique(static fn (string $value): string => mb_strtolower($value))
+            ->sort(SORT_NATURAL | SORT_FLAG_CASE)
+            ->values();
+
+        return view('admin.aircraft.index', compact('aircraft', 'operators', 'aircraftTypes', 'baseLocations'));
     }
 
     /**
      * Show the form for creating a new resource.
      */
-    public function create(): View
+    public function create(Request $request): View
     {
         $this->authorize('create', Aircraft::class);
 
-        return view('admin.aircraft.form', ['aircraft' => new Aircraft, 'operators' => Operator::query()->orderBy('company_name')->get(), 'types' => AircraftType::query()->where('is_active', true)->orderBy('name')->get()]);
+        $selectedOperatorId = $request->integer('operator_id') ?: null;
+
+        return view('admin.aircraft.form', [
+            'aircraft' => new Aircraft(['operator_id' => $selectedOperatorId]),
+            'operators' => Operator::query()->orderBy('company_name')->get(),
+            'types' => AircraftType::query()->with('category')->where('is_active', true)->orderBy('name')->get(),
+        ]);
     }
 
     /**
@@ -46,7 +98,13 @@ class AircraftController extends Controller
      */
     public function store(StoreAircraftRequest $request): RedirectResponse
     {
-        $aircraft = Aircraft::query()->create([...$request->validated(), 'status' => AircraftStatus::Active]);
+        $data = $request->validated();
+        if (! isset($data['minimum_hours']) || $data['minimum_hours'] === null) {
+            $operatorDefault = Operator::query()->whereKey($data['operator_id'])->value('default_minimum_hours');
+            $data['minimum_hours'] = $operatorDefault ?? 1;
+        }
+
+        $aircraft = Aircraft::query()->create([...$data, 'status' => AircraftStatus::Active]);
 
         return redirect()->route('admin.aircraft.show', $aircraft)->with('status', 'Aircraft created.');
     }
@@ -68,7 +126,11 @@ class AircraftController extends Controller
     {
         $this->authorize('update', $aircraft);
 
-        return view('admin.aircraft.form', ['aircraft' => $aircraft, 'operators' => Operator::query()->orderBy('company_name')->get(), 'types' => AircraftType::query()->where('is_active', true)->orderBy('name')->get()]);
+        return view('admin.aircraft.form', [
+            'aircraft' => $aircraft,
+            'operators' => Operator::query()->orderBy('company_name')->get(),
+            'types' => AircraftType::query()->with('category')->where('is_active', true)->orderBy('name')->get(),
+        ]);
     }
 
     /**
@@ -76,9 +138,20 @@ class AircraftController extends Controller
      */
     public function update(UpdateAircraftRequest $request, Aircraft $aircraft): RedirectResponse
     {
-        $aircraft->update($request->validated());
+        $data = $request->validated();
+        $data['minimum_hours'] = $data['minimum_hours'] ?? $aircraft->minimum_hours ?? 1;
+        $aircraft->update($data);
 
         return redirect()->route('admin.aircraft.show', $aircraft)->with('status', 'Aircraft updated.');
+    }
+
+    public function updatePricing(UpdateAircraftPricingRequest $request, Aircraft $aircraft): RedirectResponse
+    {
+        $data = $request->validated();
+        $data['minimum_hours'] = $data['minimum_hours'] ?? $aircraft->minimum_hours ?? 1;
+        $aircraft->update($data);
+
+        return back()->with('status', 'Pricing updated for '.$aircraft->registration_number.'.');
     }
 
     /**

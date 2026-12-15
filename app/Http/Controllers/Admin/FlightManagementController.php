@@ -18,6 +18,7 @@ use App\Models\User;
 use App\Services\FlightDeliveryService;
 use App\Services\FlightPaymentService;
 use App\Services\FlightWorkflowService;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -69,7 +70,7 @@ class FlightManagementController extends Controller
             return redirect()->route('admin.package-bookings.show', $quotation);
         }
         abort_unless($request->user()->can('charter-requests.manage'), 403);
-        $quotation->load('service', 'stops', 'aircraftType', 'revisions.assignment.operator', 'assignments.operator', 'approvedRevision', 'payment');
+        $quotation->load('service', 'stops', 'aircraftType', 'revisions.assignment.operator', 'assignments.operator', 'approvedRevision', 'payment', 'operator', 'markedPaidBy', 'vendorPaidBy');
         $events = DB::table('flight_events')->where('jsr_booking_id', $quotation->id)->orderBy('id')->get();
         $deliveries = DB::table('flight_deliveries')->where('jsr_booking_id', $quotation->id)->orderBy('id')->get();
         $operators = Operator::query()
@@ -243,6 +244,52 @@ class FlightManagementController extends Controller
         $workflow->reviewOnBehalf($quotation, $operator, $data, $actorRole);
 
         return back()->with('status', 'Quotation accepted and updated on behalf of '.$operator->company_name.'. Customer approval email queued.');
+    }
+
+    public function markPaymentDone(Request $request, JsrBooking $quotation, FlightPaymentService $payments): RedirectResponse
+    {
+        $user = $request->user();
+        abort_unless($user && ($user->isSuperAdmin() || $user->isAdmin()), 403, 'Only Admin or Super Admin can mark payment done.');
+
+        $data = $request->validate([
+            'payment_method' => ['required', 'string', Rule::in(['bank_transfer', 'upi', 'cheque', 'cash', 'card', 'other'])],
+            'payment_reference' => ['nullable', 'string', 'max:120'],
+            'payment_notes' => ['nullable', 'string', 'max:1000'],
+        ]);
+
+        $payments->markPaymentDone($quotation, $user, $data);
+
+        return back()->with('status', 'Customer payment marked as done. You can now proceed with Payment to Vendor below.');
+    }
+
+    public function recordVendorPayment(Request $request, JsrBooking $quotation, FlightPaymentService $payments): RedirectResponse
+    {
+        $user = $request->user();
+        abort_unless($user && ($user->isSuperAdmin() || $user->isAdmin()), 403, 'Only Admin or Super Admin can record vendor payment.');
+
+        $data = $request->validate([
+            'vendor_paid_amount' => ['required', 'decimal:0,2', 'gt:0', 'max:99999999'],
+            'vendor_payment_method' => ['required', 'string', Rule::in(['bank_transfer', 'upi', 'cheque', 'cash', 'other'])],
+            'vendor_payment_reference' => ['nullable', 'string', 'max:120'],
+            'vendor_payment_notes' => ['nullable', 'string', 'max:1000'],
+        ]);
+
+        $payments->recordVendorPayment($quotation, $user, $data);
+
+        return back()->with('status', 'Vendor payment recorded. Booking confirmation email sent to vendor and PDF Tax Invoice (JSR AVIATION PRIVATE LIMITED) sent to customer.');
+    }
+
+    public function downloadInvoice(Request $request, JsrBooking $quotation): Response
+    {
+        $user = $request->user();
+        abort_unless($user && ($user->isSuperAdmin() || $user->isAdmin() || $user->can('invoices.manage')), 403);
+        abort_unless($quotation->isPaid() && $quotation->booking_number, 404, 'Invoice is only available after payment is completed.');
+
+        $quotation->load('stops', 'approvedRevision.aircraft.type', 'approvedRevision.assignment.operator', 'payment', 'service');
+        $kind = 'invoice';
+
+        return Pdf::loadView('public.flights.document', compact('quotation', 'kind'))
+            ->download(($quotation->invoice_number ?: $quotation->booking_number).'-invoice.pdf');
     }
 
     public function cancel(Request $request, JsrBooking $quotation, FlightWorkflowService $workflow): RedirectResponse

@@ -25,7 +25,7 @@
             <div>Date: {{ $booking->paid_at ? $booking->paid_at->format('d M Y') : $booking->created_at->format('d M Y') }}</div>
             <div>Payment: <strong>PAID IN FULL</strong></div>
         </div>
-        <div class="brand">JSR AVIATION</div>
+        <div class="brand">JSR AVIATION PRIVATE LIMITED</div>
         <div style="color: #64748b; font-size: 10px; margin-top: 4px;">
             Aviation Charter Brokerage & Management<br>
             Unit No. 309, 3rd Floor, Tower-A of Eleven Bay (former SAS Tower), Support Area, Medicity, Sector-38, Gurgaon 122001<br>
@@ -91,7 +91,7 @@
     </div>
 
     <div class="footer">
-        © {{ date('Y') }} JSR Aviation. Computer generated tax invoice. All flights operated by DGCA-approved independent Non-Scheduled Operators (NSOP).
+        © {{ date('Y') }} JSR AVIATION PRIVATE LIMITED. Computer generated tax invoice. All flights operated by DGCA-approved independent Non-Scheduled Operators (NSOP).
     </div>
 </body>
 </html>

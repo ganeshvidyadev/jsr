@@ -9,6 +9,7 @@ use App\Mail\VendorPackageBookingConfirmedMail;
 use App\Models\FlightPayment;
 use App\Models\JsrBooking;
 use App\Models\Operator;
+use App\Models\User;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -298,11 +299,8 @@ class FlightPaymentService
         $this->workflow->requireStatus($quotation, [FlightStatus::PaymentPending, FlightStatus::PaymentFailed]);
         $payment->update(['gateway_payment_id' => $entity['id'], 'status' => FlightStatus::PaymentSuccessful->value, 'paid_at' => now()]);
         $this->workflow->transition($quotation, FlightStatus::PaymentSuccessful, 'gateway', 'Captured payment verified server-side');
-        $company = [];
-        foreach (['company_name', 'company_address', 'gst_number', 'contact_email', 'contact_phone', 'privacy_url', 'terms_url', 'cancellation_url', 'weather_url', 'permission_url'] as $key) {
-            $company[$key] = $this->estimates->setting($key);
-        }
-        $quotation->update(['booking_number' => $this->references->next('FB'), 'invoice_number' => $this->references->next('INV'), 'company_snapshot' => $company, 'payment_status' => 'paid', 'payment_reference' => $payment->reference, 'paid_at' => $payment->paid_at]);
+        $company = $this->buildCompanySnapshot();
+        $quotation->update(['booking_number' => $this->references->next('FB'), 'invoice_number' => $this->references->next('INV'), 'company_snapshot' => $company, 'payment_status' => 'paid', 'payment_reference' => $payment->reference, 'payment_method' => 'razorpay', 'paid_at' => $payment->paid_at]);
         $this->workflow->transition($quotation, FlightStatus::BookingRequestSent, 'gateway', 'Paid booking created and operator delivery queued');
         $this->workflow->transition($quotation, FlightStatus::OperationalConfirmationPending, 'system', 'Awaiting final operator operational confirmation');
         if ($quotation->departure_at->isPast() || (isset($entity['created_at']) && Carbon::createFromTimestamp($entity['created_at'])->gt($payment->revision->valid_until))) {
@@ -316,6 +314,239 @@ class FlightPaymentService
         $this->deliveries->operator($quotation, $assignment, 'Paid booking request '.$quotation->booking_number, 'Payment is verified. Review site permissions and provide final operational confirmation and reporting instructions.', 'paid', BookingMailEvent::BookingPaymentVendor);
         $this->deliveries->administrators($quotation, 'Payment verified; operational confirmation pending', $quotation->booking_number, 'paid');
         $this->deliveries->customer($quotation, 'Payment received for '.$quotation->booking_number, 'Your payment receipt is available. Booking confirmation number: '.$quotation->booking_number.'.', 'paid', BookingMailEvent::PaymentConfirmedFinal);
+    }
+
+    /**
+     * Allow Admin or Super Admin to manually mark customer payment done after vendor quotation approval.
+     *
+     * @param  array<string, mixed>  $data
+     */
+    public function markPaymentDone(JsrBooking $quotation, User $actor, array $data = []): FlightPayment
+    {
+        abort_unless($actor->isSuperAdmin() || $actor->isAdmin(), 403, 'Only Admin or Super Admin can mark payment done.');
+        $actorRole = $actor->isSuperAdmin() ? 'super-admin' : 'admin';
+
+        $customerDeliveryId = null;
+
+        $payment = DB::transaction(function () use ($quotation, $actor, $actorRole, $data, &$customerDeliveryId): FlightPayment {
+            $quotation = JsrBooking::query()->lockForUpdate()->findOrFail($quotation->id);
+            if ($quotation->isPackage()) {
+                throw ValidationException::withMessages(['payment' => 'Use package booking management for package payments.']);
+            }
+            if ($quotation->isPaid()) {
+                throw ValidationException::withMessages(['payment' => 'Customer payment has already been marked as paid.']);
+            }
+            $this->workflow->requireStatus($quotation, [
+                FlightStatus::CustomerApprovalPending,
+                FlightStatus::CustomerAccepted,
+                FlightStatus::PaymentPending,
+                FlightStatus::PaymentFailed,
+            ]);
+
+            $revision = $quotation->approvedRevision;
+            if (! $revision) {
+                throw ValidationException::withMessages(['payment' => 'Vendor must approve a quotation revision before marking payment done.']);
+            }
+
+            $paidAt = now();
+            $payment = $quotation->payment;
+            if ($payment) {
+                $payment->update([
+                    'flight_revision_id' => $revision->id,
+                    'status' => FlightStatus::PaymentSuccessful->value,
+                    'amount' => $revision->total,
+                    'currency' => $revision->currency,
+                    'paid_at' => $paidAt,
+                ]);
+            } else {
+                $payment = $quotation->payment()->create([
+                    'flight_revision_id' => $revision->id,
+                    'reference' => $this->references->next('FP'),
+                    'status' => FlightStatus::PaymentSuccessful->value,
+                    'amount' => $revision->total,
+                    'currency' => $revision->currency,
+                    'paid_at' => $paidAt,
+                ]);
+            }
+
+            $quotation->setRelation('payment', $payment);
+
+            if ($quotation->status === FlightStatus::CustomerApprovalPending) {
+                $this->workflow->transition($quotation, FlightStatus::CustomerAccepted, $actorRole, 'Quotation accepted on offline/manual payment confirmation');
+            }
+            if ($quotation->status === FlightStatus::CustomerAccepted) {
+                $this->workflow->transition($quotation, FlightStatus::PaymentPending, $actorRole, 'Manual payment collection recorded');
+            }
+
+            $method = (string) ($data['payment_method'] ?? 'bank_transfer');
+            $reference = ! empty($data['payment_reference'])
+                ? trim((string) $data['payment_reference'])
+                : $payment->reference;
+
+            $this->workflow->transition(
+                $quotation,
+                FlightStatus::PaymentSuccessful,
+                $actorRole,
+                'Customer payment marked done by '.$actorRole.' (Ref: '.$reference.')'
+            );
+
+            $quotation->update([
+                'booking_number' => $quotation->booking_number ?: $this->references->next('FB'),
+                'invoice_number' => $quotation->invoice_number ?: $this->references->next('INV'),
+                'company_snapshot' => $this->buildCompanySnapshot(),
+                'payment_status' => 'paid',
+                'payment_reference' => $reference,
+                'payment_method' => $method,
+                'marked_paid_by_user_id' => $actor->id,
+                'payment_notes' => $data['payment_notes'] ?? null,
+                'paid_at' => $paidAt,
+            ]);
+
+            $this->workflow->transition($quotation, FlightStatus::BookingRequestSent, $actorRole, 'Payment recorded; ready for vendor payment');
+            $this->workflow->transition($quotation, FlightStatus::OperationalConfirmationPending, 'system', 'Awaiting vendor payout and operational confirmation');
+
+            if ($quotation->approvedRevision?->assignment) {
+                $quotation->approvedRevision->assignment->update([
+                    'expires_at' => $quotation->departure_at->copy()->addDays(2),
+                ]);
+            }
+
+            $this->deliveries->administrators(
+                $quotation,
+                'Customer payment marked done · '.$quotation->booking_number,
+                'Payment of '.$quotation->currency.' '.$payment->amount.' marked done by '.$actor->name.' (Ref: '.$reference.'). Proceed with vendor payment.',
+                'manual-paid-'.$quotation->id
+            );
+
+            $customerDeliveryId = $this->deliveries->customer(
+                $quotation,
+                'Payment received for '.$quotation->booking_number,
+                'Your payment of '.$quotation->currency.' '.number_format((float) $payment->amount, 2).' has been recorded (Ref: '.$reference.'). Booking number: '.$quotation->booking_number.'.',
+                'paid',
+                BookingMailEvent::PaymentConfirmedFinal,
+                attachInvoice: false
+            );
+
+            return $payment->refresh();
+        }, 3);
+
+        $this->deliveries->deliverById($customerDeliveryId);
+
+        return $payment;
+    }
+
+    /**
+     * Record vendor payout after customer payment is done, send booking confirmation mail to vendor,
+     * and then re-send mail to customer with PDF Tax Invoice for JSR AVIATION PRIVATE LIMITED.
+     *
+     * @param  array<string, mixed>  $data
+     */
+    public function recordVendorPayment(JsrBooking $quotation, User $actor, array $data): void
+    {
+        abort_unless($actor->isSuperAdmin() || $actor->isAdmin(), 403, 'Only Admin or Super Admin can record vendor payment.');
+        $actorRole = $actor->isSuperAdmin() ? 'super-admin' : 'admin';
+
+        $vendorDeliveryId = null;
+        $customerDeliveryId = null;
+
+        DB::transaction(function () use ($quotation, $actor, $actorRole, $data, &$vendorDeliveryId, &$customerDeliveryId): void {
+            $quotation = JsrBooking::query()->lockForUpdate()->findOrFail($quotation->id);
+            if ($quotation->isPackage()) {
+                throw ValidationException::withMessages(['vendor_payment' => 'Use package booking management for package bookings.']);
+            }
+            if (! $quotation->isPaid()) {
+                throw ValidationException::withMessages(['vendor_payment' => 'Customer payment must be marked done before paying the vendor.']);
+            }
+            if ($quotation->isVendorPaid()) {
+                throw ValidationException::withMessages(['vendor_payment' => 'Vendor payment has already been recorded for this booking.']);
+            }
+
+            $revision = $quotation->approvedRevision;
+            if (! $revision) {
+                throw ValidationException::withMessages(['vendor_payment' => 'An approved quotation revision is required before paying the vendor.']);
+            }
+
+            $assignment = $revision->assignment;
+            if (! $assignment) {
+                throw ValidationException::withMessages(['vendor_payment' => 'No operator assignment is linked to the approved quotation.']);
+            }
+
+            $bookingNumber = $quotation->booking_number ?: $this->references->next('FB');
+            $invoiceNumber = $quotation->invoice_number ?: $this->references->next('INV');
+            $vendorAmount = number_format((float) $data['vendor_paid_amount'], 2, '.', '');
+            $vendorMethod = (string) ($data['vendor_payment_method'] ?? 'bank_transfer');
+            $vendorReference = ! empty($data['vendor_payment_reference'])
+                ? trim((string) $data['vendor_payment_reference'])
+                : 'VP-'.$bookingNumber;
+
+            $quotation->update([
+                'booking_number' => $bookingNumber,
+                'invoice_number' => $invoiceNumber,
+                'company_snapshot' => $quotation->company_snapshot ?: $this->buildCompanySnapshot(),
+                'vendor_payment_status' => 'paid',
+                'vendor_paid_amount' => $vendorAmount,
+                'vendor_payment_method' => $vendorMethod,
+                'vendor_payment_reference' => $vendorReference,
+                'vendor_paid_at' => now(),
+                'vendor_paid_by_user_id' => $actor->id,
+                'vendor_payment_notes' => $data['vendor_payment_notes'] ?? null,
+            ]);
+
+            $assignment->update([
+                'expires_at' => $assignment->expires_at->gt($quotation->departure_at->copy()->addDays(2))
+                    ? $assignment->expires_at
+                    : $quotation->departure_at->copy()->addDays(2),
+            ]);
+
+            $methodLabel = ucwords(str_replace('_', ' ', $vendorMethod));
+            $this->workflow->audit(
+                $quotation,
+                'vendor-payment-recorded',
+                $actorRole,
+                "Vendor payout {$quotation->currency} {$vendorAmount} via {$methodLabel} (Ref: {$vendorReference})"
+            );
+
+            $quotation->loadMissing('approvedRevision.assignment.operator', 'payment', 'service', 'stops');
+
+            $vendorDeliveryId = $this->deliveries->operator(
+                $quotation,
+                $assignment,
+                'Booking Confirmed & Vendor Payment Processed · '.$bookingNumber,
+                "Booking confirmed! Payment of {$quotation->currency} {$vendorAmount} has been processed to your account via {$methodLabel} (Ref: {$vendorReference}). Please assign crew and confirm reporting details.",
+                'vendor-payment-confirmed-'.$quotation->id,
+                BookingMailEvent::BookingPaymentVendor
+            );
+
+            $customerDeliveryId = $this->deliveries->customer(
+                $quotation,
+                'Booking Confirmed & Tax Invoice (JSR AVIATION PRIVATE LIMITED) · '.$bookingNumber,
+                'Your helicopter charter booking is confirmed with the operator. Please find attached your official PDF Tax Invoice issued by JSR AVIATION PRIVATE LIMITED (Invoice No: '.$invoiceNumber.').',
+                'customer-invoice-'.$quotation->id.'-'.now()->format('Uu'),
+                BookingMailEvent::PaymentConfirmedFinal,
+                attachInvoice: true
+            );
+        }, 3);
+
+        // Step 3: Send booking confirmation mail to vendor first
+        $this->deliveries->deliverById($vendorDeliveryId);
+        // Step 4: Then send mail again to customer with PDF invoice attached
+        $this->deliveries->deliverById($customerDeliveryId);
+    }
+
+    /**
+     * @return array<string, ?string>
+     */
+    private function buildCompanySnapshot(): array
+    {
+        $company = [];
+        foreach (['company_name', 'company_address', 'gst_number', 'contact_email', 'contact_phone', 'privacy_url', 'terms_url', 'cancellation_url', 'weather_url', 'permission_url'] as $key) {
+            $company[$key] = $this->estimates->setting($key);
+        }
+        if (empty($company['company_name'])) {
+            $company['company_name'] = 'JSR AVIATION PRIVATE LIMITED';
+        }
+
+        return $company;
     }
 
     /**

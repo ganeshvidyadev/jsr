@@ -68,6 +68,9 @@ Route::middleware('auth')->group(function (): void {
         Route::post('/admin/flight-requests/{quotation}/'.$action, [FlightManagementController::class, $action])->name('admin.flights.'.$action);
     }
     Route::post('/admin/flight-requests/{quotation}/operator-quote', [FlightManagementController::class, 'acceptOnBehalfOfOperator'])->name('admin.flights.operator-quote');
+    Route::post('/admin/flight-requests/{quotation}/mark-payment-done', [FlightManagementController::class, 'markPaymentDone'])->name('admin.flights.mark-payment-done');
+    Route::post('/admin/flight-requests/{quotation}/vendor-payment', [FlightManagementController::class, 'recordVendorPayment'])->name('admin.flights.vendor-payment');
+    Route::get('/admin/flight-requests/{quotation}/invoice', [FlightManagementController::class, 'downloadInvoice'])->name('admin.flights.invoice');
 });
 
 $websiteHome = function () {

@@ -27,7 +27,9 @@ use Illuminate\Support\Facades\URL;
     'aviation_service_id', 'helicopter_package_id', 'aircraft_type_id', 'aircraft_id', 'operator_id',
     'trip_type', 'departure_at', 'return_at', 'passengers', 'passenger_weight_kg', 'baggage_kg',
     'flight_hours', 'hourly_rate', 'base_amount', 'margin_amount', 'tax_amount', 'total_amount', 'currency',
-    'status', 'payment_status', 'payment_reference', 'paid_at', 'approved_revision_id', 'permission_required',
+    'status', 'payment_status', 'payment_reference', 'payment_method', 'paid_at', 'marked_paid_by_user_id', 'payment_notes',
+    'vendor_payment_status', 'vendor_paid_amount', 'vendor_payment_method', 'vendor_payment_reference', 'vendor_paid_at', 'vendor_paid_by_user_id', 'vendor_payment_notes',
+    'approved_revision_id', 'permission_required',
     'booking_number', 'invoice_number', 'instructions', 'company_snapshot', 'confirmed_at',
     'reminder_24h_sent_at', 'reminder_2h_sent_at',
     'customer_notes', 'vendor_notes', 'submitted_at', 'pickup', 'dropoff',
@@ -62,6 +64,7 @@ class JsrBooking extends Model
             'return_at' => 'datetime',
             'submitted_at' => 'datetime',
             'paid_at' => 'datetime',
+            'vendor_paid_at' => 'datetime',
             'confirmed_at' => 'datetime',
             'reminder_24h_sent_at' => 'datetime',
             'reminder_2h_sent_at' => 'datetime',
@@ -76,6 +79,7 @@ class JsrBooking extends Model
             'margin_amount' => 'decimal:2',
             'tax_amount' => 'decimal:2',
             'total_amount' => 'decimal:2',
+            'vendor_paid_amount' => 'decimal:2',
         ];
     }
 
@@ -181,6 +185,21 @@ class JsrBooking extends Model
     public function isPaid(): bool
     {
         return $this->paid_at !== null || $this->payment_status === 'paid';
+    }
+
+    public function isVendorPaid(): bool
+    {
+        return $this->vendor_paid_at !== null || $this->vendor_payment_status === 'paid';
+    }
+
+    public function markedPaidBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'marked_paid_by_user_id');
+    }
+
+    public function vendorPaidBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'vendor_paid_by_user_id');
     }
 
     public function stops(): HasMany

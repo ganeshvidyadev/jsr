@@ -88,6 +88,27 @@
                     @if($quotation->booking_number)
                         <div style="margin-top: 6px; font-size: 13.5px; font-weight: 600; color: var(--brand-primary);">
                             Booking: {{ $quotation->booking_number }}
+                            @if($quotation->invoice_number)
+                                · Invoice: {{ $quotation->invoice_number }}
+                            @endif
+                        </div>
+                    @endif
+
+                    @if($quotation->isPaid())
+                        <div style="margin-top: 6px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center;">
+                            @if($quotation->payment_method)
+                                <span class="badge badge-info" style="font-size: 11px;">Method: {{ ucwords(str_replace('_', ' ', $quotation->payment_method)) }}</span>
+                            @endif
+                            @if($quotation->isVendorPaid())
+                                <span class="badge badge-success" style="font-size: 11px;">✓ Vendor Paid ({{ $quotation->currency }} {{ number_format((float) $quotation->vendor_paid_amount, 2) }})</span>
+                            @else
+                                <span class="badge badge-warning" style="font-size: 11px;">Vendor Payment Pending</span>
+                            @endif
+                            @if(auth()->user()->isSuperAdmin() || auth()->user()->isAdmin() || auth()->user()->can('invoices.manage'))
+                                <a href="{{ route('admin.flights.invoice', $quotation) }}" class="button button-secondary button-sm" style="margin-left: 4px;">
+                                    📄 Download Invoice (PDF)
+                                </a>
+                            @endif
                         </div>
                     @endif
                 </div>
@@ -246,6 +267,139 @@
                 });
             })();
         </script>
+    @endif
+
+    @if((auth()->user()->isSuperAdmin() || auth()->user()->isAdmin()) && $quotation->approved_revision_id && !$quotation->isPaid() && in_array($quotation->status->value, ['CUSTOMER_APPROVAL_PENDING', 'CUSTOMER_ACCEPTED', 'PAYMENT_PENDING', 'PAYMENT_FAILED']))
+        <section class="card" style="border-left: 4px solid #16a34a;">
+            <h2>Mark Customer Payment Done</h2>
+            <p class="muted">
+                Vendor quotation has been approved for <strong>{{ $quotation->currency }} {{ number_format((float) ($quotation->approvedRevision?->total ?? $quotation->total_amount), 2) }}</strong>.
+                Admin or Super Admin can mark the customer payment as done once payment is received.
+            </p>
+
+            <form method="POST" action="{{ route('admin.flights.mark-payment-done', $quotation) }}" style="margin-top: 16px;">
+                @csrf
+                <div class="form-grid">
+                    <div>
+                        <label for="mark_payment_method">Payment Method *</label>
+                        <select id="mark_payment_method" name="payment_method" required>
+                            @foreach([
+                                'bank_transfer' => 'Bank Transfer (NEFT / RTGS / IMPS)',
+                                'upi' => 'UPI',
+                                'cheque' => 'Cheque / DD',
+                                'cash' => 'Cash',
+                                'card' => 'Card / Manual Gateway',
+                                'other' => 'Other',
+                            ] as $methodKey => $methodLabel)
+                                <option value="{{ $methodKey }}" @selected(old('payment_method', 'bank_transfer') === $methodKey)>{{ $methodLabel }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+
+                    <div>
+                        <label for="mark_payment_reference">Payment Reference / UTR (Optional)</label>
+                        <input id="mark_payment_reference" name="payment_reference" type="text" maxlength="120" value="{{ old('payment_reference') }}" placeholder="e.g. UTR / Bank Ref / Cheque No.">
+                    </div>
+
+                    <div class="full-width">
+                        <label for="mark_payment_notes">Payment Remarks (Optional)</label>
+                        <textarea id="mark_payment_notes" name="payment_notes" rows="2" placeholder="e.g. Verified receipt in JSR Aviation Private Limited bank account.">{{ old('payment_notes') }}</textarea>
+                    </div>
+                </div>
+
+                <div style="margin-top: 14px; display: flex; justify-content: flex-end;">
+                    <button class="button" type="submit" style="background: #15803d;">
+                        ✓ Mark Payment Done
+                    </button>
+                </div>
+            </form>
+        </section>
+    @endif
+
+    @if((auth()->user()->isSuperAdmin() || auth()->user()->isAdmin()) && $quotation->isPaid() && $quotation->approved_revision_id)
+        @php
+            $vendorRev = $quotation->approvedRevision;
+            $vendorOperator = $vendorRev?->assignment?->operator ?? $quotation->operator;
+            $vendorBrokerage = (float) ($vendorRev?->charges()->firstWhere('code', 'brokerage')?->amount ?? 0);
+            $defaultVendorAmount = max(0, (float) ($vendorRev?->total ?? $quotation->total_amount) - $vendorBrokerage);
+        @endphp
+        @if(! $quotation->isVendorPaid())
+            <section class="card" style="border-left: 4px solid #2563eb;">
+                <h2>Payment to Vendor (Operator Payout)</h2>
+                <p class="muted">
+                    Customer payment is verified (<strong>{{ $quotation->currency }} {{ number_format((float) ($quotation->payment?->amount ?? $quotation->total_amount), 2) }}</strong>).
+                    Record payment to <strong>{{ $vendorOperator?->company_name ?? 'Helicopter Vendor' }}</strong>
+                    @if($vendorOperator?->email) ({{ $vendorOperator->email }}) @endif
+                    to send the booking confirmation email to the vendor and send the PDF Tax Invoice (JSR AVIATION PRIVATE LIMITED) to the customer.
+                </p>
+
+                <form method="POST" action="{{ route('admin.flights.vendor-payment', $quotation) }}" style="margin-top: 16px;">
+                    @csrf
+                    <div class="form-grid">
+                        <div>
+                            <label for="vendor_paid_amount">Vendor Payment Amount ({{ $quotation->currency }}) *</label>
+                            <input id="vendor_paid_amount" name="vendor_paid_amount" type="number" step="0.01" min="0.01" required value="{{ old('vendor_paid_amount', number_format($defaultVendorAmount, 2, '.', '')) }}">
+                        </div>
+
+                        <div>
+                            <label for="vendor_payment_method">Vendor Payment Method *</label>
+                            <select id="vendor_payment_method" name="vendor_payment_method" required>
+                                @foreach([
+                                    'bank_transfer' => 'Bank Transfer (NEFT / RTGS / IMPS)',
+                                    'upi' => 'UPI',
+                                    'cheque' => 'Cheque / DD',
+                                    'cash' => 'Cash',
+                                    'other' => 'Other',
+                                ] as $methodKey => $methodLabel)
+                                    <option value="{{ $methodKey }}" @selected(old('vendor_payment_method', 'bank_transfer') === $methodKey)>{{ $methodLabel }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+
+                        <div>
+                            <label for="vendor_payment_reference">Vendor Payout Reference / UTR (Optional)</label>
+                            <input id="vendor_payment_reference" name="vendor_payment_reference" type="text" maxlength="120" value="{{ old('vendor_payment_reference') }}" placeholder="e.g. UTR / Bank Transfer Ref">
+                        </div>
+
+                        <div class="full-width">
+                            <label for="vendor_payment_notes">Vendor Payment Notes (Optional)</label>
+                            <textarea id="vendor_payment_notes" name="vendor_payment_notes" rows="2" placeholder="Optional remarks for operator payout settlement...">{{ old('vendor_payment_notes') }}</textarea>
+                        </div>
+                    </div>
+
+                    <div style="margin-top: 14px; display: flex; justify-content: flex-end;">
+                        <button class="button" type="submit">
+                            Pay to Vendor &amp; Send Confirmation + Customer Invoice (PDF)
+                        </button>
+                    </div>
+                </form>
+            </section>
+        @else
+            <section class="card" style="border-left: 4px solid #16a34a; background: #f0fdf4;">
+                <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 12px;">
+                    <div>
+                        <h2 style="margin: 0 0 6px; color: #166534;">✓ Vendor Payment Completed</h2>
+                        <div style="font-size: 13.5px; color: #1e293b;">
+                            Paid <strong>{{ $quotation->currency }} {{ number_format((float) $quotation->vendor_paid_amount, 2) }}</strong>
+                            to <strong>{{ $vendorOperator?->company_name ?? 'Vendor' }}</strong>
+                            via <strong>{{ ucwords(str_replace('_', ' ', (string) $quotation->vendor_payment_method)) }}</strong>
+                            · Ref: <strong>{{ $quotation->vendor_payment_reference }}</strong>
+                            @if($quotation->vendor_paid_at)
+                                · {{ $quotation->vendor_paid_at->format('d M Y, H:i') }}
+                            @endif
+                        </div>
+                        <div class="muted" style="font-size: 12px; margin-top: 4px;">
+                            Booking confirmation mail sent to vendor ({{ $vendorOperator?->email }}) &amp; PDF Tax Invoice (JSR AVIATION PRIVATE LIMITED) sent to customer ({{ $quotation->email }}).
+                        </div>
+                    </div>
+                    <div>
+                        <a href="{{ route('admin.flights.invoice', $quotation) }}" class="button button-secondary button-sm">
+                            📄 Download Tax Invoice (PDF)
+                        </a>
+                    </div>
+                </div>
+            </section>
+        @endif
     @endif
 
     <!-- Preserved Quotation Revisions -->
@@ -409,7 +563,12 @@
                 <tr>
                     <td>
                         <div style="font-weight: 600;">{{ $delivery->recipient }}</div>
-                        <div class="muted" style="font-size: 12px;">{{ $delivery->subject }}</div>
+                        <div class="muted" style="font-size: 12px;">
+                            {{ $delivery->subject }}
+                            @if(!empty($delivery->attach_invoice))
+                                <span class="badge badge-success" style="font-size: 10px; margin-left: 4px;">📎 Tax Invoice PDF</span>
+                            @endif
+                        </div>
                     </td>
                     <td>
                         <span class="badge badge-info" style="font-size: 11px;">{{ $delivery->audience }}</span>

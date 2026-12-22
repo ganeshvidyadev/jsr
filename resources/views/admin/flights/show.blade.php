@@ -50,8 +50,8 @@
                     @include('partials.booking-stops', ['booking' => $quotation])
                 </div>
                 <div style="font-size: 13px; color: var(--text-muted); margin-top: 2px;">
-                    Departure: <strong>{{ $quotation->departure_at->format('d M Y, H:i') }}</strong>
-                    @if($quotation->return_at) · Return: <strong>{{ $quotation->return_at->format('d M Y, H:i') }}</strong> @endif
+                    Departure: <strong>{{ $quotation->departure_at->format('d M Y, H:i') }} IST</strong>
+                    @if($quotation->return_at) · Return: <strong>{{ $quotation->return_at->format('d M Y, H:i') }} IST</strong> @endif
                     ({{ $quotation->trip_type === 'round-trip' ? 'Round Trip' : (count($quotation->stopList()) > 2 ? 'Multi-stop' : 'One-way') }})
                 </div>
             </div>
@@ -127,7 +127,7 @@
                         <div class="muted" style="font-size: 12px;">
                             Status: <span style="font-weight: 600; text-transform: capitalize;">{{ $assignment->status }}</span>
                             @if($assignment->rejection_reason) · Reason: {{ $assignment->rejection_reason }} @endif
-                            · Assignment expires: {{ $assignment->expires_at->format('d M Y, H:i') }}
+                            · Assignment expires: {{ $assignment->expires_at->format('d M Y, H:i') }} IST
                         </div>
                     </div>
                     <div>
@@ -216,7 +216,7 @@
                     </div>
 
                     <div>
-                        <label for="behalf_valid_until">Quotation Valid Until *</label>
+                        <label for="behalf_valid_until">Quotation Valid Until (IST) *</label>
                         <input id="behalf_valid_until" name="valid_until" type="datetime-local" required value="{{ $defaultValidUntil }}">
                     </div>
 
@@ -385,7 +385,7 @@
                             via <strong>{{ ucwords(str_replace('_', ' ', (string) $quotation->vendor_payment_method)) }}</strong>
                             · Ref: <strong>{{ $quotation->vendor_payment_reference }}</strong>
                             @if($quotation->vendor_paid_at)
-                                · {{ $quotation->vendor_paid_at->format('d M Y, H:i') }}
+                                · {{ $quotation->vendor_paid_at->format('d M Y, H:i') }} IST
                             @endif
                         </div>
                         <div class="muted" style="font-size: 12px; margin-top: 4px;">
@@ -575,7 +575,7 @@
                     </td>
                     <td>
                         @if($delivery->sent_at)
-                            <span class="badge badge-success">Sent {{ $delivery->sent_at }}</span>
+                            <span class="badge badge-success">Sent {{ \Illuminate\Support\Carbon::parse($delivery->sent_at)->format('d M Y, H:i') }} IST</span>
                         @else
                             <span class="badge badge-warning">Queued</span>
                         @endif
@@ -624,7 +624,7 @@
                 @forelse($events as $event)
                 <tr>
                     <td style="white-space: nowrap; font-size: 12.5px; color: var(--text-muted);">
-                        {{ $event->created_at }}
+                        {{ \Illuminate\Support\Carbon::parse($event->created_at)->format('d M Y, H:i') }} IST
                     </td>
                     <td>
                         <span class="badge badge-neutral" style="font-size: 11px;">{{ $event->role }}</span>

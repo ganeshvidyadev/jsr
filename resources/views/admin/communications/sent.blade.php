@@ -66,7 +66,7 @@
                                     @if($message->error)<div class="muted small" title="{{ $message->error }}">{{ \Illuminate\Support\Str::limit($message->error, 50) }}</div>@endif
                                 </td>
                                 <td>{{ $message->sender?->name ?? '—' }}</td>
-                                <td style="white-space: nowrap;">{{ ($message->sent_at ?? $message->created_at)->format('d M Y, H:i') }}</td>
+                                <td style="white-space: nowrap;">{{ ($message->sent_at ?? $message->created_at)->format('d M Y, H:i') }} IST</td>
                             </tr>
                         @endforeach
                     </tbody>

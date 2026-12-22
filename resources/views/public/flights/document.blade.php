@@ -73,7 +73,7 @@
             <strong class="muted" style="text-transform: uppercase; font-size: 9px;">Charter Flight Details:</strong><br>
             <strong>{{ $revision?->snapshot['service'] ?? $quotation->service?->name ?? 'Helicopter Charter' }}</strong><br>
             Route: {{ $quotation->routeLabel() }}<br>
-            Departure: {{ $quotation->departure_at->format('d M Y H:i') }} {{ config('app.timezone') }}<br>
+            Departure: {{ $quotation->departure_at->format('d M Y H:i') }} IST<br>
             @if($revision)
                 Aircraft: {{ $revision->snapshot['helicopter'] ?? 'Helicopter' }} ({{ $revision->snapshot['registration'] ?? '' }})<br>
             @endif
@@ -111,7 +111,7 @@
         Payment Reference: {{ $paymentRef ?? 'CONFIRMED' }}
         @if($quotation->payment_method) · Method: {{ ucwords(str_replace('_', ' ', $quotation->payment_method)) }}@endif
         @if($quotation->payment?->gateway_payment_id) · Gateway Ref: {{ $quotation->payment->gateway_payment_id }}@endif<br>
-        Payment Date: {{ ($quotation->payment?->paid_at ?? $quotation->paid_at)?->format('d M Y H:i') }} {{ config('app.timezone') }}<br>
+        Payment Date: {{ ($quotation->payment?->paid_at ?? $quotation->paid_at)?->format('d M Y H:i') }} IST<br>
         Booking Status: {{ $quotation->status->label() }}
     </div>
 
@@ -126,15 +126,15 @@
     <h1>{{ $kind === 'receipt' ? 'Payment receipt' : 'Final booking package' }}</h1>
     <p><strong>{{ $companyName }}</strong><br>{{ $companyAddress }}<br>{{ $companyEmail }} · {{ $companyPhone }}@if(!empty($company['gst_number']))<br>GST: {{ $company['gst_number'] }}@endif</p>
     <p>Invoice: {{ $quotation->invoice_number }} · Booking: {{ $quotation->booking_number }}<br>Invoice date: {{ ($quotation->paid_at ?? $quotation->updated_at)->format('d M Y') }}<br>Customer: {{ $quotation->customer_name }}<br>{{ $quotation->email }} · {{ $quotation->mobile }}</p>
-    <p>Service: {{ $revision->snapshot['service'] ?? $quotation->service?->name }}<br>Route: {{ $quotation->routeLabel() }}<br>Departure: {{ $quotation->departure_at->format('d M Y H:i') }} {{ config('app.timezone') }}</p>
+    <p>Service: {{ $revision->snapshot['service'] ?? $quotation->service?->name }}<br>Route: {{ $quotation->routeLabel() }}<br>Departure: {{ $quotation->departure_at->format('d M Y H:i') }} IST</p>
     <table><thead><tr><th>Description</th><th class="money">{{ $quotation->currency }}</th></tr></thead><tbody>@foreach($revision->charges() as $charge)<tr><td>{{ $charge->label }}</td><td class="money">{{ number_format((float) $charge->amount, 2) }}</td></tr>@endforeach</tbody></table>
-    <p><strong>Total paid: {{ $quotation->currency }} {{ number_format((float) ($quotation->payment?->amount ?? $quotation->total_amount), 2) }}</strong><br>Payment reference: {{ $paymentRef }}<br>@if($quotation->payment?->gateway_payment_id)Gateway reference: {{ $quotation->payment->gateway_payment_id }}<br>@endif Payment verified: {{ ($quotation->payment?->paid_at ?? $quotation->paid_at)?->format('d M Y H:i') }}</p>
+    <p><strong>Total paid: {{ $quotation->currency }} {{ number_format((float) ($quotation->payment?->amount ?? $quotation->total_amount), 2) }}</strong><br>Payment reference: {{ $paymentRef }}<br>@if($quotation->payment?->gateway_payment_id)Gateway reference: {{ $quotation->payment->gateway_payment_id }}<br>@endif Payment verified: {{ ($quotation->payment?->paid_at ?? $quotation->paid_at)?->format('d M Y H:i') }} IST</p>
     @if($quotation->payment && (float) $quotation->payment->refunded_amount > 0)<p>Refunded: {{ $quotation->currency }} {{ $quotation->payment->refunded_amount }} · {{ $quotation->payment->gateway_refund_id }}</p>@endif
     <p class="notice">Booking status: {{ $quotation->status->label() }}. @if(!$quotation->confirmed_at)Payment alone does not confirm a booking. Final operational confirmation is required.@endif</p>
     @if($kind === 'package')
         @php($instructions = $quotation->instructions)
         <div class="page"></div><h1>Booking details and instructions</h1>
-        <p>Booking {{ $quotation->booking_number }} · Operator: {{ $revision->assignment->operator->company_name }}<br>Helicopter: {{ $revision->snapshot['helicopter'] }} · {{ $revision->snapshot['registration'] }}<br>Passenger count: {{ $quotation->passengers }}<br>Reporting time: {{ $instructions['reporting_at'] }} {{ config('app.timezone') }}<br>Departure: {{ $quotation->departure_at->format('d M Y H:i') }} {{ config('app.timezone') }}</p>
+        <p>Booking {{ $quotation->booking_number }} · Operator: {{ $revision->assignment->operator->company_name }}<br>Helicopter: {{ $revision->snapshot['helicopter'] }} · {{ $revision->snapshot['registration'] }}<br>Passenger count: {{ $quotation->passengers }}<br>Reporting time: {{ $instructions['reporting_at'] }} IST<br>Departure: {{ $quotation->departure_at->format('d M Y H:i') }} IST</p>
         <h2>Pick-up instructions</h2><p class="preserve">{{ $instructions['pickup_address'] }}</p><p><a href="https://www.google.com/maps/search/?api=1&amp;query={{ $instructions['pickup_latitude'] }},{{ $instructions['pickup_longitude'] }}">Open reporting location in Google Maps</a><br>Contact: {{ $instructions['pickup_contact'] }} · {{ $instructions['pickup_phone'] }}</p>
         <p>Identification: {{ $instructions['identification'] }}</p><p>Security: {{ $instructions['security'] }}</p><p>Baggage: {{ $instructions['baggage_rules'] }}</p>
         <h2>Drop-off instructions</h2><p class="preserve">{{ $instructions['dropoff_address'] }}</p><p><a href="https://www.google.com/maps/search/?api=1&amp;query={{ $instructions['dropoff_latitude'] }},{{ $instructions['dropoff_longitude'] }}">Open drop-off location in Google Maps</a><br>Contact: {{ $instructions['dropoff_contact'] }} · {{ $instructions['dropoff_phone'] }}</p><p>Ground transfer: {{ $instructions['ground_transfer'] }}</p><p>Exit and safety: {{ $instructions['exit_instructions'] }}</p>

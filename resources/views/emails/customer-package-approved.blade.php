@@ -44,7 +44,7 @@
                     </tr>
                     <tr>
                         <td>Date of Flying</td>
-                        <td>{{ $booking->departure_at->format('d M Y') }} at {{ $booking->departure_at->format('h:i A') }}</td>
+                        <td>{{ $booking->departure_at->format('d M Y') }} at {{ $booking->departure_at->format('h:i A') }} IST</td>
                     </tr>
                     <tr>
                         <td>Passengers</td>

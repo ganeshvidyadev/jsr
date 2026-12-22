@@ -218,7 +218,9 @@ class CommunicationTemplateService
             'route' => $booking->routeLabel() ?: ($booking->package?->name ?? 'Charter Flight'),
             'pickup_name' => (string) ($pickupStop ?: 'Origin Helipad'),
             'dropoff_name' => (string) ($dropoffStop ?: 'Destination / As per itinerary'),
-            'departure_at' => $booking->departure_at?->format('d M Y, H:i').' '.config('app.timezone'),
+            'departure_at' => $booking->departure_at
+                ? $booking->departure_at->format('d M Y, H:i').' IST'
+                : '',
             'passengers' => (string) $booking->passengers,
             'baggage_kg' => number_format((float) $booking->baggage_kg, 0).' kg',
             'aircraft_name' => $aircraftName,
@@ -228,11 +230,11 @@ class CommunicationTemplateService
             'total_amount' => number_format((float) $booking->total_amount, 2),
             'currency' => (string) ($booking->currency ?: 'INR'),
             'valid_until' => $booking->approvedRevision?->valid_until
-                ? $booking->approvedRevision->valid_until->format('d M Y, H:i').' '.config('app.timezone')
+                ? $booking->approvedRevision->valid_until->format('d M Y, H:i').' IST'
                 : 'Subject to live aircraft & slot availability',
             'payment_reference' => (string) ($booking->payment_reference ?: ($booking->payment?->gateway_payment_id ?? $booking->payment?->reference ?? 'Pending')),
             'paid_at' => $booking->paid_at
-                ? $booking->paid_at->format('d M Y, H:i').' '.config('app.timezone')
+                ? $booking->paid_at->format('d M Y, H:i').' IST'
                 : 'Pending',
             'payment_url' => $continueBookingUrl,
             'action_url' => $customerUrl,

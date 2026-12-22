@@ -609,7 +609,7 @@
                                     <input type="date" name="departure_date" id="departure_date" class="form-control" min="{{ date('Y-m-d') }}" value="{{ old('departure_date', date('Y-m-d', strtotime('+3 days'))) }}" required>
                                 </div>
                                 <div class="form-group">
-                                    <label class="form-label" for="departure_time">Departure Time</label>
+                                    <label class="form-label" for="departure_time">Departure Time (IST)</label>
                                     <input type="time" name="departure_time" id="departure_time" class="form-control" value="{{ old('departure_time', '10:00') }}">
                                 </div>
                             </div>

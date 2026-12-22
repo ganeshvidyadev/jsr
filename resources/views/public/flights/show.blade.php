@@ -26,7 +26,7 @@
 @endif
 <p class="notice">{{ \App\Services\FlightEstimateService::DISCLAIMER }}</p>
 @if($revision->notes)<section class="card"><h2>Operator notes</h2><p class="preserve">{{ $revision->notes }}</p></section>@endif
-@if($revision->valid_until)<p><strong>Quotation valid until {{ $revision->valid_until->format('d M Y, H:i') }} ({{ config('app.timezone') }})</strong></p>@endif
+@if($revision->valid_until)<p><strong>Quotation valid until {{ $revision->valid_until->format('d M Y, H:i') }} (IST)</strong></p>@endif
 @if($quotation->status->value === 'ESTIMATE_GENERATED')
 <div class="actions"><a class="button secondary" href="{{ URL::temporarySignedRoute('flights.modify', now()->addHour(), ['quotation' => $quotation]) }}">Modify Request</a>
 <form method="POST" action="{{ URL::temporarySignedRoute('flights.submit', now()->addHour(), ['quotation' => $quotation]) }}">@csrf<button>Continue for Booking →</button></form></div>

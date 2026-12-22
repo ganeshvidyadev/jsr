@@ -11,6 +11,7 @@ use App\Services\Mailbox\MailboxNotConfiguredException;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
+use Illuminate\Support\Carbon;
 use Throwable;
 
 #[Signature('communications:sync-inbox {--limit=100}')]
@@ -45,7 +46,9 @@ class SyncCommunicationInbox extends Command
                     'is_read' => false,
                     'status' => MessageStatus::Received,
                     'operator_id' => $mail['from_email'] ? Operator::query()->where('email', $mail['from_email'])->value('id') : null,
-                    'received_at' => $mail['received_at'] ?? now(),
+                    'received_at' => $mail['received_at']
+                        ? Carbon::instance($mail['received_at'])->setTimezone(config('app.timezone'))
+                        : now(),
                 ]);
                 $imported++;
             }

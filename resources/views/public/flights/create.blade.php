@@ -80,8 +80,8 @@
         </div>
         <div><label for="passengers">Number of passengers</label><input id="passengers" name="passengers" type="number" min="1" max="30" required value="{{ old('passengers', $quotation?->passengers ?? request('passengers', 1)) }}"></div>
         <div><label for="departure_date">Travel date</label><input id="departure_date" name="departure_date" type="date" min="{{ now()->toDateString() }}" required value="{{ old('departure_date', $quotation?->departure_at?->toDateString() ?? request('departure_date')) }}"></div>
-        <div><label for="departure_time">Preferred departure time</label><input id="departure_time" name="departure_time" type="time" required value="{{ old('departure_time', $quotation?->departure_at?->format('H:i') ?? '09:00') }}"></div>
-        <div id="return-field" hidden><label for="return_at">Return departure date & time</label><input id="return_at" name="return_at" type="datetime-local" value="{{ old('return_at', $quotation?->return_at?->format('Y-m-d\TH:i')) }}"></div>
+        <div><label for="departure_time">Preferred departure time (IST)</label><input id="departure_time" name="departure_time" type="time" required value="{{ old('departure_time', $quotation?->departure_at?->format('H:i') ?? '09:00') }}"></div>
+        <div id="return-field" hidden><label for="return_at">Return departure date & time (IST)</label><input id="return_at" name="return_at" type="datetime-local" value="{{ old('return_at', $quotation?->return_at?->format('Y-m-d\TH:i')) }}"></div>
         <div><label for="passenger_weight_kg">Approximate combined passenger weight (kg)</label><input id="passenger_weight_kg" name="passenger_weight_kg" type="number" min="1" step="0.01" required value="{{ old('passenger_weight_kg', $quotation?->passenger_weight_kg) }}"><p class="small muted">Needed to check the helicopter’s weight limit.</p></div>
         <div><label for="baggage_kg">Approximate total baggage weight (kg)</label><input id="baggage_kg" name="baggage_kg" type="number" min="0" step="0.01" required value="{{ old('baggage_kg', $quotation?->baggage_kg ?? 0) }}"></div>
     </div>
@@ -517,7 +517,7 @@
         const type = selectedRadio?.closest('.type-card')?.querySelector('h3')?.textContent ?? '';
         const service = document.getElementById('aviation_service_id');
         const termsHtml = buildTermsHtml(typeObj);
-        document.getElementById('journey-summary').innerHTML = `<dl class="summary-list"><dt>Route</dt><dd>${names.join(' → ')}</dd><dt>When</dt><dd>${escapeHtml(document.getElementById('departure_date').value)} at ${escapeHtml(document.getElementById('departure_time').value)} · ${escapeHtml(document.getElementById('passengers').value)} passengers</dd><dt>Flight</dt><dd>${escapeHtml(service.options[service.selectedIndex]?.text ?? '')} · ${escapeHtml(type)}</dd></dl>`
+        document.getElementById('journey-summary').innerHTML = `<dl class="summary-list"><dt>Route</dt><dd>${names.join(' → ')}</dd><dt>When</dt><dd>${escapeHtml(document.getElementById('departure_date').value)} at ${escapeHtml(document.getElementById('departure_time').value)} IST · ${escapeHtml(document.getElementById('passengers').value)} passengers</dd><dt>Flight</dt><dd>${escapeHtml(service.options[service.selectedIndex]?.text ?? '')} · ${escapeHtml(type)}</dd></dl>`
             + (termsHtml ? `<div class="notice" style="margin-top:14px;background:#f8fafc;border-left-color:var(--brand-primary);">${termsHtml}</div>` : '')
             + (document.getElementById('permission-note').hidden ? '' : `<p class="permission-note">${escapeHtml(document.getElementById('permission-note').textContent)}</p>`);
     };

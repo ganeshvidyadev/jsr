@@ -9,7 +9,7 @@
                     <strong style="color: var(--text-primary);">From:</strong> {{ $message->from_name ? $message->from_name.' <'.$message->from_email.'>' : $message->from_email }}<br>
                     <strong style="color: var(--text-primary);">To:</strong> {{ $message->recipientList() }}
                     @if($message->cc)<br><strong style="color: var(--text-primary);">Cc:</strong> {{ implode(', ', $message->cc) }}@endif
-                    <br><strong style="color: var(--text-primary);">Date:</strong> {{ ($message->received_at ?? $message->sent_at ?? $message->created_at)->format('d M Y, H:i') }}
+                    <br><strong style="color: var(--text-primary);">Date:</strong> {{ ($message->received_at ?? $message->sent_at ?? $message->created_at)->format('d M Y, H:i') }} IST
                     @if($message->operator)<br><strong style="color: var(--text-primary);">Operator:</strong> <a href="{{ route('admin.operators.show', $message->operator) }}">{{ $message->operator->company_name }}</a>@endif
                     @if($message->sender)<br><strong style="color: var(--text-primary);">Sent by:</strong> {{ $message->sender->name }}@endif
                 </div>

@@ -25,7 +25,7 @@
             {{ $assignment->quotation->routeLabel() }}
         </p>
         <p class="muted small" style="margin: 4px 0 0;">
-            Departure: {{ $assignment->quotation->departure_at->format('d M Y, H:i') }} · {{ $assignment->quotation->passengers }} passengers · Review link valid until: {{ $assignment->expires_at->format('d M Y, H:i') }}
+            Departure: {{ $assignment->quotation->departure_at->format('d M Y, H:i') }} IST · {{ $assignment->quotation->passengers }} passengers · Review link valid until: {{ $assignment->expires_at->format('d M Y, H:i') }} IST
         </p>
     </div>
     <div>

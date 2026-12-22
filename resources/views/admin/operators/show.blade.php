@@ -443,7 +443,7 @@
                 </div>
                 @if($operator->verified_at)
                     <div class="muted" style="font-size: 12px; margin-top: 8px;">
-                        Verified on {{ $operator->verified_at->format('d M Y, H:i') }}
+                        Verified on {{ $operator->verified_at->format('d M Y, H:i') }} IST
                     </div>
                 @endif
             </section>
@@ -460,7 +460,7 @@
                             {{ str($history->to_status)->replace('-', ' ')->title() }}
                         </div>
                         <div class="muted" style="font-size: 11.5px;">
-                            {{ $history->created_at->format('d M Y H:i') }} · {{ $history->changedBy?->name ?? 'System' }}
+                            {{ $history->created_at->format('d M Y H:i') }} IST · {{ $history->changedBy?->name ?? 'System' }}
                         </div>
                         @if($history->notes)
                             <div style="font-size: 12px; color: var(--text-secondary); margin-top: 2px;">

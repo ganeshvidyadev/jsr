@@ -161,7 +161,7 @@
             </tr>
             <tr>
                 <td>Date of Flying</td>
-                <td>{{ $booking->departure_at->format('d M Y') }} at {{ $booking->departure_at->format('h:i A') }}</td>
+                <td>{{ $booking->departure_at->format('d M Y') }} at {{ $booking->departure_at->format('h:i A') }} IST</td>
             </tr>
             <tr>
                 <td>Flight Duration</td>
@@ -185,7 +185,7 @@
             <div style="font-size: 32px; font-weight: 800; color: #15803d; margin: 4px 0;">₹{{ number_format((float) $booking->total_amount, 2) }}</div>
             <div style="font-size: 12px; color: #166534;">
                 @if($booking->isPaid())
-                    Paid via {{ $booking->payment_reference ?? 'Online Gateway' }} on {{ $booking->paid_at?->format('d M Y, h:i A') }}
+                    Paid via {{ $booking->payment_reference ?? 'Online Gateway' }} on {{ $booking->paid_at?->format('d M Y, h:i A') }} IST
                 @else
                     Pending Payment Confirmation
                 @endif

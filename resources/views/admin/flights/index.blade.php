@@ -99,7 +99,7 @@
                         <td>
                             <div style="font-weight: 600; max-width: 280px;">{{ $booking->routeLabel() }}</div>
                             <div class="muted" style="font-size: 12px; margin-top: 3px;">
-                                📅 {{ $booking->departure_at->format('d M Y, H:i') }}
+                                📅 {{ $booking->departure_at->format('d M Y, H:i') }} IST
                                 · {{ $booking->trip_type === 'round-trip' ? 'Round trip' : (count($booking->stopList()) > 2 ? 'Multi-stop' : 'One way') }}
                             </div>
                         </td>

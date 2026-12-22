@@ -120,7 +120,7 @@
                         <tr>
                             <td>
                                 <a href="{{ $booking->isPackage() ? route('admin.package-bookings.show', $booking) : route('admin.flights.show', $booking) }}" style="font-weight: 600;">{{ $booking->reference }}</a>
-                                <div class="muted" style="font-size: 11px;">{{ $booking->created_at->format('d M, H:i') }}</div>
+                                <div class="muted" style="font-size: 11px;">{{ $booking->created_at->format('d M, H:i') }} IST</div>
                             </td>
                             <td><span class="badge {{ $booking->isPackage() ? 'badge-primary' : 'badge-info' }}">{{ $booking->isPackage() ? 'Package' : 'Quotation' }}</span></td>
                             <td>

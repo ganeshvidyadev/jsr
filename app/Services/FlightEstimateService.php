@@ -20,7 +20,7 @@ class FlightEstimateService
 
     public const PERMISSION_EXCLUDED_NOTE = 'Note: Location permission expenses excluded from price.';
 
-    public const CHARGES = ['flying' => 'Base flying charge', 'positioning' => 'Positioning / ferry charge', 'landing' => 'Landing charges', 'airport_handling' => 'Airport handling', 'ground_handling' => 'Ground handling', 'crew' => 'Crew expenses', 'waiting' => 'Waiting / overnight expenses', 'permission' => 'Permission expenses', 'brokerage' => 'Brokerage / service fee', 'other' => 'Other operator charges', 'tax' => 'Taxes'];
+    public const CHARGES = ['flying' => 'Base flying charge', 'positioning' => 'Positioning / ferry charge', 'landing' => 'Landing charges', 'airport_handling' => 'Airport handling', 'ground_handling' => 'Ground handling', 'crew' => 'Crew expenses', 'waiting' => 'Waiting / overnight expenses', 'permission' => 'Permission expenses', 'brokerage' => 'Service Fee', 'other' => 'Other operator charges', 'tax' => 'Taxes'];
 
     public function setting(string $key, ?string $default = null): ?string
     {

@@ -207,7 +207,7 @@
                             {{ $quotation->routeLabel() }}
                         </div>
                         <div style="font-size: 13px; color: var(--text-muted);">
-                            Travel: <strong>{{ $quotation->departure_at ? $quotation->departure_at->format('d M Y, H:i') : 'Date not set' }}</strong> · 
+                            Travel: <strong>{{ $quotation->departure_at ? $quotation->departure_at->format('d M Y, H:i').' IST' : 'Date not set' }}</strong> · 
                             {{ $quotation->passengers }} passengers · {{ $quotation->service->name ?? 'Charter' }}
                         </div>
                     </div>

@@ -20,7 +20,7 @@
                     <p style="margin:0 0 8px;">{{ $delivery->message }}</p>
                     <p style="margin:0 0 4px;"><strong>Reference: {{ $quotation->reference }}</strong></p>
                     <p style="margin:0 0 4px;">{{ $quotation->service->name }} · {{ $quotation->routeLabel() }}</p>
-                    <p style="margin:0 0 4px;">Departure: {{ $quotation->departure_at->format('d M Y H:i') }} {{ config('app.timezone') }} · {{ $quotation->passengers }} passengers · {{ $quotation->baggage_kg }} kg baggage</p>
+                    <p style="margin:0 0 4px;">Departure: {{ $quotation->departure_at->format('d M Y H:i') }} IST · {{ $quotation->passengers }} passengers · {{ $quotation->baggage_kg }} kg baggage</p>
                     @if($revision)
                         <p style="margin:0;">{{ $revision->snapshot['helicopter'] }} · {{ $revision->air_distance_km }} km total air distance · {{ $revision->flight_hours }} flying hours</p>
                     @endif
@@ -58,7 +58,7 @@
                 @endif
 
                 @if($revision?->valid_until)
-                    <p style="font-size:13px;color:#475569;">Valid until {{ $revision->valid_until->format('d M Y H:i') }} {{ config('app.timezone') }}. The secure review page shows all changes from the original estimate.</p>
+                    <p style="font-size:13px;color:#475569;">Valid until {{ $revision->valid_until->format('d M Y H:i') }} IST. The secure review page shows all changes from the original estimate.</p>
                 @endif
                 @if($revision?->permission_required)
                     <p style="font-size:13px;color:#475569;">Site inspection and operator / authority landing approvals are required. This quotation does not confirm landing suitability.</p>

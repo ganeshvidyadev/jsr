@@ -22,7 +22,7 @@
             {{ $quotation->routeLabel() }}
         </p>
         <p class="muted small" style="margin: 4px 0 0;">
-            Travel date: {{ $quotation->departure_at->format('d M Y, H:i') }} · {{ $quotation->passengers }} passengers
+            Travel date: {{ $quotation->departure_at->format('d M Y, H:i') }} IST · {{ $quotation->passengers }} passengers
         </p>
     </div>
     <div>

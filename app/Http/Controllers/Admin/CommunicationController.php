@@ -86,7 +86,7 @@ class CommunicationController extends Controller
         if ($selectedTemplate) {
             $prefillBodyHtml = $selectedTemplate->body_html;
         } elseif ($original) {
-            $quote = "\n\n----- On ".$original->received_at?->format('d M Y, H:i').', '.($original->from_name ?: $original->from_email)." wrote -----\n> ".str_replace("\n", "\n> ", trim($original->excerpt(2000)));
+            $quote = "\n\n----- On ".($original->received_at ? $original->received_at->format('d M Y, H:i').' IST' : '').', '.($original->from_name ?: $original->from_email)." wrote -----\n> ".str_replace("\n", "\n> ", trim($original->excerpt(2000)));
             $prefillBodyHtml = nl2br(e($quote), false);
         }
 
@@ -104,7 +104,7 @@ class CommunicationController extends Controller
                 'subject' => $selectedTemplate
                     ? $selectedTemplate->subject
                     : ($original ? (Str::startsWith((string) $original->subject, 'Re:') ? $original->subject : 'Re: '.$original->subject) : ''),
-                'body' => $original ? "\n\n----- On ".$original->received_at?->format('d M Y, H:i').', '.($original->from_name ?: $original->from_email)." wrote -----\n> ".str_replace("\n", "\n> ", trim($original->excerpt(2000))) : '',
+                'body' => $original ? "\n\n----- On ".($original->received_at ? $original->received_at->format('d M Y, H:i').' IST' : '').', '.($original->from_name ?: $original->from_email)." wrote -----\n> ".str_replace("\n", "\n> ", trim($original->excerpt(2000))) : '',
                 'body_html' => $prefillBodyHtml,
             ],
         ]);

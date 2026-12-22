@@ -47,7 +47,7 @@
                                     <a href="{{ route('admin.communications.show', $message) }}" class="mail-link">{{ $message->subject }}</a>
                                     <div class="muted small">{{ $message->excerpt(90) }}</div>
                                 </td>
-                                <td style="white-space: nowrap;">{{ $message->received_at?->format('d M Y, H:i') }}</td>
+                                <td style="white-space: nowrap;">{{ $message->received_at ? $message->received_at->format('d M Y, H:i').' IST' : '—' }}</td>
                                 <td>
                                     <form method="POST" action="{{ route('admin.communications.toggle-read', $message) }}">
                                         @csrf

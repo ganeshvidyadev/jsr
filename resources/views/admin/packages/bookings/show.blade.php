@@ -3,7 +3,7 @@
         <div class="topbar-title">
             <div class="muted"><a href="{{ route('admin.flights.index', ['type' => 'package']) }}" style="color: var(--text-muted);">← Bookings</a> / {{ $booking->booking_number }}</div>
             <h1>Package Booking {{ $booking->booking_number }}</h1>
-            <div class="muted" style="font-size: 13px;">Requested on {{ $booking->created_at?->format('d M Y, h:i A') }} · {{ $booking->package->name ?? 'Helicopter Package' }}</div>
+            <div class="muted" style="font-size: 13px;">Requested on {{ $booking->created_at ? $booking->created_at->format('d M Y, h:i A').' IST' : '—' }} · {{ $booking->package->name ?? 'Helicopter Package' }}</div>
         </div>
         <div class="topbar-actions">
             @if($booking->isPaid())
@@ -47,7 +47,7 @@
                     <div>
                         <div class="muted" style="font-size: 12px; text-transform: uppercase; font-weight: 600;">Departure Date & Time</div>
                         <div style="font-size: 14px; font-weight: 600; margin-top: 2px;">
-                            {{ $booking->departure_at->format('d M Y') }} at {{ $booking->departure_at->format('h:i A') }}
+                            {{ $booking->departure_at->format('d M Y') }} at {{ $booking->departure_at->format('h:i A') }} IST
                         </div>
                     </div>
                     <div>

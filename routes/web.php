@@ -22,6 +22,7 @@ use App\Http\Controllers\Public\AvailableAircraftTypeController;
 use App\Http\Controllers\Public\FlightQuotationController;
 use App\Http\Controllers\Public\LocationSearchController;
 use App\Http\Controllers\Public\PackageController;
+use App\Http\Controllers\Public\ServiceLandingController;
 use App\Http\Controllers\Public\SitemapController;
 use App\Models\Aircraft;
 use App\Models\AviationService;
@@ -114,6 +115,12 @@ $websiteHome = function () {
 
 Route::get('/', $websiteHome);
 Route::get('/website', $websiteHome)->name('website');
+Route::view('/about-us', 'public.about')->name('about');
+foreach (ServiceLandingController::routeMap() as $serviceSlug => $serviceRouteName) {
+    Route::get('/'.$serviceSlug, [ServiceLandingController::class, 'show'])
+        ->defaults('slug', $serviceSlug)
+        ->name($serviceRouteName);
+}
 Route::view('/terms-and-conditions', 'public.legal.terms')->name('terms');
 Route::view('/privacy-policy', 'public.legal.privacy')->name('privacy');
 Route::get('/sitemap.xml', [SitemapController::class, 'xml'])->name('sitemap');

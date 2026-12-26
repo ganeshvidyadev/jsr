@@ -6,6 +6,7 @@ use App\Enums\FlightStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\EstimateFlightRequest;
 use App\Models\AviationService;
+use App\Models\HelicopterPackage;
 use App\Models\JsrBooking;
 use App\Models\Location;
 use App\Services\FlightEstimateService;
@@ -29,13 +30,41 @@ class FlightQuotationController extends Controller
 
     private function form(Request $request, FlightEstimateService $estimates, ?JsrBooking $quotation = null): View
     {
-        $stops = old('stops', $quotation?->stopList() ?? $this->prefilledStops($request));
+        $services = AviationService::query()->where('is_active', true)->orderBy('name')->get();
+        $selectedPackage = null;
+        if (! $quotation && $request->filled('package')) {
+            $selectedPackage = HelicopterPackage::query()
+                ->where('is_active', true)
+                ->where('slug', (string) $request->query('package'))
+                ->first();
+        }
+
+        $stops = old('stops', $quotation?->stopList() ?? $this->prefilledStops($request, $selectedPackage));
+
+        $preferredServiceId = old('aviation_service_id', $quotation?->aviation_service_id);
+        if (! $preferredServiceId && $request->filled('service')) {
+            $serviceNeedle = strtolower(trim((string) $request->query('service')));
+            $matchedService = $services->first(fn (AviationService $service): bool => str_contains(strtolower($service->name), $serviceNeedle));
+            $preferredServiceId = $matchedService?->id;
+        }
+        if (! $preferredServiceId && $selectedPackage) {
+            $packageNeedle = match ($selectedPackage->package_type) {
+                'chardham_yatra' => 'religious',
+                'wedding_entry' => 'wedding',
+                'travel' => 'corporate',
+                default => 'point-to-point',
+            };
+            $matchedService = $services->first(fn (AviationService $service): bool => str_contains(strtolower($service->name), $packageNeedle));
+            $preferredServiceId = $matchedService?->id;
+        }
 
         return view('public.flights.create', [
             'quotation' => $quotation,
-            'services' => AviationService::query()->where('is_active', true)->orderBy('name')->get(),
+            'services' => $services,
             'stops' => count($stops) >= 2 ? array_values($stops) : array_pad(array_values($stops), 2, []),
             'preferredTypeId' => old('aircraft_type_id', $quotation?->aircraft_type_id ?? $estimates->typeForAircraft($request->integer('aircraft_id') ?: null)?->id),
+            'preferredServiceId' => $preferredServiceId,
+            'selectedPackage' => $selectedPackage,
             'googleMapsKey' => config('services.google.maps_key'),
         ]);
     }
@@ -45,7 +74,7 @@ class FlightQuotationController extends Controller
      *
      * @return list<array<string, mixed>>
      */
-    private function prefilledStops(Request $request): array
+    private function prefilledStops(Request $request, ?HelicopterPackage $selectedPackage = null): array
     {
         $stops = [];
         foreach (array_slice((array) $request->query('stops', []), 0, 10) as $stop) {
@@ -56,6 +85,19 @@ class FlightQuotationController extends Controller
             $stops[] = $location
                 ? ['location_id' => $location->id, 'name' => $location->name, 'source' => $location->location_type->value === 'airport' ? 'airport' : 'helipad', 'location_type' => $location->location_type->value === 'airport' || $location->landing_approved ? 'airport' : 'non-airport']
                 : ['name' => (string) ($stop['name'] ?? '')];
+        }
+
+        if ($stops === [] && ($request->filled('origin') || $request->filled('destination'))) {
+            $stops[] = ['name' => (string) $request->query('origin', '')];
+            $stops[] = ['name' => (string) $request->query('destination', '')];
+        }
+
+        if ($stops === [] && $selectedPackage) {
+            if ($selectedPackage->package_type === 'chardham_yatra') {
+                $stops = [['name' => 'Dehradun'], ['name' => 'Kedarnath']];
+            } elseif (! empty($selectedPackage->available_helipads[0])) {
+                $stops = [['name' => (string) $selectedPackage->available_helipads[0]], ['name' => '']];
+            }
         }
 
         return $stops;

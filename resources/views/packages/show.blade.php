@@ -13,16 +13,43 @@
         'ogImage' => $package->featured_image ?: asset('images/logo.png'),
         'schema' => [
             '@context' => 'https://schema.org',
-            '@type' => 'Service',
-            'name' => $package->name,
-            'description' => strip_tags((string) $package->description),
-            'url' => route('packages.show', $package->slug),
-            'provider' => [
-                '@type' => 'Organization',
-                'name' => 'JSR Aviation',
-                'url' => url('/'),
+            '@graph' => [
+                [
+                    '@type' => 'Service',
+                    'name' => $package->name,
+                    'description' => strip_tags((string) $package->description),
+                    'url' => route('packages.show', $package->slug),
+                    'provider' => [
+                        '@type' => 'Organization',
+                        'name' => 'JSR Aviation Private Limited',
+                        'url' => url('/'),
+                    ],
+                    'areaServed' => 'IN',
+                ],
+                [
+                    '@type' => 'BreadcrumbList',
+                    'itemListElement' => [
+                        [
+                            '@type' => 'ListItem',
+                            'position' => 1,
+                            'name' => 'Home',
+                            'item' => url('/'),
+                        ],
+                        [
+                            '@type' => 'ListItem',
+                            'position' => 2,
+                            'name' => 'Packages',
+                            'item' => route('packages.index'),
+                        ],
+                        [
+                            '@type' => 'ListItem',
+                            'position' => 3,
+                            'name' => $package->name,
+                            'item' => route('packages.show', $package->slug),
+                        ],
+                    ],
+                ],
             ],
-            'areaServed' => 'IN',
         ],
     ])
     <style>
@@ -308,18 +335,21 @@
             <nav class="navigation" aria-label="Main navigation">
                 <a href="{{ url('/') }}">Home</a>
                 <a href="{{ route('packages.index') }}" style="font-weight: 700; color: var(--blue);">Packages</a>
+                <a href="{{ route('about') }}">About Us</a>
                 <a href="{{ url('/') }}#services">Services</a>
                 <a href="{{ url('/') }}#safety">Safety &amp; DGCA</a>
                 <a href="{{ route('flights.create') }}">Get a Quote</a>
             </nav>
 
-            <div style="display: flex; align-items: center; gap: 12px;">
+            <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: center;">
+                <a class="btn btn-outline btn-sm" href="tel:+918595941674">Call Now</a>
+                <a class="btn btn-sm" style="background: #166534; color: #fff;" href="https://wa.me/918595941674" target="_blank" rel="noopener noreferrer">WhatsApp</a>
                 @auth
                     <a class="btn btn-outline btn-sm" href="{{ route('customer.orders.index') }}">My Orders</a>
                 @else
                     <a class="btn btn-outline btn-sm" href="{{ route('login.otp') }}">Sign In</a>
                 @endauth
-                <a class="btn btn-primary btn-sm" style="width: auto; padding: 8px 16px;" href="{{ route('flights.create') }}">Instant Quote →</a>
+                <a class="btn btn-primary btn-sm" style="width: auto; padding: 8px 16px;" href="{{ route('flights.create', ['package' => $package->slug]) }}">Instant Quote →</a>
             </div>
         </div>
     </header>
@@ -524,9 +554,12 @@
                         <h2 style="font-size: 20px; font-weight: 800; color: var(--navy); margin: 0 0 4px;">
                             Book This Helicopter Package
                         </h2>
-                        <p style="font-size: 13px; color: var(--muted); margin: 0 0 20px;">
-                            Instant request dispatch. Vendor confirmation within 15 minutes.
+                        <p style="font-size: 13px; color: var(--muted); margin: 0 0 14px;">
+                            Request sent to verified DGCA NSOP operator operations desk. Response time depends on aircraft availability, route checks, and required clearances.
                         </p>
+                        <div style="margin-bottom: 16px; padding: 10px 12px; border-radius: 8px; background: #eff6ff; border: 1px solid #bfdbfe; font-size: 12px; color: var(--text-secondary); line-height: 1.5;">
+                            <strong style="color: var(--navy);">Indicative estimate only.</strong> Final quotation is subject to operator confirmation, aircraft availability, route, positioning, applicable taxes (GST), landing/parking charges, and separate local permission fees where applicable.
+                        </div>
 
                         @if($errors->any())
                             <div style="background: #fef2f2; border: 1px solid #fecaca; color: #991b1b; padding: 12px; border-radius: 8px; font-size: 13px; margin-bottom: 16px;">
@@ -649,10 +682,17 @@
                             <button type="submit" class="btn btn-primary">
                                 Get Custom Quote →
                             </button>
+                            <a href="{{ route('flights.create', ['package' => $package->slug]) }}" class="btn btn-outline" style="width: 100%; margin-top: 10px; border-radius: 10px;">
+                                Customize Route in Instant Planner →
+                            </a>
                         </form>
 
                         <div style="font-size: 12px; color: var(--muted); margin-top: 16px; text-align: center; line-height: 1.5;">
-                            🛡️ <strong>Booking Step:</strong> Your request is sent directly to the helicopter vendor. Once verified and approved, you receive an instant payment link to lock the flight and download your official invoice.
+                            🛡️ <strong>Booking Process:</strong> No payment is collected here. Your request is forwarded to the independent NSOP operator for review. Once approved, you receive a payment link with final pricing and applicable terms. All flights remain subject to operator approval, weather and required clearances.
+                        </div>
+                        <div style="font-size: 12px; margin-top: 10px; text-align: center; color: var(--muted);">
+                            Review <a href="{{ route('terms') }}" style="color: var(--blue); text-decoration: underline;">Terms &amp; Conditions</a> ·
+                            <a href="{{ route('terms') }}#cancellation-refund" style="color: var(--blue); text-decoration: underline;">Cancellation &amp; Refund Policy</a>
                         </div>
 
                         @php
@@ -691,5 +731,6 @@
 
         function recalculatePrice() {}
     </script>
+    @include('partials.mobile-cta-bar', ['quoteUrl' => route('flights.create', ['package' => $package->slug])])
 </body>
 </html>

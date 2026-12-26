@@ -41,7 +41,7 @@
         <li><strong>Force Majeure &amp; Diversions:</strong> Neither JSR Aviation nor the operating carrier shall be liable for delays, diversions, or cancellations caused by inclement weather, VIP airspace closures, ATC restrictions, natural disasters, or technical/airworthiness contingencies.</li>
     </ul>
 
-    <h2>6. Cancellations, Rescheduling &amp; Refunds</h2>
+    <h2 id="cancellation-refund">6. Cancellations, Rescheduling &amp; Refunds</h2>
     <ul>
         <li><strong>Operator Cancellation Slabs:</strong> Customer-initiated cancellations are governed by the cancellation policy and penalty slabs specified on the approved quotation and operator terms (e.g., notice-window percentage deductions up to 100% for short-notice cancellations or no-shows).</li>
         <li><strong>Weather / Technical Cancellation:</strong> If a flight cannot be operated prior to departure due to bad weather or aircraft technical unserviceability, unutilized charter funds are refunded or credited as per the operating carrier’s policy, after deducting any non-refundable statutory/permission expenses already incurred.</li>

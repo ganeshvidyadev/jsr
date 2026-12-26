@@ -4,25 +4,26 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <link rel="icon" type="image/x-icon" href="{{ asset('favicon.ico') }}">
-    <title>JSR Aviation | Helicopter Charter &amp; Private Aviation Marketplace in India</title>
+    <title>Helicopter Charter in India | Instant Quote | JSR Aviation</title>
     @include('partials.seo-head', [
-        'title' => 'JSR Aviation | Helicopter Charter & Private Aviation Marketplace in India',
-        'description' => "JSR Aviation — India's premier helicopter charter brokerage marketplace. Verified DGCA NSOP operators, instant air-distance quotations, corporate mobility, royal wedding entries, and Char Dham pilgrimage flights.",
-        'keywords' => 'JSR Aviation, helicopter charter India, private helicopter booking, Char Dham helicopter package, wedding helicopter rental, corporate helicopter charter, DGCA NSOP operators, instant helicopter quote',
+        'title' => 'Helicopter Charter in India | Instant Quote | JSR Aviation',
+        'description' => 'Plan your private helicopter charter, wedding flight, corporate travel or pilgrimage across India. Get an indicative route estimate and operator-confirmed quote.',
+        'keywords' => 'helicopter charter India, private aviation services India, JSR Aviation, private helicopter booking, Char Dham helicopter yatra, wedding helicopter booking, corporate helicopter charter, DGCA NSOP operators, instant helicopter quote',
         'canonical' => url('/'),
         'schema' => [
             '@context' => 'https://schema.org',
             '@graph' => [
                 [
                     '@type' => 'Organization',
-                    'name' => 'JSR Aviation',
+                    'name' => 'JSR Aviation Private Limited',
+                    'alternateName' => 'JSR Aviation',
                     'url' => url('/'),
                     'logo' => asset('images/logo.png'),
                     'email' => 'info@jsraviation.co.in',
                     'telephone' => '+91-8595941674',
                     'address' => [
                         '@type' => 'PostalAddress',
-                        'streetAddress' => 'Unit No. 309, 3rd Floor, Tower-A of Eleven Bay, Sector-38',
+                        'streetAddress' => 'Unit No. 309, 3rd Floor, Tower-A of Eleven Bay (former SAS Tower), Support Area, Medicity, Sector-38',
                         'addressLocality' => 'Gurugram',
                         'addressRegion' => 'Haryana',
                         'postalCode' => '122001',
@@ -33,6 +34,17 @@
                     '@type' => 'WebSite',
                     'name' => 'JSR Aviation',
                     'url' => url('/'),
+                ],
+                [
+                    '@type' => 'BreadcrumbList',
+                    'itemListElement' => [
+                        [
+                            '@type' => 'ListItem',
+                            'position' => 1,
+                            'name' => 'Home',
+                            'item' => url('/'),
+                        ],
+                    ],
                 ],
             ],
         ],
@@ -820,6 +832,90 @@
             gap: 16px;
         }
 
+        .hero-tagline {
+            font-size: clamp(18px, 2vw, 22px);
+            font-weight: 700;
+            letter-spacing: -0.02em;
+            color: var(--gold);
+            margin: 0 0 12px;
+        }
+        .indicative-banner {
+            margin: 0 auto 32px;
+            max-width: 920px;
+            background: var(--white);
+            border: 1px solid #bfdbfe;
+            border-left: 4px solid var(--blue);
+            border-radius: 12px;
+            padding: 16px 22px;
+            font-size: 13.5px;
+            color: var(--text-secondary);
+            line-height: 1.6;
+        }
+        .indicative-banner strong { color: var(--navy); }
+        .faq-grid {
+            max-width: 920px;
+            margin: 0 auto;
+            display: grid;
+            gap: 14px;
+        }
+        .faq-item {
+            background: var(--white);
+            border: 1px solid var(--line);
+            border-radius: 14px;
+            padding: 18px 22px;
+            box-shadow: var(--shadow-sm);
+        }
+        .faq-item summary {
+            cursor: pointer;
+            font-size: 15.5px;
+            font-weight: 700;
+            color: var(--navy);
+            list-style: none;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+        }
+        .faq-item summary::-webkit-details-marker { display: none; }
+        .faq-item summary::after {
+            content: '+';
+            font-size: 20px;
+            font-weight: 600;
+            color: var(--blue);
+            flex-shrink: 0;
+        }
+        .faq-item[open] summary::after { content: '−'; }
+        .faq-item p {
+            margin: 12px 0 0;
+            font-size: 14px;
+            color: var(--text-secondary);
+            line-height: 1.65;
+        }
+        .corridor-item {
+            display: flex;
+            flex-direction: column;
+            transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+        }
+        .corridor-item:hover {
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-md);
+            border-color: #93c5fd;
+        }
+        .corridor-link {
+            margin-top: 10px;
+            font-size: 12.5px;
+            font-weight: 700;
+            color: var(--blue);
+        }
+        .btn-whatsapp {
+            background: #166534;
+            color: var(--white);
+        }
+        .btn-whatsapp:hover {
+            background: #14532d;
+            color: var(--white);
+        }
+
         @media (max-width: 1024px) {
             .hero { grid-template-columns: 1fr; gap: 40px; }
             .trust-grid { grid-template-columns: repeat(2, 1fr); }
@@ -862,14 +958,17 @@
 
             <nav class="navigation" aria-label="Main navigation">
                 <a href="{{ route('packages.index') }}" style="font-weight: 700; color: var(--blue);">Packages</a>
+                <a href="{{ route('about') }}">About Us</a>
                 <a href="#services">Services</a>
-                <a href="#how-it-works">How It Works</a>
-                <a href="#service-areas">Service Areas</a>
-                <a href="#safety">Safety & DGCA</a>
+                <a href="#service-areas">Routes</a>
+                <a href="#safety">Safety &amp; DGCA</a>
+                <a href="#faqs">FAQs</a>
                 <a href="{{ route('flights.create') }}">Get a Quote</a>
             </nav>
 
             <div class="nav-actions">
+                <a class="btn btn-outline btn-sm" href="tel:+918595941674" aria-label="Call JSR Aviation">Call Now</a>
+                <a class="btn btn-whatsapp btn-sm" href="https://wa.me/918595941674" target="_blank" rel="noopener noreferrer">WhatsApp</a>
                 @auth
                     <a class="btn btn-outline btn-sm" href="{{ route('customer.orders.index') }}">
                         My Orders
@@ -892,17 +991,18 @@
             <div class="container hero">
                 <div class="hero-copy">
                     <div class="eyebrow">
-                        <span>🚁</span> Premier Helicopter Charter Marketplace · India
+                        <span>🚁</span> Premier Helicopter Charter Brokerage · India
                     </div>
-                    <h1 id="hero-title">Your journey.<br>Above everything.</h1>
+                    <h1 id="hero-title" style="font-size: clamp(32px, 3.8vw, 52px);">Helicopter Charter &amp; Private Aviation Services in India</h1>
+                    <p class="hero-tagline">Your journey. Above everything.</p>
                     <p class="hero-description">
-                        Private helicopter charter, corporate executive travel and bespoke aerial experiences across India. Matched with verified DGCA operators and coordinated end to end by our flight operations desk.
+                        Private helicopter charter, wedding flights, corporate executive travel and sacred pilgrimage coordination across India. Matched with verified DGCA NSOP operators and supported end to end by our flight operations desk.
                     </p>
 
                     <div class="hero-features">
                         <div class="hero-feature-item">
                             <span class="hero-feature-icon">✓</span>
-                            <span><strong>100% DGCA-Verified Operators</strong> with Non-Scheduled Operator Permits (NSOP)</span>
+                            <span><strong>DGCA-Verified NSOP Operators</strong> holding valid Non-Scheduled Operator Permits</span>
                         </div>
                         <div class="hero-feature-item">
                             <span class="hero-feature-icon">✓</span>
@@ -910,16 +1010,22 @@
                         </div>
                         <div class="hero-feature-item">
                             <span class="hero-feature-icon">✓</span>
-                            <span><strong>Two-Stage Confirmation</strong> ensuring operational clearance before flight commitment</span>
+                            <span><strong>Two-Stage Confirmation</strong> subject to operator approval, weather and required clearances</span>
                         </div>
                     </div>
 
                     <div class="hero-actions">
                         <a class="btn btn-primary" href="{{ route('flights.create') }}">
-                            Calculate Instant Estimate →
+                            Get Instant Quote →
                         </a>
                         <a class="btn btn-outline" href="{{ route('packages.index') }}">
                             Explore Helicopter Packages
+                        </a>
+                        <a class="btn btn-outline" href="tel:+918595941674">
+                            Call +91 8595941674
+                        </a>
+                        <a class="btn btn-whatsapp" href="https://wa.me/918595941674" target="_blank" rel="noopener noreferrer">
+                            WhatsApp Desk
                         </a>
                     </div>
                 </div>
@@ -928,7 +1034,7 @@
                 <form class="quote-card" id="quote" action="{{ route('flights.create') }}" method="GET">
                     <span class="quote-card-badge">Instant Route Planner</span>
                     <h2>Where would you like to fly?</h2>
-                    <p class="subtitle">Tell us your route and travel date. We will show the helicopter types that can fly it, with an instant estimate.</p>
+                    <p class="subtitle">Enter your route and travel date to view suitable helicopter types and an indicative estimate based on air distance.</p>
 
                     <div class="quote-fields">
                         <div class="quote-field">
@@ -964,10 +1070,14 @@
                         GET HELICOPTER OPTIONS →
                     </button>
 
+                    <p style="font-size: 11.5px; color: var(--muted); line-height: 1.5; margin: 12px 0 0;">
+                        Indicative estimate only. Final quotation is subject to operator confirmation, aircraft availability, route, positioning and applicable charges.
+                    </p>
+
                     <div class="quote-card-footer">
-                        <span>Air-distance estimates · Verified aircraft</span>
+                        <span>Air-distance estimates · Verified operators</span>
                         <a href="{{ route('flights.create') }}" style="color: var(--blue); font-weight: 600;">
-                            Online Calculator ↗
+                            Full Calculator ↗
                         </a>
                     </div>
                 </form>
@@ -1018,14 +1128,18 @@
                     <div class="eyebrow">Curated Aerial Missions</div>
                     <h2 class="section-title">Popular Helicopter Charter Packages</h2>
                     <p class="section-subtitle">
-                        Fixed-rate sacred pilgrimages, royal wedding flower showers, VIP corporate travel, and political tour flying with guaranteed aircraft clearance.
+                        Indicative charter packages for sacred pilgrimages, royal wedding flower showers, VIP corporate travel, and political tour flying. Subject to operator approval, weather and required clearances.
                     </p>
+                </div>
+
+                <div class="indicative-banner">
+                    <strong>Indicative estimate only.</strong> Final quotation is subject to operator confirmation, aircraft availability, route, positioning and applicable charges. Key pricing factors include aircraft type, flying time, ferry positioning, applicable taxes (GST), landing/parking charges, crew expenses and operator availability. Separate local permission fees (DM/SDM, police, fire NOC) are excluded unless expressly stated.
                 </div>
 
                 <div class="fleet-grid">
                     @forelse($packages as $pkg)
                         <article class="fleet-card" style="padding: 0; overflow: hidden;">
-                            <img src="{{ $pkg->featured_image ?? 'https://images.unsplash.com/photo-1544620347-c4fd4a3d5957?auto=format&fit=crop&w=1200&q=80' }}" alt="{{ $pkg->name }}" style="height: 180px; width: 100%; object-fit: cover;">
+                            <img src="{{ $pkg->featured_image ?? 'https://images.unsplash.com/photo-1544620347-c4fd4a3d5957?auto=format&fit=crop&w=1200&q=80' }}" alt="{{ $pkg->name }}" loading="lazy" style="height: 180px; width: 100%; object-fit: cover;">
                             <div style="padding: 24px; display: flex; flex-direction: column; flex-grow: 1;">
                                 <div class="fleet-card-header">
                                     <div>
@@ -1042,14 +1156,15 @@
                                         ⚠️ Note: Location permission expenses excluded from price.
                                     </div>
                                 @endif
-                                <div class="fleet-rate" style="margin-top: auto; padding-top: 14px; border-top: 1px solid var(--line); display: flex; justify-content: space-between; align-items: center;">
+                                <div class="fleet-rate" style="margin-top: auto; padding-top: 14px; border-top: 1px solid var(--line); display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;">
                                     <div>
-                                        <div style="font-size: 11px; color: var(--muted); text-transform: uppercase; font-weight: 600;">Pricing</div>
+                                        <div style="font-size: 11px; color: var(--muted); text-transform: uppercase; font-weight: 600;">Indicative Estimate</div>
                                         <div style="font-size: 15px; font-weight: 800; color: var(--navy);">
                                             Get Custom Quote
                                         </div>
+                                        <div style="font-size: 11px; color: var(--muted);">Subject to operator confirmation</div>
                                     </div>
-                                    <a class="btn btn-primary btn-sm" href="{{ route('packages.show', $pkg->slug) }}">Book Package →</a>
+                                    <a class="btn btn-primary btn-sm" href="{{ route('packages.show', $pkg->slug) }}">View Estimate &amp; Book →</a>
                                 </div>
                             </div>
                         </article>
@@ -1081,20 +1196,20 @@
 
                 <div class="service-grid">
                     @foreach([
-                        ['Private Charter', 'Point-to-point intercity charters tailored to your schedule. Fly direct between private helipads, airports, and private estates without traffic delays.', '🚁', '01'],
-                        ['Corporate Mobility', 'Time-critical business transfers, multi-city board meetings, remote industrial site surveys, and factory visits across India with guaranteed confidentiality.', '💼', '02'],
-                        ['Wedding Helicopter Flights', 'Majestic bride and groom entrances, flower petal drops, VIP family shuttles, and memorable aerial photography for your wedding celebrations.', '💍', '03'],
-                        ['Pilgrimage & Sacred Shrines', 'Dedicated charter services to sacred destinations including Kedarnath, Badrinath, Chardham Yatra, Vaishno Devi, Shirdi, and Tirupati with priority ground handling.', '🛕', '04'],
-                        ['Luxury Escapes & Tourism', 'Panoramic aerial tours, private fly-ins to remote heritage palaces, tiger reserve luxury lodges, and secluded island destinations.', '🌄', '05'],
-                        ['Aerial Survey & Specialist Missions', 'Authorized aerial filming mounts, power line and pipeline inspection, GIS topographical surveys, and specialist logistics operations.', '📷', '06']
-                    ] as [$title, $description, $icon, $number])
+                        ['Private Charter', 'Point-to-point intercity charters tailored to your schedule. Fly direct between private helipads, airports, and private estates without traffic delays.', '🚁', '01', route('service.delhi-ncr'), 'Explore Delhi NCR & India charter'],
+                        ['Corporate Mobility', 'Time-critical business transfers, multi-city board meetings, remote industrial site surveys, and factory visits across India with strict discretion and confidentiality.', '💼', '02', route('flights.create', ['service' => 'Corporate charter']), 'Request corporate quote'],
+                        ['Wedding Helicopter Flights', 'Majestic bride and groom entrances, flower petal drops, VIP family shuttles, and memorable aerial photography for your wedding celebrations.', '💍', '03', route('service.wedding'), 'Explore wedding helicopter details'],
+                        ['Pilgrimage & Sacred Shrines', 'Dedicated charter coordination to sacred destinations including Kedarnath, Badrinath, Char Dham Yatra, Vaishno Devi, Shirdi, and Tirupati.', '🛕', '04', route('service.chardham'), 'Explore Char Dham & Kedarnath'],
+                        ['Luxury Escapes & Tourism', 'Panoramic aerial tours, private fly-ins to remote heritage palaces, tiger reserve luxury lodges, and secluded island destinations.', '🌄', '05', route('service.jaipur-rajasthan'), 'Explore Rajasthan & palace routes'],
+                        ['Aerial Survey & Specialist Missions', 'Authorized aerial filming mounts, power line and pipeline inspection, GIS topographical surveys, and specialist logistics operations.', '📷', '06', route('flights.create', ['service' => 'Aerial survey']), 'Request specialist mission quote']
+                    ] as [$title, $description, $icon, $number, $serviceUrl, $linkText])
                     <article class="service-card">
                         <div class="service-icon-box">{{ $icon }}</div>
                         <span class="service-number">{{ $number }}</span>
                         <h3>{{ $title }}</h3>
                         <p>{{ $description }}</p>
-                        <a class="service-link" href="{{ route('flights.create') }}">
-                            Request this service <span aria-hidden="true">→</span>
+                        <a class="service-link" href="{{ $serviceUrl }}">
+                            {{ $linkText }} <span aria-hidden="true">→</span>
                         </a>
                     </article>
                     @endforeach
@@ -1157,41 +1272,47 @@
                 </div>
 
                 <div class="corridors-grid">
-                    <div class="corridor-item">
+                    <a class="corridor-item" href="{{ route('service.delhi-ncr') }}">
                         <div class="corridor-region">North India Corridor</div>
-                        <div class="corridor-route">Delhi NCR ↔ Jaipur</div>
-                        <div class="corridor-time">Approx. 55-65 mins flight time · Executive & Wedding</div>
-                    </div>
+                        <div class="corridor-route">Helicopter Charter Delhi NCR / Gurugram</div>
+                        <div class="corridor-time">Delhi ↔ Gurugram / Jaipur / Chandigarh / Agra · Executive &amp; Events</div>
+                        <span class="corridor-link">View routes, costs &amp; permissions →</span>
+                    </a>
 
-                    <div class="corridor-item">
+                    <a class="corridor-item" href="{{ route('service.dehradun-kedarnath') }}">
                         <div class="corridor-region">Himalayan Corridor</div>
-                        <div class="corridor-route">Dehradun ↔ Kedarnath / Chardham</div>
-                        <div class="corridor-time">Approx. 40 mins flight time · Same-day Darshan</div>
-                    </div>
+                        <div class="corridor-route">Dehradun ↔ Kedarnath Helicopter Charter</div>
+                        <div class="corridor-time">Approx. 40 mins flight time (subject to weather &amp; slots)</div>
+                        <span class="corridor-link">View Kedarnath charter details →</span>
+                    </a>
 
-                    <div class="corridor-item">
-                        <div class="corridor-region">Western Business Hub</div>
-                        <div class="corridor-route">Mumbai ↔ Pune / Shirdi</div>
-                        <div class="corridor-time">Approx. 35-50 mins flight time · Corporate & Pilgrimage</div>
-                    </div>
+                    <a class="corridor-item" href="{{ route('service.chardham') }}">
+                        <div class="corridor-region">Sacred Pilgrimage</div>
+                        <div class="corridor-route">Char Dham Yatra by Helicopter</div>
+                        <div class="corridor-time">Yamunotri · Gangotri · Kedarnath · Badrinath multi-stop circuit</div>
+                        <span class="corridor-link">View Char Dham itinerary &amp; guide →</span>
+                    </a>
 
-                    <div class="corridor-item">
-                        <div class="corridor-region">Southern Gateway</div>
-                        <div class="corridor-route">Bengaluru ↔ Coorg / Kabini</div>
-                        <div class="corridor-time">Approx. 60-70 mins flight time · Luxury Retreat Fly-in</div>
-                    </div>
+                    <a class="corridor-item" href="{{ route('service.mumbai-pune-shirdi') }}">
+                        <div class="corridor-region">Western Business &amp; Pilgrimage Hub</div>
+                        <div class="corridor-route">Mumbai ↔ Pune / Shirdi Helicopter Charter</div>
+                        <div class="corridor-time">Approx. 35–55 mins flight time · Corporate &amp; Shirdi Darshan</div>
+                        <span class="corridor-link">View western corridor details →</span>
+                    </a>
 
-                    <div class="corridor-item">
-                        <div class="corridor-region">Heritage & Tourism</div>
-                        <div class="corridor-route">Jaipur ↔ Udaipur / Jodhpur</div>
-                        <div class="corridor-time">Approx. 65-80 mins flight time · Royal Palace Transfers</div>
-                    </div>
+                    <a class="corridor-item" href="{{ route('service.jaipur-rajasthan') }}">
+                        <div class="corridor-region">Heritage &amp; Tourism</div>
+                        <div class="corridor-route">Jaipur / Rajasthan Palace Transfers</div>
+                        <div class="corridor-time">Jaipur ↔ Udaipur / Jodhpur / Jaisalmer · Events &amp; Tourism</div>
+                        <span class="corridor-link">View Rajasthan charter guide →</span>
+                    </a>
 
-                    <div class="corridor-item">
-                        <div class="corridor-region">Coastal Express</div>
-                        <div class="corridor-route">Mumbai / Goa ↔ Sindhudurg</div>
-                        <div class="corridor-time">Approx. 45-60 mins flight time · Coastal Resort Transfer</div>
-                    </div>
+                    <a class="corridor-item" href="{{ route('service.wedding') }}">
+                        <div class="corridor-region">Celebrations &amp; Events</div>
+                        <div class="corridor-route">Wedding Helicopter &amp; Flower Shower</div>
+                        <div class="corridor-time">Royal entry, bidaai &amp; petal drop · Permissions disclosed upfront</div>
+                        <span class="corridor-link">View wedding booking requirements →</span>
+                    </a>
                 </div>
             </div>
         </section>
@@ -1203,11 +1324,19 @@
                     <div class="eyebrow">Trust & Compliance</div>
                     <h2 class="section-title">The calm behind every complex flight.</h2>
                     <p class="section-subtitle" style="text-align: left; margin-bottom: 24px;">
-                        Aviation charters demand absolute adherence to safety protocols. As an independent brokerage, JSR Aviation enforces thorough vetting of all aircraft operators, flight crew credentials, and regulatory permits.
+                        Aviation charters demand strict adherence to safety protocols. JSR Aviation operates as an independent aviation charter brokerage and booking platform — all flights are operated by third-party DGCA-approved Non-Scheduled Operator Permit (NSOP) carriers. We maintain transparency on operator vetting, indicative pricing, payment milestones, and cancellation terms.
                     </p>
-                    <a class="btn btn-primary" href="{{ route('flights.create') }}">
-                        Get a Helicopter Quote →
-                    </a>
+                    <div style="display: flex; flex-wrap: wrap; gap: 12px;">
+                        <a class="btn btn-primary" href="{{ route('flights.create') }}">
+                            Get a Helicopter Quote →
+                        </a>
+                        <a class="btn btn-outline" href="{{ route('about') }}">
+                            About JSR Aviation
+                        </a>
+                        <a class="btn btn-outline" href="{{ route('terms') }}#cancellation-refund">
+                            Cancellation &amp; Refund Policy
+                        </a>
+                    </div>
                 </div>
 
                 <div class="safety-card-list">
@@ -1246,17 +1375,88 @@
             </div>
         </section>
 
+        <!-- Frequently Asked Questions Section -->
+        <section class="section-block bg-light" id="faqs" style="border-top: 1px solid var(--line);" aria-labelledby="faq-heading">
+            <div class="container">
+                <div class="section-heading">
+                    <div class="eyebrow">Before You Fly</div>
+                    <h2 class="section-title" id="faq-heading">Frequently Asked Questions</h2>
+                    <p class="section-subtitle">
+                        Clear answers on how indicative estimates work, passenger and baggage limits, permissions, payments, weather contingencies, and cancellations.
+                    </p>
+                </div>
+
+                <div class="faq-grid">
+                    <details class="faq-item" open>
+                        <summary>How does the instant route estimate work?</summary>
+                        <p>When you enter your departure, destination, travel date, and passenger count in the Instant Route Planner, our system calculates straight-line air distance (not road kilometers) and matches helicopter types capable of flying that route. It displays an indicative flight-time estimate based on configured hourly rates and minimum flying hours.</p>
+                    </details>
+
+                    <details class="faq-item">
+                        <summary>Is the online estimate the final booking price?</summary>
+                        <p>No. Indicative estimate only. Final quotation is subject to operator confirmation, aircraft availability, route, positioning (ferry flying), applicable taxes (GST), landing/parking/handling charges, crew halt or waiting fees, and any separately applicable local permission expenses.</p>
+                    </details>
+
+                    <details class="faq-item">
+                        <summary>Who operates the helicopter flight?</summary>
+                        <p>JSR Aviation Private Limited acts strictly as an independent aviation charter brokerage and coordinator. Every flight is operated by a third-party Directorate General of Civil Aviation (DGCA) certified Non-Scheduled Operator Permit (NSOP) holder, which remains responsible for aircraft airworthiness, flight crew, operational control, and insurance.</p>
+                    </details>
+
+                    <details class="faq-item">
+                        <summary>How many passengers can fly in a helicopter?</summary>
+                        <p>Capacity depends on the helicopter model, route altitude, temperature, and combined passenger plus baggage weight. Single-engine light helicopters commonly seat 4 to 6 passengers, while twin-engine aircraft offer larger cabin configurations. Final payload approval is always confirmed by the operator and Pilot-in-Command.</p>
+                    </details>
+
+                    <details class="faq-item">
+                        <summary>What are the luggage limits on private helicopter charters?</summary>
+                        <p>Helicopter baggage compartments are compact and weight-sensitive. Soft duffle bags are strongly recommended over rigid suitcases. Always share approximate passenger weight and total baggage weight when requesting your quotation so the operator can verify payload feasibility.</p>
+                    </details>
+
+                    <details class="faq-item">
+                        <summary>What is the payment process and when is my booking confirmed?</summary>
+                        <p>No payment is collected when generating an online estimate or submitting an initial request. First, the operator reviews availability, permissions, and final pricing. Only after you accept the operator-approved quotation do you proceed to advance payment via authorized gateway or bank transfer. A flight is confirmed once payment is verified and the operator issues final operational confirmation.</p>
+                    </details>
+
+                    <details class="faq-item">
+                        <summary>What are the cancellation and refund conditions?</summary>
+                        <p>Customer-initiated cancellations follow the operator-specific cancellation slabs and terms shown before payment on your quotation. If a flight cannot depart due to weather or aircraft technical reasons, unutilized charter funds are refunded or credited as per the operating carrier’s policy after deducting any non-refundable statutory fees already incurred. Read the full <a href="{{ route('terms') }}#cancellation-refund" style="color: var(--blue); text-decoration: underline;">Cancellation &amp; Refund Policy</a> in our Terms &amp; Conditions.</p>
+                    </details>
+
+                    <details class="faq-item">
+                        <summary>How do weather and visibility affect helicopter schedules?</summary>
+                        <p>Most private helicopter charters operate under daylight Visual Flight Rules (VFR), especially in mountainous corridors such as Kedarnath, Badrinath, and Char Dham. Flights remain subject to prevailing weather, cloud cover, wind limits, ATC slots, NOTAMs, and Pilot-in-Command safety discretion.</p>
+                    </details>
+
+                    <details class="faq-item">
+                        <summary>Are landing permissions included for weddings, farmhouses, or private sites?</summary>
+                        <p>Landings outside civil airports or approved helipads require site inspection and clearances from local authorities (typically District Magistrate/SDM, local police, fire brigade, and helipad readiness). Unless expressly itemized in your approved quotation, statutory permission fees and ground preparation expenses are strictly excluded from flight charges.</p>
+                    </details>
+
+                    <details class="faq-item">
+                        <summary>How far in advance should I book a helicopter?</summary>
+                        <p>For standard airport-to-airport charters, requesting 3 to 7 days in advance helps secure preferred aircraft positioning. For peak Char Dham pilgrimage windows, weddings requiring District Magistrate permissions, or multi-city corporate tours, booking 2 to 4 weeks ahead is strongly recommended. Urgent requests can be discussed directly with our operations desk via call or WhatsApp.</p>
+                    </details>
+                </div>
+            </div>
+        </section>
+
         <!-- Closing Call-to-Action Card -->
-        <section class="container" id="about">
+        <section class="container" id="about" style="padding-top: 72px;">
             <div class="closing-banner">
-                <div class="eyebrow" style="background: rgba(255,255,255,0.15); color: #ffffff;">Ready for rotors-up?</div>
+                <div class="eyebrow" style="background: rgba(255,255,255,0.15); color: #ffffff;">Ready to plan your flight?</div>
                 <h2>Tell us where. We’ll make the sky simpler.</h2>
                 <p>
-                    Share your route and travel requirements. We’ll calculate an instant flight-time estimate and coordinate verified aircraft options with leading operators across India.
+                    Share your route and travel requirements to view an indicative flight-time estimate, or speak directly with our Gurugram flight operations desk.
                 </p>
                 <div class="closing-actions">
                     <a class="btn btn-gold" href="{{ route('flights.create') }}">
-                        Start Online Flight Estimate →
+                        Get Instant Quote →
+                    </a>
+                    <a class="btn btn-outline" href="tel:+918595941674" style="background: rgba(255,255,255,0.12); border-color: rgba(255,255,255,0.35); color: #ffffff;">
+                        Call +91 8595941674
+                    </a>
+                    <a class="btn btn-whatsapp" href="https://wa.me/918595941674" target="_blank" rel="noopener noreferrer">
+                        WhatsApp Us
                     </a>
                 </div>
             </div>
@@ -1269,39 +1469,42 @@
             <div class="footer-grid">
                 <div>
                     <a class="footer-brand" href="{{ url('/') }}" style="display: flex; align-items: center; gap: 12px; margin-bottom: 12px;">
-                        <img src="{{ asset('images/logo-transparent.png') }}" alt="JSR Aviation Logo" style="height: 44px; width: auto; max-width: 130px; object-fit: contain;">
+                        <img src="{{ asset('images/logo-transparent.png') }}" alt="JSR Aviation Logo" loading="lazy" style="height: 44px; width: auto; max-width: 130px; object-fit: contain;">
                         <span>JSR AVIATION</span>
                     </a>
                     <p style="font-size: 13.5px; color: var(--muted); line-height: 1.6; max-width: 320px;">
-                        India’s premier helicopter brokerage and charter marketplace. Thoughtfully connecting private travelers, corporations, and event planners with verified helicopter operators.
+                        India’s independent helicopter charter brokerage and booking platform connecting private travelers, corporations, and event planners with verified DGCA NSOP operators.
                     </p>
                 </div>
 
                 <div class="footer-col">
-                    <h4>Aviation Services</h4>
+                    <h4>Popular Routes &amp; Services</h4>
                     <ul>
-                        <li><a href="#services">Private Charter</a></li>
-                        <li><a href="#services">Corporate Mobility</a></li>
-                        <li><a href="#services">Wedding Helicopters</a></li>
-                        <li><a href="#services">Chardham & Pilgrimage</a></li>
-                        <li><a href="#services">Aerial Survey & Filming</a></li>
+                        <li><a href="{{ route('service.delhi-ncr') }}">Delhi NCR / Gurugram Charter</a></li>
+                        <li><a href="{{ route('service.wedding') }}">Wedding Helicopter &amp; Flower Shower</a></li>
+                        <li><a href="{{ route('service.chardham') }}">Char Dham Yatra by Helicopter</a></li>
+                        <li><a href="{{ route('service.dehradun-kedarnath') }}">Dehradun / Kedarnath Charter</a></li>
+                        <li><a href="{{ route('service.mumbai-pune-shirdi') }}">Mumbai / Pune / Shirdi Charter</a></li>
+                        <li><a href="{{ route('service.jaipur-rajasthan') }}">Jaipur / Rajasthan Charter</a></li>
                     </ul>
                 </div>
 
                 <div class="footer-col">
-                    <h4>Platform & Fleet</h4>
+                    <h4>Company &amp; Policies</h4>
                     <ul>
+                        <li><a href="{{ route('about') }}">About Us</a></li>
                         <li><a href="{{ route('packages.index') }}">Helicopter Packages</a></li>
-                        <li><a href="#how-it-works">How It Works</a></li>
-                        <li><a href="#safety">Safety &amp; DGCA Standards</a></li>
                         <li><a href="{{ route('flights.create') }}">Instant Online Estimate</a></li>
+                        <li><a href="#safety">Safety &amp; DGCA Standards</a></li>
+                        <li><a href="#faqs">FAQs</a></li>
                         <li><a href="{{ route('terms') }}">Terms &amp; Conditions</a></li>
+                        <li><a href="{{ route('terms') }}#cancellation-refund">Cancellation &amp; Refund Policy</a></li>
                         <li><a href="{{ route('privacy') }}">Privacy Policy</a></li>
                     </ul>
                 </div>
 
                 <div class="footer-col">
-                    <h4>Staff & Operator Access</h4>
+                    <h4>Flight Operations &amp; Access</h4>
                     <ul>
                         <li><a href="{{ route('login') }}">Operations Staff Sign In</a></li>
                         <li><a href="{{ route('login') }}">Operator Portal Access</a></li>
@@ -1310,7 +1513,8 @@
                     <div style="margin-top: 16px; font-size: 12px; color: var(--muted); line-height: 1.6;">
                         Flight Operations Desk:<br>
                         <a href="mailto:info@jsraviation.co.in" style="color: var(--ink); font-weight: 700;">info@jsraviation.co.in</a><br>
-                        <a href="https://wa.me/918595941674" target="_blank" rel="noopener noreferrer" style="color: var(--ink); font-weight: 600;">+91 8595941674</a><br>
+                        <a href="tel:+918595941674" style="color: var(--ink); font-weight: 600;">+91 8595941674</a> ·
+                        <a href="https://wa.me/918595941674" target="_blank" rel="noopener noreferrer" style="color: #166534; font-weight: 600;">WhatsApp</a><br>
                         <span>Unit No. 309, 3rd Floor, Tower-A of Eleven Bay (former SAS Tower), Support Area, Medicity, Sector-38, Gurgaon 122001</span>
                     </div>
                 </div>
@@ -1318,14 +1522,15 @@
 
             <div class="footer-bottom">
                 <div>
-                    © {{ now()->year }} JSR Aviation. All rights reserved.
+                    © {{ now()->year }} JSR Aviation Private Limited. All rights reserved.
                 </div>
                 <div style="font-size: 11px; color: var(--muted); max-width: 580px; text-align: right;">
-                    Disclaimer: JSR Aviation operates as an aviation brokerage and charter arranger. All flights are operated by DGCA-approved independent Non-Scheduled Operators (NSOP). All flights remain subject to weather conditions, daylight hours, air traffic clearances, and site landing permissions.
+                    Disclaimer: JSR Aviation operates as an aviation brokerage and charter arranger. All flights are operated by DGCA-approved independent Non-Scheduled Operators (NSOP). All flights remain subject to operator approval, weather conditions, daylight hours, air traffic clearances, and site landing permissions.
                 </div>
             </div>
         </div>
     </footer>
+    @include('partials.mobile-cta-bar')
     @include('partials.helipad-autocomplete')
 </body>
 </html>

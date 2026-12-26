@@ -202,6 +202,9 @@
                 </a>
             </div>
         @elseif(in_array($booking->status, [\App\Enums\FlightStatus::PaymentPending, \App\Enums\FlightStatus::PaymentFailed], true))
+            <div style="background: #f8fafc; border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; font-size: 13px; color: var(--text-secondary); margin-bottom: 16px; line-height: 1.55;">
+                <strong>Before you pay:</strong> All flights are operated by independent DGCA-approved NSOP carriers and remain subject to operator approval, weather and required clearances. Please review our <a href="{{ route('terms') }}#cancellation-refund" style="color: var(--blue); text-decoration: underline; font-weight: 600;">Cancellation &amp; Refund Policy</a> and <a href="{{ route('terms') }}" style="color: var(--blue); text-decoration: underline; font-weight: 600;">Terms &amp; Conditions</a>.
+            </div>
             @if(auth()->check() && auth()->id() === $booking->user_id)
                 @if(! empty($razorpayConfigured))
                     <button type="button" id="pkg-pay-button" class="btn btn-pay">

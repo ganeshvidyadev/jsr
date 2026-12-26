@@ -10,6 +10,7 @@
     'keywords' => trim(View::yieldContent('meta_keywords', 'helicopter quotation India, helicopter charter estimate, private helicopter booking, JSR Aviation')),
     'canonical' => trim(View::yieldContent('canonical', url()->current())),
     'robots' => trim(View::yieldContent('robots', 'noindex, nofollow')),
+    'schema' => View::hasSection('schema') ? json_decode(html_entity_decode(trim(View::yieldContent('schema')), ENT_QUOTES), true) : null,
 ])
 <style>
 :root{
@@ -194,7 +195,11 @@ button:disabled{opacity:.5;cursor:not-allowed}
     </a>
     <nav>
         <a href="{{ route('flights.create') }}">+ New quotation</a>
+        <a href="{{ route('packages.index') }}">Packages</a>
+        <a href="{{ route('about') }}">About Us</a>
         <a href="{{ url('/') }}#services">Services</a>
+        <a href="tel:+918595941674">Call Now</a>
+        <a href="https://wa.me/918595941674" target="_blank" rel="noopener noreferrer" style="color:#166534;font-weight:600">WhatsApp</a>
         @auth
             @if(auth()->user()->isCustomer())
                 <a href="{{ route('customer.orders.index') }}">My bookings</a>
@@ -210,7 +215,8 @@ button:disabled{opacity:.5;cursor:not-allowed}
 @if(session('status'))<p class="success" role="status">{{ session('status') }}</p>@endif
 @if($errors->any())<div class="errors" role="alert"><strong>Please check the request</strong><ul>@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div>@endif
 @yield('content')
-<footer>All flights are subject to weather, aviation rules, landing permissions, operational feasibility and helicopter availability. All times use Indian Standard Time (IST). · <a href="{{ route('terms') }}">Terms &amp; Conditions</a> · <a href="{{ route('privacy') }}">Privacy Policy</a></footer>
+<footer>All flights are operated by independent DGCA-approved NSOP carriers and remain subject to operator approval, weather, aviation rules, landing permissions, operational feasibility and helicopter availability. All times use Indian Standard Time (IST). · <a href="{{ route('about') }}">About Us</a> · <a href="{{ route('terms') }}">Terms &amp; Conditions</a> · <a href="{{ route('terms') }}#cancellation-refund">Cancellation &amp; Refunds</a> · <a href="{{ route('privacy') }}">Privacy Policy</a></footer>
 </main>
+@include('partials.mobile-cta-bar')
 @yield('scripts')
 </body></html>

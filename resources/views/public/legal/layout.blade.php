@@ -231,12 +231,15 @@
             <nav class="navigation" aria-label="Main navigation">
                 <a href="{{ url('/') }}">Home</a>
                 <a href="{{ route('packages.index') }}">Packages</a>
+                <a href="{{ route('about') }}">About Us</a>
                 <a href="{{ route('terms') }}" @if(request()->routeIs('terms')) style="font-weight: 700; color: var(--blue);" @endif>Terms &amp; Conditions</a>
                 <a href="{{ route('privacy') }}" @if(request()->routeIs('privacy')) style="font-weight: 700; color: var(--blue);" @endif>Privacy Policy</a>
                 <a href="{{ route('flights.create') }}">Get a Quote</a>
             </nav>
 
-            <div style="display: flex; align-items: center; gap: 12px;">
+            <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: center;">
+                <a class="btn btn-outline btn-sm" href="tel:+918595941674">Call Now</a>
+                <a class="btn btn-sm" style="background: #166534; color: #fff;" href="https://wa.me/918595941674" target="_blank" rel="noopener noreferrer">WhatsApp</a>
                 @auth
                     <a class="btn btn-outline btn-sm" href="{{ route('customer.orders.index') }}">My Orders</a>
                 @else
@@ -272,13 +275,16 @@
             <div class="footer-links">
                 <a href="{{ url('/') }}">Home</a>
                 <a href="{{ route('packages.index') }}">Packages</a>
+                <a href="{{ route('about') }}">About Us</a>
                 <a href="{{ route('flights.create') }}">Instant Quote</a>
                 <a href="{{ route('terms') }}">Terms &amp; Conditions</a>
+                <a href="{{ route('terms') }}#cancellation-refund">Cancellation &amp; Refunds</a>
                 <a href="{{ route('privacy') }}">Privacy Policy</a>
             </div>
             <p style="margin: 0;">© {{ now()->year }} JSR Aviation Private Limited. All rights reserved.</p>
             <p style="font-size: 12px; margin: 6px 0 0;">All flights are operated by DGCA-approved independent Non-Scheduled Operator Permit (NSOP) carriers.</p>
         </div>
     </footer>
+    @include('partials.mobile-cta-bar')
 </body>
 </html>

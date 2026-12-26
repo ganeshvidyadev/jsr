@@ -12,10 +12,31 @@
         'canonical' => route('packages.index'),
         'schema' => [
             '@context' => 'https://schema.org',
-            '@type' => 'CollectionPage',
-            'name' => 'Helicopter Charter Packages | JSR Aviation',
-            'url' => route('packages.index'),
-            'description' => 'Curated helicopter charter packages across India operated by DGCA-approved NSOP carriers.',
+            '@graph' => [
+                [
+                    '@type' => 'CollectionPage',
+                    'name' => 'Helicopter Charter Packages | JSR Aviation',
+                    'url' => route('packages.index'),
+                    'description' => 'Curated helicopter charter packages across India operated by DGCA-approved NSOP carriers.',
+                ],
+                [
+                    '@type' => 'BreadcrumbList',
+                    'itemListElement' => [
+                        [
+                            '@type' => 'ListItem',
+                            'position' => 1,
+                            'name' => 'Home',
+                            'item' => url('/'),
+                        ],
+                        [
+                            '@type' => 'ListItem',
+                            'position' => 2,
+                            'name' => 'Helicopter Charter Packages',
+                            'item' => route('packages.index'),
+                        ],
+                    ],
+                ],
+            ],
         ],
     ])
     <style>
@@ -278,12 +299,15 @@
             <nav class="navigation" aria-label="Main navigation">
                 <a href="{{ url('/') }}">Home</a>
                 <a href="{{ route('packages.index') }}" style="font-weight: 700; color: var(--blue);">Packages</a>
+                <a href="{{ route('about') }}">About Us</a>
                 <a href="{{ url('/') }}#services">Services</a>
                 <a href="{{ url('/') }}#safety">Safety &amp; DGCA</a>
                 <a href="{{ route('flights.create') }}">Get a Quote</a>
             </nav>
 
-            <div style="display: flex; align-items: center; gap: 12px;">
+            <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: center;">
+                <a class="btn btn-outline btn-sm" href="tel:+918595941674">Call Now</a>
+                <a class="btn btn-sm" style="background: #166534; color: #fff;" href="https://wa.me/918595941674" target="_blank" rel="noopener noreferrer">WhatsApp</a>
                 @auth
                     <a class="btn btn-outline btn-sm" href="{{ route('customer.orders.index') }}">My Orders</a>
                 @else
@@ -300,8 +324,11 @@
                 <span class="badge">Curated Aerial Experiences</span>
                 <h1>Helicopter Charter Packages</h1>
                 <p class="hero-desc">
-                    All-inclusive sacred pilgrimages, royal wedding flower showers, corporate travel, and political tour flying. Direct coordination with DGCA-approved NSOP carriers.
+                    Sacred pilgrimages, royal wedding flower showers, corporate travel, and political tour flying. Coordinated with independent DGCA-approved NSOP carriers and subject to operator approval, weather and required clearances.
                 </p>
+                <div style="max-width: 920px; margin: 22px auto 0; background: #ffffff; border: 1px solid #bfdbfe; border-left: 4px solid var(--blue); border-radius: 12px; padding: 14px 18px; text-align: left; font-size: 13px; color: var(--text-secondary); line-height: 1.55;">
+                    <strong style="color: var(--navy);">Indicative estimate only.</strong> Final quotation is subject to operator confirmation, aircraft availability, route, positioning and applicable charges. Key pricing factors include aircraft type, flying time, ferry positioning, applicable taxes (GST), landing/parking charges, crew expenses and operator availability. Local permission expenses (DM/SDM, police, fire NOC) are excluded unless expressly stated.
+                </div>
             </div>
         </section>
 
@@ -309,7 +336,7 @@
             <div class="packages-grid">
                 @forelse($packages as $pkg)
                     <article class="package-card">
-                        <img src="{{ $pkg->featured_image ?? 'https://images.unsplash.com/photo-1544620347-c4fd4a3d5957?auto=format&fit=crop&w=1200&q=80' }}" alt="{{ $pkg->name }}" class="package-image">
+                        <img src="{{ $pkg->featured_image ?? 'https://images.unsplash.com/photo-1544620347-c4fd4a3d5957?auto=format&fit=crop&w=1200&q=80' }}" alt="{{ $pkg->name }}" loading="lazy" class="package-image">
                         <div class="package-body">
                             <span class="package-tag">{{ str($pkg->package_type)->replace('_', ' ')->title() }}</span>
                             <h2 class="package-title">{{ $pkg->name }}</h2>
@@ -372,25 +399,30 @@
                                 </div>
                             @endif
 
-                            <div class="price-section">
+                            <div class="price-section" style="gap: 10px; flex-wrap: wrap;">
                                 <div>
                                     <div class="price-amount" style="font-size: 16px;">
                                         Get Custom Quote
                                     </div>
                                     <span class="price-note">
                                         @if($pkg->package_type === 'wedding_entry')
-                                            Quote tailored to flying hours (Base → Venue → Base)
+                                            Indicative only · Base → Venue → Base
                                         @elseif($pkg->package_type === 'chardham_yatra')
-                                            Approx. {{ number_format((float) $pkg->total_flight_hours, 1) }} Total Flight Hours
+                                            Indicative only · Approx. {{ number_format((float) $pkg->total_flight_hours, 1) }} Flight Hrs
                                         @else
-                                            Custom quote based on aircraft &amp; route
+                                            Indicative only · Based on aircraft &amp; route
                                         @endif
                                     </span>
                                 </div>
 
-                                <a href="{{ route('packages.show', $pkg->slug) }}" class="btn btn-primary btn-sm">
-                                    Get Custom Quote →
-                                </a>
+                                <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                                    <a href="{{ route('flights.create', ['package' => $pkg->slug]) }}" class="btn btn-outline btn-sm">
+                                        Route Quote
+                                    </a>
+                                    <a href="{{ route('packages.show', $pkg->slug) }}" class="btn btn-primary btn-sm">
+                                        Get Custom Quote →
+                                    </a>
+                                </div>
                             </div>
                         </div>
                     </article>
@@ -408,10 +440,13 @@
             <p>© {{ date('Y') }} JSR AVIATION Private Charter Network. All rights reserved.</p>
             <p style="font-size: 12px; margin-top: 6px;">All flights operated by DGCA-approved independent Non-Scheduled Air Transport Operators.</p>
             <p style="font-size: 12.5px; margin-top: 10px; display: flex; justify-content: center; gap: 18px; flex-wrap: wrap;">
+                <a href="{{ route('about') }}">About Us</a>
                 <a href="{{ route('terms') }}">Terms &amp; Conditions</a>
+                <a href="{{ route('terms') }}#cancellation-refund">Cancellation &amp; Refunds</a>
                 <a href="{{ route('privacy') }}">Privacy Policy</a>
             </p>
         </div>
     </footer>
+    @include('partials.mobile-cta-bar')
 </body>
 </html>

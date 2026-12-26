@@ -52,6 +52,12 @@ class SitemapController extends Controller
                 'priority' => '0.9',
             ],
             [
+                'loc' => route('about'),
+                'lastmod' => $todayIso,
+                'changefreq' => 'monthly',
+                'priority' => '0.7',
+            ],
+            [
                 'loc' => route('terms'),
                 'lastmod' => $todayIso,
                 'changefreq' => 'monthly',
@@ -64,6 +70,15 @@ class SitemapController extends Controller
                 'priority' => '0.5',
             ],
         ];
+
+        foreach (ServiceLandingController::routeMap() as $routeName) {
+            $urls[] = [
+                'loc' => route($routeName),
+                'lastmod' => $todayIso,
+                'changefreq' => 'weekly',
+                'priority' => '0.8',
+            ];
+        }
 
         foreach ($packages as $package) {
             $urls[] = [

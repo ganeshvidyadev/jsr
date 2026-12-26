@@ -4,6 +4,14 @@
 @section('meta_keywords', 'helicopter quotation calculator India, instant helicopter charter estimate, book helicopter online India, JSR Aviation')
 @section('canonical', route('flights.create'))
 @section('robots', 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1')
+@section('schema', json_encode([
+    '@context' => 'https://schema.org',
+    '@type' => 'BreadcrumbList',
+    'itemListElement' => [
+        ['@type' => 'ListItem', 'position' => 1, 'name' => 'Home', 'item' => url('/')],
+        ['@type' => 'ListItem', 'position' => 2, 'name' => 'Instant Helicopter Quotation', 'item' => route('flights.create')],
+    ],
+], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE))
 @section('content')
 <style>
 .wizard-steps{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:24px 0 8px;padding:0;list-style:none;counter-reset:step}
@@ -50,7 +58,13 @@
 
 <p class="eyebrow">Helicopter quotation</p>
 <h1>Plan your journey.<br>We’ll find the right helicopter.</h1>
-<p class="muted">Add every place you want to fly to, then pick from the helicopter types that can fly your route for your group. Payment comes only after an operator approves the final quotation.</p>
+<p class="muted">Add every place you want to fly to, then pick from the helicopter types that can fly your route for your group. Payment comes only after an operator approves the final quotation. Indicative estimate only. Final quotation is subject to operator confirmation, aircraft availability, route, positioning and applicable charges.</p>
+
+@if(!empty($selectedPackage))
+    <div class="notice" role="status">
+        <strong>Selected package:</strong> {{ $selectedPackage->name }} — route and service preferences have been carried into this planner. You can customize your exact helipads, date, and passengers below, or <a href="{{ route('packages.show', $selectedPackage->slug) }}" style="text-decoration: underline;">return to package details</a>.
+    </div>
+@endif
 
 <ol class="wizard-steps" aria-label="Quotation steps">
     <li data-step-indicator="1"><span>1</span> Journey details</li>
@@ -99,7 +113,7 @@
             <select name="aviation_service_id" id="aviation_service_id" required>
                 <option value="">Choose a service</option>
                 @foreach($services as $service)
-                    <option value="{{ $service->id }}" @selected(old('aviation_service_id', $quotation?->aviation_service_id) == $service->id)>{{ $service->name }}</option>
+                    <option value="{{ $service->id }}" @selected(($preferredServiceId ?? null) == $service->id)>{{ $service->name }}</option>
                 @endforeach
             </select>
         </div>
@@ -110,7 +124,7 @@
     <div class="type-grid" id="type-grid" role="radiogroup" aria-label="Helicopter type"></div>
     <div id="selected-type-terms" class="notice" hidden style="margin-top: 16px; background: #f8fafc; border-left-color: var(--brand-primary);"></div>
     <div id="indicative-price-alert" role="alert" style="margin-top: 14px; padding: 12px 16px; border-radius: 10px; background: #fef2f2; border: 1px solid #fecaca; color: #b91c1c; font-weight: 600; font-size: 13.5px;">
-        Indicative price only. Final quote after operator confirmation.
+        Indicative price only. Final quote after operator confirmation. Subject to aircraft availability, route, positioning, applicable taxes (GST), landing/parking charges and local permission fees where applicable.
     </div>
     <p class="field-error" id="step2-error" role="alert" hidden></p>
     <div class="wizard-nav"><button type="button" class="secondary" data-back="1">← Back</button><button type="button" data-next="3">Continue: your details →</button></div>

@@ -611,6 +611,25 @@
         .mail-actions { display: flex; gap: 8px; align-items: flex-start; flex-wrap: wrap; }
         .mail-body { padding-top: 20px; font-size: 14px; line-height: 1.65; }
         .mail-frame { width: 100%; min-height: 240px; border: 1px solid var(--border-light); border-radius: var(--radius-md); background: #ffffff; }
+        .nav-count-muted { background: var(--bg-muted); color: var(--text-secondary); }
+        .account-switcher select { min-width: 220px; padding: 7px 12px; border: 1px solid var(--border-strong); border-radius: 8px; background: #fff; font-size: 13px; font-weight: 600; color: var(--text-primary); }
+        .star-btn { background: transparent; border: none; padding: 2px 4px; cursor: pointer; font-size: 17px; line-height: 1; color: #94a3b8; transition: color 0.15s ease, transform 0.15s ease; }
+        .star-btn:hover { color: #d97706; transform: scale(1.1); }
+        .star-btn.is-starred { color: #f59e0b; }
+        .mail-bulk-bar { display: none; align-items: center; gap: 8px; flex-wrap: wrap; padding: 10px 20px; background: var(--brand-subtle); border-bottom: 1px solid #bfdbfe; font-size: 13px; }
+        .mail-bulk-bar.is-visible { display: flex; }
+        .mail-labels { display: inline-flex; gap: 4px; flex-wrap: wrap; vertical-align: middle; margin-left: 6px; }
+        .mail-label-chip { font-size: 10.5px; padding: 1px 7px; border-radius: 999px; font-weight: 600; }
+        .mail-thread-count { display: inline-block; margin-left: 6px; padding: 0 6px; border-radius: 999px; background: var(--bg-muted); color: var(--text-secondary); font-size: 11px; font-weight: 700; }
+        .mail-attachments { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; padding-top: 12px; border-top: 1px dashed var(--border-light); }
+        .attachment-chip { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border: 1px solid var(--border-strong); border-radius: 8px; background: var(--bg-subtle); color: var(--text-primary); font-size: 12.5px; font-weight: 500; text-decoration: none; }
+        .attachment-chip:hover { border-color: var(--brand-blue); background: var(--brand-subtle); text-decoration: none; }
+        .thread-card { border: 1px solid var(--border-light); border-radius: var(--radius-lg); background: #fff; margin-bottom: 14px; overflow: hidden; }
+        .thread-card.is-active { border-color: #93c5fd; box-shadow: var(--shadow-sm); }
+        .thread-card-header { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; padding: 16px 20px; background: #f8fafc; border-bottom: 1px solid var(--border-light); }
+        .thread-card-body { padding: 18px 20px; }
+        .quick-reply-card { border: 1px solid var(--border-strong); border-radius: var(--radius-lg); background: #fff; padding: 18px 20px; margin-top: 16px; }
+        .mail-row-actions { display: flex; align-items: center; gap: 6px; justify-content: flex-end; white-space: nowrap; }
         .choice-group { border: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
         .choice-group legend { font-size: 13px; font-weight: 600; color: var(--text-secondary); margin-bottom: 8px; }
         .choice { display: flex; gap: 12px; align-items: flex-start; padding: 14px 16px; border: 1px solid var(--border-strong); border-radius: var(--radius-md); cursor: pointer; margin: 0; font-weight: 400; }
@@ -725,7 +744,7 @@
                 </div>
 
                 @can('communications.manage')
-                @php $unreadMailCount = \App\Models\CommunicationMessage::query()->inbound()->where('is_read', false)->count(); @endphp
+                @php $unreadMailCount = \App\Models\CommunicationMessage::query()->inbound()->notTrashed()->where('is_archived', false)->where('is_read', false)->count(); @endphp
                 <div class="nav-heading" style="margin-top: 14px;">Communication</div>
                 <div class="nav">
                     <a href="{{ route('admin.communications.inbox') }}" class="nav-link {{ request()->routeIs('admin.communications.inbox', 'admin.communications.show') ? 'active' : '' }}">

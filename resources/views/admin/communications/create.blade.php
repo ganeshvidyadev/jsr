@@ -1,5 +1,16 @@
-<x-layouts.app title="Compose Email | JSR Aviation">
-    @include('admin.communications.partials.header', ['heading' => $original ? 'Reply' : 'Compose email'])
+@php
+    $composeHeading = $draft
+        ? 'Edit draft'
+        : ($original
+            ? match ($replyMode ?? 'reply') {
+                'reply_all' => 'Reply all',
+                'forward' => 'Forward',
+                default => 'Reply',
+            }
+            : 'Compose email');
+@endphp
+<x-layouts.app title="{{ $composeHeading }} | JSR Aviation">
+    @include('admin.communications.partials.header', ['heading' => $composeHeading])
 
     @if($errors->any())
         <div class="alert alert-danger">
@@ -29,10 +40,29 @@
     @endphp
 
     <section class="card">
-        <form method="POST" action="{{ route('admin.communications.store') }}" id="compose-form">
+        <form method="POST" action="{{ route('admin.communications.store') }}" id="compose-form" enctype="multipart/form-data">
             @csrf
             @if($original)
                 <input type="hidden" name="reply_to_id" value="{{ $original->id }}">
+            @endif
+            @if($draft)
+                <input type="hidden" name="draft_id" value="{{ $draft->id }}">
+            @endif
+
+            @if($mailAccounts->isNotEmpty())
+                <div style="margin-bottom:18px;display:flex;align-items:end;gap:12px;flex-wrap:wrap;">
+                    <div style="flex:1;min-width:260px;max-width:420px;">
+                        <label for="mail_account_id">From Email Account</label>
+                        <select id="mail_account_id" name="mail_account_id">
+                            @foreach($mailAccounts as $acc)
+                                <option value="{{ $acc->id }}" @selected((int) old('mail_account_id', $selectedAccountId) === $acc->id)>
+                                    {{ $acc->displayName() }} &lt;{{ $acc->email }}&gt;@if($acc->is_default) (Default)@endif
+                                </option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <a class="muted small" style="padding-bottom:10px;" href="{{ route('admin.communications.accounts.index') }}">Manage / switch accounts →</a>
+                </div>
             @endif
 
             <fieldset class="choice-group" style="grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));">
@@ -74,6 +104,16 @@
                 </div>
 
                 <div>
+                    <label for="cc">Cc</label>
+                    <input id="cc" name="cc" value="{{ old('cc', $prefill['cc'] ?? '') }}" placeholder="Optional">
+                </div>
+
+                <div>
+                    <label for="bcc">Bcc</label>
+                    <input id="bcc" name="bcc" value="{{ old('bcc', $prefill['bcc'] ?? '') }}" placeholder="Optional (hidden from recipients)">
+                </div>
+
+                <div class="full-width">
                     <label for="template_id">Select HTML Template (Optional)</label>
                     <select id="template_id" name="template_id">
                         <option value="">— Write custom email without template —</option>
@@ -83,11 +123,6 @@
                             </option>
                         @endforeach
                     </select>
-                </div>
-
-                <div>
-                    <label for="cc">Cc</label>
-                    <input id="cc" name="cc" value="{{ old('cc') }}" placeholder="Optional">
                 </div>
 
                 <div class="full-width" id="template-variables-card" style="background: var(--bg-subtle); border: 1px solid var(--border-light); border-radius: 10px; padding: 14px 16px;" hidden>
@@ -102,7 +137,7 @@
 
                 <div class="full-width">
                     <label for="subject">Subject *</label>
-                    <input id="subject" name="subject" required maxlength="255" value="{{ old('subject', $prefill['subject']) }}">
+                    <input id="subject" name="subject" maxlength="255" value="{{ old('subject', $prefill['subject']) }}">
                 </div>
 
                 <div class="full-width">
@@ -111,16 +146,45 @@
                         'id' => 'body_html',
                         'name' => 'body_html',
                         'value' => old('body_html', $prefill['body_html']),
-                        'required' => true,
+                        'required' => false,
                     ])
+                </div>
+
+                <div class="full-width">
+                    <label for="attachments">Attachments (Optional · max 10 files, 10 MB each)</label>
+                    <input id="attachments" name="attachments[]" type="file" multiple accept=".pdf,.doc,.docx,.xls,.xlsx,.csv,.txt,.jpg,.jpeg,.png,.webp,.gif,.zip">
+                    <div id="selected-files-list" class="muted small" style="margin-top:6px;"></div>
+
+                    @if($draft && $draft->attachments->isNotEmpty())
+                        <div class="mail-attachments" style="margin-top:10px;">
+                            @foreach($draft->attachments as $att)
+                                <span class="attachment-chip">
+                                    📎 {{ $att->filename }} ({{ $att->humanSize() }})
+                                    <button type="submit" form="remove-att-{{ $att->id }}" style="background:none;border:0;color:#991b1b;cursor:pointer;font-weight:700;padding:0 2px;" title="Remove attachment">×</button>
+                                </span>
+                            @endforeach
+                        </div>
+                    @endif
                 </div>
             </div>
 
-            <div style="display: flex; gap: 10px; justify-content: flex-end; margin-top: 18px;">
-                <a class="button button-secondary" href="{{ $original ? route('admin.communications.show', $original) : route('admin.communications.inbox') }}">Cancel</a>
-                <button class="button" type="submit" id="send-button">Send email</button>
+            <div style="display: flex; gap: 10px; justify-content: space-between; align-items: center; flex-wrap: wrap; margin-top: 20px;">
+                <a class="button button-secondary" href="{{ $original ? route('admin.communications.show', $original) : ($draft ? route('admin.communications.drafts') : route('admin.communications.inbox')) }}">Cancel</a>
+                <div style="display: flex; gap: 10px;">
+                    <button class="button button-secondary" type="submit" name="action" value="draft" id="draft-button">Save draft</button>
+                    <button class="button" type="submit" name="action" value="send" id="send-button">Send email</button>
+                </div>
             </div>
         </form>
+
+        @if($draft)
+            @foreach($draft->attachments as $att)
+                <form id="remove-att-{{ $att->id }}" method="POST" action="{{ route('admin.communications.attachments.destroy', [$draft, $att]) }}" hidden>
+                    @csrf
+                    @method('DELETE')
+                </form>
+            @endforeach
+        @endif
     </section>
 
     @push('scripts')
@@ -131,11 +195,14 @@
             const userRolesField = form.querySelector('[data-user-roles-field]');
             const recipients = document.getElementById('recipients');
             const button = document.getElementById('send-button');
+            const draftBtn = document.getElementById('draft-button');
             const templateSelect = document.getElementById('template_id');
             const subjectInput = document.getElementById('subject');
             const varsCard = document.getElementById('template-variables-card');
             const varsContainer = document.getElementById('template-variables-inputs');
             const varsHint = document.getElementById('variables-hint');
+            const attachmentsInput = document.getElementById('attachments');
+            const filesList = document.getElementById('selected-files-list');
 
             const templates = @json($templatePayload);
             const audienceCatalog = @json($audienceCatalog);
@@ -221,7 +288,6 @@
                 const audience = currentAudience();
                 const isCustom = audience === 'custom';
                 field.hidden = !isCustom;
-                recipients.required = isCustom;
                 userRolesField.hidden = audience !== 'users';
 
                 if (audience === 'operators') {
@@ -236,6 +302,14 @@
 
                 renderVariables();
             };
+
+            attachmentsInput?.addEventListener('change', () => {
+                if (!filesList) return;
+                const files = Array.from(attachmentsInput.files || []);
+                filesList.textContent = files.length
+                    ? 'Ready to attach: ' + files.map((f) => `${f.name} (${(f.size / 1024).toFixed(1)} KB)`).join(', ')
+                    : '';
+            });
 
             templateSelect.addEventListener('change', () => {
                 const tpl = templateSelect.value ? templates[templateSelect.value] : null;
@@ -257,9 +331,13 @@
 
             subjectInput.addEventListener('input', renderVariables);
             form.querySelectorAll('input[name="recipient_type"]').forEach((radio) => radio.addEventListener('change', syncAudience));
-            form.addEventListener('submit', () => {
-                button.disabled = true;
-                button.textContent = 'Sending…';
+            form.addEventListener('submit', (e) => {
+                const submitter = e.submitter;
+                if (submitter === draftBtn) {
+                    draftBtn.textContent = 'Saving…';
+                } else {
+                    button.textContent = 'Sending…';
+                }
             });
 
             syncAudience();

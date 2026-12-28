@@ -8,6 +8,7 @@ use App\Http\Controllers\Admin\CustomerController;
 use App\Http\Controllers\Admin\FlightManagementController;
 use App\Http\Controllers\Admin\HelicopterPackageController as AdminPackageController;
 use App\Http\Controllers\Admin\LocationController;
+use App\Http\Controllers\Admin\MailAccountController;
 use App\Http\Controllers\Admin\MarginSettingController;
 use App\Http\Controllers\Admin\OperatorController;
 use App\Http\Controllers\Admin\PackageBookingManagementController;
@@ -203,18 +204,44 @@ Route::middleware('auth')->group(function (): void {
     Route::patch('/admin/aircraft/{aircraft}/pricing', [AircraftController::class, 'updatePricing'])->name('admin.aircraft.pricing.update');
     Route::resource('/admin/aircraft', AircraftController::class)->names('admin.aircraft');
 
-    // Admin Communication (email inbox, sent mail, templates, workflows, bulk mail)
+    // Admin Communication (multi-account Gmail-like inbox, sent, drafts, starred, archive, trash, templates, workflows, bulk mail)
     Route::prefix('admin/communications')->name('admin.communications.')->group(function (): void {
         Route::controller(CommunicationController::class)->group(function (): void {
             Route::get('/', 'inbox')->name('inbox');
+            Route::get('/starred', 'starred')->name('starred');
             Route::get('/sent', 'sent')->name('sent');
+            Route::get('/drafts', 'drafts')->name('drafts');
+            Route::get('/archive', 'archive')->name('archive');
+            Route::get('/trash', 'trash')->name('trash');
             Route::get('/compose', 'create')->name('create');
             Route::post('/', 'store')->middleware('throttle:20,1')->name('store');
+            Route::post('/bulk-action', 'bulkAction')->name('bulk-action');
+            Route::post('/trash/empty', 'emptyTrash')->name('trash.empty');
             Route::post('/sync', 'sync')->middleware('throttle:6,1')->name('sync');
             Route::post('/run-reminders', 'runReminders')->name('run-reminders');
             Route::get('/{message}', 'show')->whereNumber('message')->name('show');
             Route::post('/{message}/read', 'toggleRead')->whereNumber('message')->name('toggle-read');
+            Route::post('/{message}/star', 'toggleStar')->whereNumber('message')->name('toggle-star');
+            Route::post('/{message}/archive', 'toggleArchive')->whereNumber('message')->name('toggle-archive');
+            Route::post('/{message}/labels', 'updateLabels')->whereNumber('message')->name('labels.update');
+            Route::post('/{message}/trash', 'moveToTrash')->whereNumber('message')->name('trash.move');
+            Route::post('/{message}/restore', 'restore')->whereNumber('message')->name('restore');
+            Route::delete('/{message}', 'forceDelete')->whereNumber('message')->name('force-delete');
+            Route::get('/{message}/attachments/{attachment}', 'downloadAttachment')->whereNumber(['message', 'attachment'])->name('attachments.download');
+            Route::delete('/{message}/attachments/{attachment}', 'deleteAttachment')->whereNumber(['message', 'attachment'])->name('attachments.destroy');
             Route::post('/{message}/retry', 'retry')->whereNumber('message')->name('retry');
+        });
+
+        Route::controller(MailAccountController::class)->prefix('accounts')->name('accounts.')->group(function (): void {
+            Route::get('/', 'index')->name('index');
+            Route::get('/create', 'create')->name('create');
+            Route::post('/', 'store')->name('store');
+            Route::post('/switch', 'switchActive')->name('switch');
+            Route::get('/{account}/edit', 'edit')->whereNumber('account')->name('edit');
+            Route::put('/{account}', 'update')->whereNumber('account')->name('update');
+            Route::delete('/{account}', 'destroy')->whereNumber('account')->name('destroy');
+            Route::post('/{account}/default', 'makeDefault')->whereNumber('account')->name('default');
+            Route::post('/{account}/sync', 'syncAccount')->whereNumber('account')->middleware('throttle:6,1')->name('sync');
         });
 
         Route::controller(CommunicationTemplateController::class)->group(function (): void {

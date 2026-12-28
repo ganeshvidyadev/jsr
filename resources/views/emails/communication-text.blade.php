@@ -1,4 +1,4 @@
 {!! $communication->body_text !!}
 
 --
-{{ config('mail.from.name') }} · {{ config('mail.from.address') }}
+{{ $communication->from_name ?: config('mail.from.name') }} · {{ $communication->from_email ?: config('mail.from.address') }}
